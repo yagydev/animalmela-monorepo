@@ -4,6 +4,7 @@ import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import LivestockLead from '@/lib/models/LivestockLead';
 import mongoose from 'mongoose';
 import { verifyToken } from '../../../../../../lib/jwt';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 function buyerFromAuth(request: NextRequest): { id?: string; phone?: string; name?: string } {
   const auth = request.headers.get('authorization');
@@ -18,6 +19,9 @@ function buyerFromAuth(request: NextRequest): { id?: string; phone?: string; nam
 
 /** POST /api/marketplace/livestock/leads */
 export async function POST(request: NextRequest) {
+  const limited = checkRateLimit(request, { limit: 10, windowMs: 60 * 60 * 1000, prefix: 'livestock:lead' });
+  if (limited) return limited;
+
   try {
     await dbConnect();
     const body = await request.json();
