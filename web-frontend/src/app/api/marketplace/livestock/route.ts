@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
+import { checkRateLimit } from '@/lib/rateLimit';
 import type { AnimalType } from '@/lib/livestock/livestockSpecifications';
 
 const ANIMAL_TYPES: AnimalType[] = ['cow', 'buffalo', 'goat', 'sheep', 'poultry', 'other'];
@@ -143,6 +144,9 @@ export async function GET(request: NextRequest) {
 
 /** POST /api/marketplace/livestock — create livestock listing (pending approval). */
 export async function POST(request: NextRequest) {
+  const limited = checkRateLimit(request, { limit: 5, windowMs: 60 * 60 * 1000, prefix: 'livestock:create' });
+  if (limited) return limited;
+
   try {
     await dbConnect();
     const body = await request.json();
