@@ -6,7 +6,7 @@ import Link from 'next/link';
 
 type Step = 'details' | 'otp' | 'done';
 
-const API = process.env.NEXT_PUBLIC_SPRING_API_URL ?? 'http://localhost:8080/api';
+const API = '';
 
 function saveTokens(access: string, refresh: string, user?: unknown) {
   if (typeof window === 'undefined') return;
@@ -40,14 +40,14 @@ export default function RegisterPage() {
     if (!name.trim()) { setError('Name is required.'); return; }
     setLoading(true);
     try {
-      const res = await fetch(`${API}/auth/otp/request`, {
+      const res = await fetch(`${API}/api/auth/otp/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mobile }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Failed to send OTP');
-      setChannel(data.channel ?? 'sms');
+      if (!res.ok) throw new Error(data.message ?? 'Failed to send OTP');
+      setChannel(data.data?.channel ?? 'sms');
       setStep('otp');
     } catch (err: any) {
       setError(err.message);
@@ -63,14 +63,14 @@ export default function RegisterPage() {
     if (!/^\d{6}$/.test(otp)) { setError('OTP must be 6 digits.'); return; }
     setLoading(true);
     try {
-      const res = await fetch(`${API}/auth/otp/verify`, {
+      const res = await fetch(`${API}/api/auth/otp/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mobile, otp, name: name.trim(), role }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'OTP verification failed');
-      saveTokens(data.accessToken, data.refreshToken, data.user);
+      if (!res.ok) throw new Error(data.message ?? 'OTP verification failed');
+      saveTokens(data.data?.accessToken, data.data?.refreshToken, data.data?.user);
       setStep('done');
       // For farmers: go to profile setup; buyers: go to marketplace
       setTimeout(() => router.push(role === 'farmer' ? '/dashboard' : '/marketplace'), 1000);
@@ -86,14 +86,14 @@ export default function RegisterPage() {
     setError('');
     setLoading(true);
     try {
-      const res = await fetch(`${API}/auth/otp/resend-whatsapp`, {
+      const res = await fetch(`${API}/api/auth/otp/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mobile }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Failed to send WhatsApp OTP');
-      setChannel('whatsapp');
+      if (!res.ok) throw new Error(data.message ?? 'Failed to resend OTP');
+      setChannel(data.data?.channel ?? 'sms');
     } catch (err: any) {
       setError(err.message);
     } finally {
