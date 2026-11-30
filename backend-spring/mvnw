@@ -1,0 +1,31 @@
+#!/bin/sh
+# Maven Wrapper Script (Unix)
+# Fetches Maven 3.9.x on first run if not present.
+set -e
+
+MAVEN_WRAPPER_JAR=".mvn/wrapper/maven-wrapper.jar"
+MAVEN_WRAPPER_PROPERTIES=".mvn/wrapper/maven-wrapper.properties"
+
+# Read the distributionUrl from properties
+DISTRIBUTION_URL=$(grep "^distributionUrl" "$MAVEN_WRAPPER_PROPERTIES" | sed 's/distributionUrl=//')
+MAVEN_VERSION=$(echo "$DISTRIBUTION_URL" | sed 's/.*apache-maven-\([0-9.]*\)-.*/\1/')
+MAVEN_HOME="${HOME}/.m2/wrapper/dists/apache-maven-${MAVEN_VERSION}-bin"
+
+# Download Maven if needed
+if [ ! -f "${MAVEN_HOME}/apache-maven-${MAVEN_VERSION}/bin/mvn" ]; then
+  echo "Downloading Maven ${MAVEN_VERSION}..."
+  mkdir -p "${MAVEN_HOME}"
+  if command -v curl > /dev/null 2>&1; then
+    curl -fsSL "$DISTRIBUTION_URL" -o "${MAVEN_HOME}/apache-maven-${MAVEN_VERSION}-bin.zip"
+  elif command -v wget > /dev/null 2>&1; then
+    wget -q "$DISTRIBUTION_URL" -O "${MAVEN_HOME}/apache-maven-${MAVEN_VERSION}-bin.zip"
+  else
+    echo "ERROR: neither curl nor wget found. Please install Maven manually." >&2
+    exit 1
+  fi
+  unzip -q "${MAVEN_HOME}/apache-maven-${MAVEN_VERSION}-bin.zip" -d "${MAVEN_HOME}"
+  rm "${MAVEN_HOME}/apache-maven-${MAVEN_VERSION}-bin.zip"
+fi
+
+MVN_CMD="${MAVEN_HOME}/apache-maven-${MAVEN_VERSION}/bin/mvn"
+exec "$MVN_CMD" "$@"
