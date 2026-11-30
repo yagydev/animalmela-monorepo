@@ -2,10 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/components/providers/AuthProvider';
 import { ANIMAL_TYPES, BREEDS_BY_TYPE } from '@/lib/livestock/livestockSpecifications';
 import { INDIA_STATES, DISTRICTS_BY_STATE } from '@/lib/livestock/indiaGeoData';
 
 export default function LivestockSellPage() {
+  const router = useRouter();
+  const { user, isLoading, isAuthenticated } = useAuth();
+
   const [animalType, setAnimalType] = useState('buffalo');
   const [breed, setBreed] = useState('');
   const [name, setName] = useState('');
@@ -14,7 +19,7 @@ export default function LivestockSellPage() {
   const [state, setState] = useState('');
   const [district, setDistrict] = useState('');
   const [location, setLocation] = useState('');
-  const [sellerId, setSellerId] = useState('seller_005');
+  const [sellerId, setSellerId] = useState('');
   const [sellerName, setSellerName] = useState('');
   const [sellerPhone, setSellerPhone] = useState('');
   const [sellerType, setSellerType] = useState<'farmer' | 'trader' | 'vet'>('farmer');
@@ -39,6 +44,22 @@ export default function LivestockSellPage() {
 
   const breeds = BREEDS_BY_TYPE[animalType] || [];
   const districts = state ? (DISTRICTS_BY_STATE[state] || []) : [];
+
+  // Redirect unauthenticated visitors before they see the form
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      router.replace('/login?redirect=/marketplace/livestock/sell');
+    }
+  }, [isLoading, isAuthenticated, router]);
+
+  // Pre-fill seller fields from authenticated user
+  useEffect(() => {
+    if (user) {
+      if (user.id || (user as any)._id) setSellerId(user.id || (user as any)._id);
+      if (user.name) setSellerName(user.name);
+      if (user.mobile) setSellerPhone(user.mobile);
+    }
+  }, [user]);
 
   // Debounce price suggestion fetch
   useEffect(() => {
@@ -144,6 +165,15 @@ export default function LivestockSellPage() {
       : priceSuggestion?.tone === 'high'
         ? 'border-amber-200 bg-amber-50 text-amber-800'
         : 'border-blue-200 bg-blue-50 text-blue-800';
+
+  // Show spinner while auth is resolving or redirect is in-flight
+  if (isLoading || !isAuthenticated) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <p className="text-sm text-gray-500">Checking login…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50/60 to-gray-50 pb-16">
