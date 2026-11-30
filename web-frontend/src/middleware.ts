@@ -7,7 +7,7 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Protected routes that require authentication
-  const protectedRoutes = ['/profile', '/settings'];
+  const protectedRoutes = ['/profile', '/settings', '/dashboard', '/seller', '/admin', '/orders', '/listing/create', '/listing/edit'];
   
   // Check if the current path is protected
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
