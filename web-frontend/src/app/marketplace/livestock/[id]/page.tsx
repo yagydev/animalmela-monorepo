@@ -152,11 +152,7 @@ export default function LivestockDetailPage() {
   const L = data.listing;
   const spec = parseLivestockSpec(L.specifications);
   const images = L.images?.length ? L.images : ['/images/placeholder.jpg'];
-  const wa = L.sellerId.phone?.replace(/\D/g, '');
-  const waLink =
-    wa && wa.length >= 10
-      ? `https://wa.me/91${wa.slice(-10)}?text=${encodeURIComponent(`Hi, I'm interested in: ${L.name} (₹${L.price}) on KisaanMela.`)}`
-      : null;
+  // Seller phone is never exposed to the browser — buyers contact via the structured lead form below
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
@@ -237,24 +233,12 @@ export default function LivestockDetailPage() {
                 </span>
               )}
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                {waLink && (
-                  <a
-                    href={waLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex justify-center rounded-xl bg-green-500 px-4 py-3 text-center text-sm font-bold text-white hover:bg-green-600"
-                  >
-                    WhatsApp seller
-                  </a>
-                )}
-                {L.sellerId.phone && (
-                  <a
-                    href={`tel:${L.sellerId.phone}`}
-                    className="inline-flex justify-center rounded-xl border-2 border-green-700 px-4 py-3 text-center text-sm font-semibold text-green-900 hover:bg-green-50"
-                  >
-                    Call
-                  </a>
-                )}
+                <a
+                  href="#enquiry"
+                  className="inline-flex justify-center rounded-xl bg-green-600 px-4 py-3 text-center text-sm font-bold text-white hover:bg-green-700"
+                >
+                  Contact seller
+                </a>
                 <button
                   type="button"
                   onClick={toggleSave}
@@ -285,7 +269,7 @@ export default function LivestockDetailPage() {
             </section>
           )}
 
-          <section className="mt-8 rounded-xl border border-dashed border-green-200 bg-green-50/50 p-5">
+          <section id="enquiry" className="mt-8 rounded-xl border border-dashed border-green-200 bg-green-50/50 p-5">
             <h2 className="font-semibold text-gray-900">Interested?</h2>
             <p className="mt-1 text-sm text-gray-600">Send a lead to the seller (stored in KisaanMela).</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">

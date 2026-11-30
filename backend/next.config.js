@@ -1,8 +1,5 @@
 /** @type {import('next').NextConfig} */
-const path = require('path');
-
 const nextConfig = {
-  output: 'standalone',
   reactStrictMode: true,
   swcMinify: true,
   eslint: {
@@ -10,9 +7,6 @@ const nextConfig = {
   },
   typescript: {
     ignoreBuildErrors: true,
-  },
-  experimental: {
-    outputFileTracingRoot: path.join(__dirname, '../'),
   },
   async headers() {
     return [

@@ -90,8 +90,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loadMe = useCallback(async () => {
     if (typeof window !== 'undefined') sanitizeStoredAccessToken();
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    const headers: Record<string, string> = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
+
+    // No token → definitely not authenticated; skip all network round-trips
+    if (!token) {
+      setUser(null);
+      return;
+    }
+
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
 
     const res = await fetch('/api/auth/me', {
       credentials: 'include',
@@ -104,8 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const ok = await refreshSession();
       if (ok) {
         const t2 = localStorage.getItem('token');
-        const h2: Record<string, string> = {};
-        if (t2) h2.Authorization = `Bearer ${t2}`;
+        const h2: Record<string, string> = t2 ? { Authorization: `Bearer ${t2}` } : {};
         const retry = await fetch('/api/auth/me', {
           credentials: 'include',
           headers: h2,
