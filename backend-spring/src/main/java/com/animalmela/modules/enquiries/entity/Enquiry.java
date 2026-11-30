@@ -36,12 +36,15 @@ public class Enquiry {
     @Column(name = "buy_within", length = 10)
     private String buyWithin;
 
+    @Builder.Default
     @Column(nullable = false, length = 20)
     private String source = "web";
 
+    @Builder.Default
     @Column(nullable = false, length = 20)
     private String status = "new";
 
+    @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 }

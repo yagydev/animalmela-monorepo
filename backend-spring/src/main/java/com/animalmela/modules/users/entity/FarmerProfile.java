@@ -31,9 +31,11 @@ public class FarmerProfile {
     @Column(name = "farming_exp_years")
     private Integer farmingExpYears;
 
+    @Builder.Default
     @Column(name = "crops", columnDefinition = "text[]")
     private String[] crops = {};
 
+    @Builder.Default
     @Column(name = "livestock_types", columnDefinition = "text[]")
     private String[] livestockTypes = {};
 
@@ -43,9 +45,11 @@ public class FarmerProfile {
     @Column(name = "aadhaar_last4", length = 4)
     private String aadhaarLast4;
 
+    @Builder.Default
     @Column(name = "kyc_verified", nullable = false)
     private boolean kycVerified = false;
 
+    @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 

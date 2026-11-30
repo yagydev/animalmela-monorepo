@@ -22,6 +22,7 @@ public class User {
     @Column(length = 255)
     private String name;
 
+    @Builder.Default
     @Column(nullable = false, length = 20)
     private String role = "buyer";
 
@@ -34,9 +35,11 @@ public class User {
     @Column(length = 200)
     private String village;
 
+    @Builder.Default
     @Column(name = "is_verified", nullable = false)
     private boolean isVerified = false;
 
+    @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 

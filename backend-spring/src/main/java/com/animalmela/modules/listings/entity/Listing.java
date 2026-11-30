@@ -26,12 +26,14 @@ public class Listing {
     @Column(columnDefinition = "text")
     private String description;
 
+    @Builder.Default
     @Column(nullable = false, length = 50)
     private String category = "livestock";
 
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal price;
 
+    @Builder.Default
     @Column(name = "price_negotiable", nullable = false)
     private boolean priceNegotiable = false;
 
@@ -59,9 +61,11 @@ public class Listing {
     @Column(name = "lactation_no")
     private Integer lactationNo;
 
+    @Builder.Default
     @Column(columnDefinition = "text[]")
     private String[] images = {};
 
+    @Builder.Default
     @Column(columnDefinition = "text[]")
     private String[] tags = {};
 
@@ -74,15 +78,19 @@ public class Listing {
     @Column(name = "location_village", length = 200)
     private String locationVillage;
 
+    @Builder.Default
     @Column(nullable = false, length = 20)
     private String status = "pending";
 
+    @Builder.Default
     @Column(nullable = false)
     private boolean featured = false;
 
+    @Builder.Default
     @Column(name = "view_count", nullable = false)
     private int viewCount = 0;
 
+    @Builder.Default
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
