@@ -8,11 +8,13 @@ type Step = 'details' | 'otp' | 'done';
 
 const API = process.env.NEXT_PUBLIC_SPRING_API_URL ?? 'http://localhost:8080/api';
 
-function saveTokens(access: string, refresh: string) {
+function saveTokens(access: string, refresh: string, user?: unknown) {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem('am_access', access);
+    localStorage.setItem('am_access',  access);
     localStorage.setItem('am_refresh', refresh);
+    localStorage.setItem('token',      access);  // keep legacy key in sync
+    if (user) localStorage.setItem('am_user', JSON.stringify(user));
   } catch {}
 }
 
@@ -68,7 +70,7 @@ export default function RegisterPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'OTP verification failed');
-      saveTokens(data.accessToken, data.refreshToken);
+      saveTokens(data.accessToken, data.refreshToken, data.user);
       setStep('done');
       // For farmers: go to profile setup; buyers: go to marketplace
       setTimeout(() => router.push(role === 'farmer' ? '/dashboard' : '/marketplace'), 1000);
