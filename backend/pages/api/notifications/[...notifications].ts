@@ -1,9 +1,9 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { User, Order, Listing } from '../../models';
-import connectDB from '../../lib/mongodb';
+import { User, Order, Listing } from '@/models';
+import connectDB from '@/lib/mongodb';
 import jwt from 'jsonwebtoken';
-import emailService from '../../services/emailService';
-import smsService from '../../services/smsService';
+import emailService from '@/services/emailService';
+import smsService from '@/services/smsService';
 
 // Connect to database
 connectDB();

@@ -125,7 +125,7 @@ function LoginForm() {
           <span className="text-3xl">🐄</span>
           <h1 className="text-2xl font-bold text-gray-900 mt-1">Sign in to AnimalMela</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {step === 'phone' ? 'We'll send an OTP to your mobile' : `OTP sent via ${channel === 'whatsapp' ? 'WhatsApp' : 'SMS'}`}
+            {step === 'phone' ? "We'll send an OTP to your mobile" : `OTP sent via ${channel === 'whatsapp' ? 'WhatsApp' : 'SMS'}`}
           </p>
         </div>
 

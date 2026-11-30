@@ -1,6 +1,6 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { Cart, Listing } from '../../models';
-import connectDB from '../../lib/mongodb';
+import { Cart, Listing } from '@/models';
+import connectDB from '@/lib/mongodb';
 import jwt from 'jsonwebtoken';
 
 // Connect to database

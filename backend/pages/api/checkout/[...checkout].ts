@@ -1,6 +1,6 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { Cart, Order, Listing, User } from '../../models';
-import connectDB from '../../lib/mongodb';
+import { Cart, Order, Listing, User } from '@/models';
+import connectDB from '@/lib/mongodb';
 import jwt from 'jsonwebtoken';
 import Razorpay from 'razorpay';
 
