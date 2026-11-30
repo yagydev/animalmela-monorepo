@@ -67,9 +67,9 @@ twilio:
   from-number: ${TWILIO_FROM_NUMBER:}
   whatsapp-from: ${TWILIO_WHATSAPP_FROM:}   # e.g. whatsapp:+14155238886
 
-# CORS — allow the Next.js PWA origin
+# CORS — comma-separated list of allowed origins; override via env var in production
 cors:
-  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001}
 
 logging:
   level:
@@ -92,6 +92,9 @@ server:
 
 otp:
   dev-mode: false
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:https://www.kisaanmela.com,https://kisaanmela.com}
 
 logging:
   level:

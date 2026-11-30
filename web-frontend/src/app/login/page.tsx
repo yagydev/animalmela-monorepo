@@ -7,8 +7,13 @@ import { Suspense } from 'react';
 
 const API = process.env.NEXT_PUBLIC_SPRING_API_URL ?? 'http://localhost:8080/api';
 
-function saveTokens(access: string, refresh: string) {
-  try { localStorage.setItem('am_access', access); localStorage.setItem('am_refresh', refresh); } catch {}
+function saveTokens(access: string, refresh: string, user?: unknown) {
+  try {
+    localStorage.setItem('am_access',  access);
+    localStorage.setItem('am_refresh', refresh);
+    localStorage.setItem('token',      access);  // keep legacy key in sync
+    if (user) localStorage.setItem('am_user', JSON.stringify(user));
+  } catch {}
 }
 
 type Step = 'phone' | 'otp';
@@ -89,7 +94,7 @@ function LoginForm() {
         }
         throw new Error(data.error ?? 'Verification failed');
       }
-      saveTokens(data.accessToken, data.refreshToken);
+      saveTokens(data.accessToken, data.refreshToken, data.user);
       router.push(redirect);
     } catch (err: any) {
       setError(err.message);
