@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { Product } from '@/lib/models/MarketplaceModels';
-import { requireAuth } from '@/lib/jwt';
+import mongoose from 'mongoose';
+import { ownsOrAdmin, requireUser } from '@/lib/auth/guard';
+import { pick } from '@/lib/security/input';
+
+/** Fields a farmer may edit on their product (not farmerId, reviews, ratings, …). */
+const EDITABLE = ['name', 'description', 'price', 'quantity', 'unit', 'category', 'images', 'location', 'organic', 'harvestDate'] as const;
 
 // GET /api/marketplace/products/[id] - Get single product
 export async function GET(
@@ -9,10 +14,13 @@ export async function GET(
   { params }: { params: { id: string } },
 ) {
   try {
+    if (!mongoose.Types.ObjectId.isValid(params.id)) {
+      return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
+    }
     await connectDB();
 
     const product = await Product.findById(params.id)
-      .populate('farmerId', 'name email mobile rating location')
+      .populate('farmerId', 'name rating location')
       .populate('reviews.userId', 'name profileImage');
 
     if (!product) {
@@ -35,11 +43,10 @@ export async function PUT(
   { params }: { params: { id: string } },
 ) {
   try {
-    await connectDB();
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
 
-    const auth = requireAuth(request);
-    if ('error' in auth) return auth.error;
-    const farmerId = (auth.payload as { id: string }).id;
+    await connectDB();
 
     const body = await request.json();
 
@@ -48,15 +55,15 @@ export async function PUT(
       return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
     }
 
-    if (product.farmerId.toString() !== farmerId) {
+    if (!ownsOrAdmin(auth.user, product.farmerId)) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized to update this product' },
         { status: 403 },
       );
     }
 
-    const updatedProduct = await Product.findByIdAndUpdate(params.id, { $set: body }, { new: true })
-      .populate('farmerId', 'name email mobile rating location');
+    const updatedProduct = await Product.findByIdAndUpdate(params.id, { $set: pick(body, EDITABLE) }, { new: true, runValidators: true })
+      .populate('farmerId', 'name rating location');
 
     return NextResponse.json({ success: true, product: updatedProduct, message: 'Product updated successfully' });
   } catch (error) {
@@ -74,18 +81,17 @@ export async function DELETE(
   { params }: { params: { id: string } },
 ) {
   try {
-    await connectDB();
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
 
-    const auth = requireAuth(request);
-    if ('error' in auth) return auth.error;
-    const farmerId = (auth.payload as { id: string }).id;
+    await connectDB();
 
     const product = await Product.findById(params.id);
     if (!product) {
       return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
     }
 
-    if (product.farmerId.toString() !== farmerId) {
+    if (!ownsOrAdmin(auth.user, product.farmerId)) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized to delete this product' },
         { status: 403 },

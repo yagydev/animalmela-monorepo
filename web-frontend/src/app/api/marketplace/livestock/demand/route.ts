@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import LivestockDemand from '@/lib/models/LivestockDemand';
+import { checkRateLimit } from '@/lib/rateLimit';
+import { clampInt, containsRegex } from '@/lib/security/input';
 
 const VALID_ANIMAL_TYPES = ['cow', 'buffalo', 'goat', 'sheep', 'poultry', 'other'];
 
@@ -11,8 +13,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = request.nextUrl;
     const animalType = searchParams.get('animalType')?.toLowerCase();
     const state = searchParams.get('state')?.trim();
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = Math.min(parseInt(searchParams.get('limit') || '20', 10), 50);
+    const page = clampInt(searchParams.get('page'), 1, 1, 10_000);
+    const limit = clampInt(searchParams.get('limit'), 20, 1, 50);
 
     const filter: Record<string, unknown> = {
       status: 'open',
@@ -22,7 +24,7 @@ export async function GET(request: NextRequest) {
       filter.animalType = animalType;
     }
     if (state) {
-      filter.state = { $regex: state, $options: 'i' };
+      filter.state = containsRegex(state);
     }
 
     const skip = (page - 1) * limit;
@@ -56,6 +58,9 @@ export async function GET(request: NextRequest) {
 
 /** POST /api/marketplace/livestock/demand — create demand post */
 export async function POST(request: NextRequest) {
+  const limited = checkRateLimit(request, { limit: 5, windowMs: 60 * 60 * 1000, prefix: 'livestock:demand' });
+  if (limited) return limited;
+
   try {
     await dbConnect();
     const body = await request.json();

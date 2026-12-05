@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { Stall, MarketplaceUser } from '@/lib/models/MarketplaceModels';
+import { requireAdmin } from '@/lib/auth/guard';
 
 // GET /api/marketplace/vendor/stalls - Get vendor's stalls
 export async function GET(request: NextRequest) {
@@ -10,8 +11,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const vendorId = searchParams.get('vendorId');
     const status = searchParams.get('status');
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10));
 
     if (!vendorId) {
       return NextResponse.json(
@@ -61,6 +62,9 @@ export async function GET(request: NextRequest) {
 
 // POST /api/marketplace/vendor/stalls - Create new stall
 export async function POST(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     await connectDB();
 

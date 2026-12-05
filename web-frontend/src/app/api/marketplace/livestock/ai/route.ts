@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-// Simple in-memory rate limiter (per IP, max 1 req/2s)
-const rateLimitMap = new Map<string, number>();
+import { checkRateLimit } from '@/lib/rateLimit';
 
 function getMockReply(message: string): string {
   const msg = message.toLowerCase();
@@ -31,21 +29,14 @@ function getMockReply(message: string): string {
 
 export async function POST(request: NextRequest) {
   try {
-    // Rate limiting
-    const ip = request.headers.get('x-forwarded-for') || 'unknown';
-    const now = Date.now();
-    const last = rateLimitMap.get(ip) || 0;
-    if (now - last < 2000) {
-      return NextResponse.json({ success: false, error: 'Too many requests' }, { status: 429 });
-    }
-    rateLimitMap.set(ip, now);
-    // Clean old entries
-    if (rateLimitMap.size > 1000) {
-      const cutoff = now - 60000;
-      rateLimitMap.forEach((v, k) => { if (v < cutoff) rateLimitMap.delete(k); });
-    }
+    // Rate limiting: burst (1 per 2s) and hourly cap per client IP — each call can hit a paid LLM API.
+    const burst = checkRateLimit(request, { limit: 1, windowMs: 2000, prefix: 'ai:burst' });
+    if (burst) return burst;
+    const hourly = checkRateLimit(request, { limit: 60, windowMs: 60 * 60 * 1000, prefix: 'ai:hour' });
+    if (hourly) return hourly;
 
-    const { message, context } = await request.json();
+    const { message, context: rawContext } = await request.json();
+    const context = typeof rawContext === 'string' ? rawContext.slice(0, 1000) : '';
     if (!message || typeof message !== 'string') {
       return NextResponse.json({ success: false, error: 'message required' }, { status: 400 });
     }

@@ -15,7 +15,7 @@ const authenticateUser = (req: NextApiRequest) => {
     throw new Error('No token provided');
   }
   
-  const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret') as any;
+  const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as any;
   return decoded.userId;
 };
 

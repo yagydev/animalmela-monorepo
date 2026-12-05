@@ -84,21 +84,19 @@ export default function LivestockDashboardPage() {
   const [boostMsg, setBoostMsg] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
-    const digits = phone.replace(/\D/g, '').slice(-10);
-    if (digits.length < 10) {
-      setError('Enter a valid 10-digit mobile number.');
-      return;
-    }
+    // The API identifies you from your signed-in session, not from a typed number.
     setLoading(true);
     setError(null);
     setSellerData(null);
     setBuyerData(null);
     setLeadStatuses({});
     try {
-      const res = await fetch(
-        `/api/marketplace/livestock/dashboard?phone=${encodeURIComponent(digits)}&role=${tab}`
-      );
+      const res = await fetch(`/api/marketplace/livestock/dashboard?role=${tab}`, { credentials: 'same-origin' });
       const j = await res.json();
+      if (res.status === 401) {
+        setError('Please sign in to see your dashboard.');
+        return;
+      }
       if (!j.success) {
         setError(j.error || 'Failed to load dashboard');
         return;

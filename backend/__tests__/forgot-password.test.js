@@ -187,7 +187,7 @@ describe('Forgot Password API', () => {
         // Verify token can be decoded
         const decoded = jwt.verify(
           response.body.resetToken,
-          process.env.JWT_SECRET || 'fallback-secret'
+          (process.env.JWT_SECRET || 'test-only-secret')
         );
 
         expect(decoded.userId).toBe(testUser._id.toString());
@@ -336,7 +336,7 @@ describe('Forgot Password API', () => {
 
       // Step 3: Verify token can be used (this would typically be tested in reset-password.test.js)
       const token = updatedUser.resetPasswordToken;
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret');
+      const decoded = jwt.verify(token, (process.env.JWT_SECRET || 'test-only-secret'));
       expect(decoded.userId).toBe(testUser._id.toString());
     });
   });

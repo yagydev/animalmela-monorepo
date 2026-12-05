@@ -3,12 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const lat = searchParams.get('lat');
-    const lng = searchParams.get('lng');
+    const lat = Number(searchParams.get('lat'));
+    const lng = Number(searchParams.get('lng'));
 
-    if (!lat || !lng) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
       return NextResponse.json(
-        { error: 'Latitude and longitude are required' },
+        { error: 'Valid latitude and longitude are required' },
         { status: 400 }
       );
     }

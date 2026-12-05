@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { optionalUser, requireUser } from '@/lib/auth/guard';
+import { clampInt, containsRegex, escapeRegex, stripMongoOperators } from '@/lib/security/input';
 import type { AnimalType } from '@/lib/livestock/livestockSpecifications';
 
 const ANIMAL_TYPES: AnimalType[] = ['cow', 'buffalo', 'goat', 'sheep', 'poultry', 'other'];
@@ -14,17 +16,13 @@ function isDbUnavailableError(error: unknown): boolean {
   );
 }
 
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 /** GET /api/marketplace/livestock — browse advanced livestock listings (Mongo, category=livestock). */
 export async function GET(request: NextRequest) {
   try {
     await dbConnect();
     const { searchParams } = request.nextUrl;
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = Math.min(parseInt(searchParams.get('limit') || '12', 10), 48);
+    const page = clampInt(searchParams.get('page'), 1, 1, 10_000);
+    const limit = clampInt(searchParams.get('limit'), 12, 1, 48);
     const animalType = searchParams.get('animalType')?.toLowerCase();
     const breed = searchParams.get('breed')?.trim();
     const minPrice = searchParams.get('minPrice');
@@ -42,14 +40,14 @@ export async function GET(request: NextRequest) {
     const and: Record<string, unknown>[] = [];
 
     if (sellerId) {
-      and.push({ sellerId });
+      and.push({ sellerId: String(sellerId).slice(0, 64) });
     }
 
     if (animalType && ANIMAL_TYPES.includes(animalType as AnimalType)) {
       and.push({ 'specifications.animalType': animalType });
     }
     if (breed) {
-      and.push({ 'specifications.breed': { $regex: breed, $options: 'i' } });
+      and.push({ 'specifications.breed': containsRegex(breed) });
     }
     if (verifiedOnly) {
       and.push({ 'specifications.verifiedListing': true });
@@ -63,24 +61,24 @@ export async function GET(request: NextRequest) {
     if (location) {
       and.push({
         $or: [
-          { location: { $regex: location, $options: 'i' } },
-          { 'specifications.city': { $regex: location, $options: 'i' } },
-          { 'specifications.state': { $regex: location, $options: 'i' } }
+          { location: containsRegex(location) },
+          { 'specifications.city': containsRegex(location) },
+          { 'specifications.state': containsRegex(location) }
         ]
       });
     }
     if (state) {
-      and.push({ 'specifications.state': { $regex: state, $options: 'i' } });
+      and.push({ 'specifications.state': containsRegex(state) });
     }
     if (district) {
-      and.push({ 'specifications.city': { $regex: district, $options: 'i' } });
+      and.push({ 'specifications.city': containsRegex(district) });
     }
     if (minMilk) {
       const v = parseFloat(minMilk);
       if (!Number.isNaN(v)) and.push({ 'specifications.milkYieldPerDay': { $gte: v } });
     }
     if (q) {
-      const safe = escapeRegex(q);
+      const safe = escapeRegex(q.slice(0, 100));
       and.push({
         $or: [
           { name: { $regex: safe, $options: 'i' } },
@@ -91,7 +89,13 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const statusFilter = includePending && sellerId ? { $in: ['approved', 'pending', 'rejected'] as const } : 'approved';
+    // Pending/rejected listings are visible only to their owner (or an admin).
+    let canSeePending = false;
+    if (includePending && sellerId) {
+      const me = await optionalUser(request);
+      canSeePending = Boolean(me && (me.isAdmin || me.id === sellerId));
+    }
+    const statusFilter = canSeePending ? { $in: ['approved', 'pending', 'rejected'] as const } : 'approved';
     const base: Record<string, unknown> = { category: 'livestock', status: statusFilter };
     const filters: Record<string, unknown> = and.length > 0 ? { ...base, $and: and } : base;
 
@@ -148,6 +152,9 @@ export async function POST(request: NextRequest) {
   if (limited) return limited;
 
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
     await dbConnect();
     const body = await request.json();
 
@@ -157,7 +164,6 @@ export async function POST(request: NextRequest) {
       price,
       images,
       location,
-      sellerId,
       sellerName,
       sellerPhone,
       condition = 'used',
@@ -165,18 +171,27 @@ export async function POST(request: NextRequest) {
       tags = []
     } = body;
 
-    if (!name || !description || price == null || !location || !sellerId) {
+    if (!name || !description || price == null || !location) {
       return NextResponse.json(
-        { success: false, error: 'Missing required fields: name, description, price, location, sellerId' },
+        { success: false, error: 'Missing required fields: name, description, price, location' },
         { status: 400 }
       );
     }
-    const imgs: string[] = Array.isArray(images) ? images.filter(Boolean) : [];
+    const imgs: string[] = Array.isArray(images)
+      ? images.filter((u: unknown) => typeof u === 'string' && u.length <= 2048 && /^(https?:\/\/|\/(?!\/))/i.test(u))
+      : [];
+    const priceNum = Number(price);
+    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+      return NextResponse.json({ success: false, error: 'Price must be greater than 0' }, { status: 400 });
+    }
     if (imgs.length === 0) {
       return NextResponse.json({ success: false, error: 'At least one image URL is required' }, { status: 400 });
     }
 
-    const spec = typeof specifications === 'object' && specifications !== null ? specifications : {};
+    const spec: Record<string, unknown> =
+      typeof specifications === 'object' && specifications !== null && !Array.isArray(specifications)
+        ? stripMongoOperators(specifications as Record<string, unknown>)
+        : {};
     if (spec.animalType && !ANIMAL_TYPES.includes(String(spec.animalType).toLowerCase() as AnimalType)) {
       return NextResponse.json({ success: false, error: 'Invalid animalType' }, { status: 400 });
     }
@@ -186,12 +201,13 @@ export async function POST(request: NextRequest) {
       description: String(description).slice(0, 2000),
       category: 'livestock',
       condition: ['new', 'used'].includes(condition) ? condition : 'used',
-      price: Number(price),
+      price: priceNum,
       images: imgs.slice(0, 10),
       location: String(location).slice(0, 200),
-      sellerId: String(sellerId),
-      sellerName: sellerName ? String(sellerName) : undefined,
-      sellerPhone: sellerPhone ? String(sellerPhone) : undefined,
+      // Owner is the signed-in user; contact phone defaults to their verified mobile.
+      sellerId: auth.user.id,
+      sellerName: String(sellerName || auth.user.name).slice(0, 120),
+      sellerPhone: auth.user.mobile || (sellerPhone ? String(sellerPhone).replace(/[^\d+]/g, '').slice(0, 15) : undefined),
       status: 'pending',
       featured: false,
       tags: Array.isArray(tags) ? tags.map(String).slice(0, 20) : [],

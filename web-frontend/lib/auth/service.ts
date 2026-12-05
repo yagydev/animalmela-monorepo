@@ -15,7 +15,7 @@ import {
   type OtpRequestResult,
   type VerifiedChallenge,
 } from './otpChallenge';
-import { RateLimitError } from './rateLimitOtp';
+import { RateLimitError, hit } from './rateLimitOtp';
 import { OtpDeliveryError } from './sms';
 import {
   completeSignupSchema,
@@ -392,6 +392,18 @@ export async function authLoginPassword(
   const { password, rememberMe } = parsed.data;
 
   await connectDB();
+
+  // Brute-force protection (DB-backed, so it holds across serverless instances).
+  try {
+    await hit(`login:id:${login}`, Number(process.env.LOGIN_RATE_LIMIT_PER_HOUR || 10), 'Too many sign-in attempts. Try again later.');
+    if (opts.ip) {
+      await hit(`login:ip:${opts.ip}`, Number(process.env.LOGIN_IP_RATE_LIMIT_PER_HOUR || 50), 'Too many sign-in attempts. Try again later.');
+    }
+  } catch (e) {
+    if (e instanceof RateLimitError) return { ok: false, message: e.message, status: 429 };
+    throw e;
+  }
+
   const user = await User.findOne({
     $or: [{ email: login }, { username: login }],
   }).select('+password');

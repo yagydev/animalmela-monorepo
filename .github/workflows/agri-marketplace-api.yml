@@ -10,6 +10,10 @@ on:
       - 'backend/marketplace-api/**'
       - '.github/workflows/agri-marketplace-api.yml'
 
+# Least-privilege default for the GITHUB_TOKEN; jobs that need more declare it themselves.
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: ubuntu-latest

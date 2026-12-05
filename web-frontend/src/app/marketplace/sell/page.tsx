@@ -1,5 +1,7 @@
 'use client';
 
+import { Suspense } from 'react';
+
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -74,7 +76,7 @@ const categorySpecs = {
   ],
 };
 
-export default function SellListingPage() {
+function SellListingPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get('category');
@@ -545,5 +547,14 @@ export default function SellListingPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+// Next 15 requires a Suspense boundary around components that read useSearchParams().
+export default function SellListingPage() {
+  return (
+    <Suspense fallback={null}>
+      <SellListingPageContent />
+    </Suspense>
   );
 }

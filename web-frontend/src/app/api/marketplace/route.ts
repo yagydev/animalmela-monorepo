@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import MarketplaceUser from '@/lib/models/MarketplaceUser';
+import { requireUser } from '@/lib/auth/guard';
+import { clampInt, containsRegex } from '@/lib/security/input';
+import { LISTING_CATEGORIES, parseListingInput, type ListingCategory } from '@/lib/marketplace/listingInput';
 
 function isDbUnavailableError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
@@ -18,8 +21,8 @@ export async function GET(request: NextRequest) {
     await dbConnect();
     
     const { searchParams } = request.nextUrl;
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '12');
+    const page = clampInt(searchParams.get('page'), 1, 1, 10_000);
+    const limit = clampInt(searchParams.get('limit'), 12, 1, 48);
     const category = searchParams.get('category');
     const condition = searchParams.get('condition');
     const minPrice = searchParams.get('minPrice');
@@ -49,14 +52,14 @@ export async function GET(request: NextRequest) {
     }
     
     if (location) {
-      query.location = { $regex: location, $options: 'i' };
+      query.location = containsRegex(location);
     }
     
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { tags: { $in: [new RegExp(search, 'i')] } }
+        { name: containsRegex(search) },
+        { description: containsRegex(search) },
+        { tags: containsRegex(search) }
       ];
     }
 
@@ -129,67 +132,41 @@ export async function GET(request: NextRequest) {
 // POST /api/marketplace - Create new listing
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
     await dbConnect();
     
     const body = await request.json();
-    
-    // Validate required fields
-    const requiredFields = ['name', 'description', 'category', 'condition', 'price', 'images', 'location', 'sellerId'];
-    for (const field of requiredFields) {
-      if (!body[field]) {
-        return NextResponse.json(
-          { success: false, error: `Missing required field: ${field}` },
-          { status: 400 }
-        );
-      }
-    }
 
-    // Validate category
-    if (!['equipment', 'livestock', 'product'].includes(body.category)) {
+    if (!LISTING_CATEGORIES.includes(body?.category as ListingCategory)) {
       return NextResponse.json(
         { success: false, error: 'Invalid category' },
         { status: 400 }
       );
     }
 
-    // Validate condition
-    if (!['new', 'used'].includes(body.condition)) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid condition' },
-        { status: 400 }
-      );
+    const parsed = parseListingInput(body);
+    if (!parsed.ok) {
+      return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
     }
 
-    // Validate price
-    if (body.price <= 0) {
-      return NextResponse.json(
-        { success: false, error: 'Price must be greater than 0' },
-        { status: 400 }
-      );
-    }
-
-    // Get seller info
-    const seller = await MarketplaceUser.findById(body.sellerId);
-    if (!seller) {
-      return NextResponse.json(
-        { success: false, error: 'Seller not found' },
-        { status: 404 }
-      );
-    }
-
-    // Create listing
+    // Seller identity comes from the session, never from the request body.
     const listing = await MarketplaceListing.create({
-      ...body,
-      sellerName: seller.name,
-      sellerPhone: seller.phone,
-      status: 'pending' // New listings need approval
+      ...parsed.data,
+      category: body.category,
+      sellerId: auth.user.id,
+      sellerName: auth.user.name,
+      sellerPhone: auth.user.mobile || undefined,
+      status: 'pending', // New listings need approval
+      featured: false,
     });
 
-    // Update seller's listing count
-    await MarketplaceUser.findByIdAndUpdate(body.sellerId, {
-      $inc: { totalListings: 1 },
-      lastActive: new Date()
-    });
+    // Best-effort seller stats (legacy MarketplaceUser profile, if one exists for this id)
+    await MarketplaceUser.updateOne(
+      { _id: auth.user.id },
+      { $inc: { totalListings: 1 }, $set: { lastActive: new Date() } }
+    ).catch(() => undefined);
 
     return NextResponse.json({
       success: true,

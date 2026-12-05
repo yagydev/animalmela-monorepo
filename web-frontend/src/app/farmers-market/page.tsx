@@ -1,5 +1,7 @@
 'use client';
 
+import { Suspense } from 'react';
+
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { MarketplaceBrowser } from '../../components/FarmersMarket';
@@ -7,7 +9,7 @@ import { CartItem } from '../../components/CartItem';
 import { getCurrentUser, logout, isAuthenticated } from '../../../lib/auth-client';
 
 // Main Farmers' Market Page
-export default function FarmersMarketPage() {
+function FarmersMarketPageContent() {
   const [user, setUser] = useState<any>(null);
   const [activeTab, setActiveTab] = useState('browse');
   const searchParams = useSearchParams();
@@ -652,5 +654,14 @@ function ProfileTab() {
         </div>
       </form>
     </div>
+  );
+}
+
+// Next 15 requires a Suspense boundary around components that read useSearchParams().
+export default function FarmersMarketPage() {
+  return (
+    <Suspense fallback={null}>
+      <FarmersMarketPageContent />
+    </Suspense>
   );
 }

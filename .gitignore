@@ -52,3 +52,9 @@ tmp/
 temp/
 .vercel
 .claude/
+
+# Local runtime / leaked-config guards
+.server-pids
+env-config.txt
+*.pem
+*.key

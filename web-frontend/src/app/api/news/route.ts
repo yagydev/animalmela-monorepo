@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
+import { escapeRegex } from '@/lib/security/input';
 import { NewsUpdate } from '@/lib/models/CMSModels';
 
 /**
@@ -18,8 +19,8 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category')?.trim();
     const featured  = searchParams.get('featured');
     const q         = searchParams.get('q')?.trim();
-    const limit     = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '20', 10)));
-    const page      = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
+    const limit     = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '20', 10) || 20));
+    const page      = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
     const skip      = (page - 1) * limit;
 
     type RegexCond = { $regex: string; $options: string };
@@ -35,10 +36,11 @@ export async function GET(request: NextRequest) {
     if (category) filter.category = category;
     if (featured === 'true') filter.featured = true;
     if (q) {
+      const safe = escapeRegex(q.slice(0, 100));
       filter.$or = [
-        { title:   { $regex: q, $options: 'i' } },
-        { excerpt: { $regex: q, $options: 'i' } },
-        { tags:    { $regex: q, $options: 'i' } },
+        { title:   { $regex: safe, $options: 'i' } },
+        { excerpt: { $regex: safe, $options: 'i' } },
+        { tags:    { $regex: safe, $options: 'i' } },
       ];
     }
 

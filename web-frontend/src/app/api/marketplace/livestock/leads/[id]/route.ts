@@ -2,30 +2,31 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import LivestockLead from '@/lib/models/LivestockLead';
 import mongoose from 'mongoose';
+import { ownsOrAdmin, phoneKey, requireUser } from '@/lib/auth/guard';
 
 const VALID_STATUSES = ['new', 'contacted', 'closed', 'spam'] as const;
 type LeadStatus = (typeof VALID_STATUSES)[number];
 
 /**
  * PATCH /api/marketplace/livestock/leads/[id]
- * Body: { status: LeadStatus, sellerPhone: string }
- * Seller updates the lead status. sellerPhone must match lead.sellerPhone (last 10 digits).
+ * Body: { status: LeadStatus }
+ * Only the seller who received the lead (or an admin) may change its status.
+ * (Previously the phone check was optional: omitting sellerPhone skipped authorization entirely.)
  */
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
     await dbConnect();
-    const { id } = await params;
+    const { id } = params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json({ success: false, error: 'Invalid lead ID' }, { status: 400 });
     }
 
-    const body = await request.json();
-    const { status, sellerPhone } = body as { status: string; sellerPhone?: string };
-
+    const body = (await request.json().catch(() => ({}))) as { status?: string };
+    const status = body.status;
     if (!status || !VALID_STATUSES.includes(status as LeadStatus)) {
       return NextResponse.json(
         { success: false, error: `status must be one of: ${VALID_STATUSES.join(', ')}` },
@@ -33,21 +34,21 @@ export async function PATCH(
       );
     }
 
-    const lead = await LivestockLead.findById(id).lean() as { sellerPhone?: string } | null;
+    const lead = (await LivestockLead.findById(id).select('sellerId sellerPhone').lean()) as {
+      sellerId?: unknown;
+      sellerPhone?: string;
+    } | null;
     if (!lead) {
       return NextResponse.json({ success: false, error: 'Lead not found' }, { status: 404 });
     }
 
-    // Phone-based authorization: last 10 digits must match
-    if (sellerPhone) {
-      const incoming = String(sellerPhone).replace(/\D/g, '').slice(-10);
-      const stored = String(lead.sellerPhone || '').replace(/\D/g, '').slice(-10);
-      if (incoming.length < 10 || stored.length < 10 || incoming !== stored) {
-        return NextResponse.json({ success: false, error: 'Not authorized' }, { status: 403 });
-      }
+    const phoneMatch =
+      auth.user.mobile && phoneKey(lead.sellerPhone).length === 10 && phoneKey(lead.sellerPhone) === phoneKey(auth.user.mobile);
+    if (!ownsOrAdmin(auth.user, lead.sellerId) && !phoneMatch) {
+      return NextResponse.json({ success: false, error: 'Not authorized' }, { status: 403 });
     }
 
-    await LivestockLead.updateOne({ _id: id }, { status: status as LeadStatus });
+    await LivestockLead.updateOne({ _id: id }, { $set: { status: status as LeadStatus } });
 
     return NextResponse.json({ success: true, data: { id, status } });
   } catch (error) {

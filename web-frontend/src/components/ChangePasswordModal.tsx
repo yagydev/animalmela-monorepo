@@ -36,15 +36,15 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
       return;
     }
 
-    if (formData.newPassword.length < 6) {
-      setError('New password must be at least 6 characters long');
+    if (formData.newPassword.length < 8) {
+      setError('New password must be at least 8 characters long');
       setIsLoading(false);
       return;
     }
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('/api/auth/change-password', {
+      const response = await fetch('/api/change-password', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -52,7 +52,8 @@ export function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProp
         },
         body: JSON.stringify({
           currentPassword: formData.currentPassword,
-          newPassword: formData.newPassword
+          newPassword: formData.newPassword,
+          confirmPassword: formData.confirmPassword,
         }),
       });
 

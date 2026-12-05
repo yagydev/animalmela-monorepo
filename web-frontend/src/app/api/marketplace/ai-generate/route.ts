@@ -1,9 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { marketplaceAI } from '../../../../../lib/services/marketplaceAI';
+import { requireUser } from '@/lib/auth/guard';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export async function POST(request: NextRequest) {
+  const limited = checkRateLimit(request, { limit: 20, windowMs: 60 * 60 * 1000, prefix: 'ai:generate' });
+  if (limited) return limited;
+
   try {
-    const body = await request.json();
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
+    const raw = await request.json();
+    // Cap every text field: these strings are sent to a paid model API.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const body: Record<string, any> = {};
+    for (const [k, v] of Object.entries(raw && typeof raw === 'object' ? raw : {})) {
+      if (typeof v === 'string') body[k] = v.slice(0, 1000);
+      else if (typeof v === 'number' || typeof v === 'boolean') body[k] = v;
+      else if (v && typeof v === 'object' && JSON.stringify(v).length <= 4000) body[k] = v;
+    }
     
     // Validate required fields
     const requiredFields = ['itemName', 'category', 'condition', 'price', 'location'];
