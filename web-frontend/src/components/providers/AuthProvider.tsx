@@ -176,6 +176,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loadMe = useCallback(async () => {
     sanitizeStoredAccessToken();
     clearLegacyStorage();
+    // Skip the API round-trip for anonymous visitors: if no token is mirrored in
+    // localStorage they have no active session on this device, so there's nothing to fetch.
+    if (typeof window !== 'undefined' && !localStorage.getItem('token')) {
+      setUser(null);
+      return;
+    }
     try {
       const d = await api<{ user: AuthUser }>('/api/auth/me', undefined, 'GET');
       setUser(d.user);

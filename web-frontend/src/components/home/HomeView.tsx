@@ -44,7 +44,7 @@ export function HomeView({ upcoming, hasEvents }: { upcoming: React.ReactNode; h
             </Link>
             <Link
               href="/marketplace/sell"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-white/50 px-6 text-base font-semibold text-white hover:bg-white/10"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-white px-6 text-base font-semibold text-white hover:bg-white/15"
             >
               {t('home.ctaSell')}
             </Link>
@@ -131,7 +131,7 @@ export function HomeView({ upcoming, hasEvents }: { upcoming: React.ReactNode; h
             </Link>
             <Link
               href="/vendors/book-stall"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-white/50 px-6 font-semibold text-white hover:bg-white/10"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-white px-6 font-semibold text-white hover:bg-white/15"
             >
               {t('home.ctaVendor')}
             </Link>

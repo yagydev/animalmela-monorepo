@@ -96,15 +96,9 @@ export function Header() {
             <div className="flex items-center gap-2 sm:space-x-3 shrink-0">
               <Link
                 href="/events/register"
-                className="hidden md:inline-flex items-center whitespace-nowrap rounded-md bg-green-600 hover:bg-green-700 px-3 py-1.5 text-sm font-semibold text-white transition-colors duration-200"
+                className="hidden lg:inline-flex items-center whitespace-nowrap rounded-md bg-green-600 hover:bg-green-700 px-3 py-1.5 text-sm font-semibold text-white transition-colors duration-200"
               >
                 🎪 {t('header.joinMela')}
-              </Link>
-              <Link
-                href="/vendors/book-stall"
-                className="hidden md:inline-flex items-center whitespace-nowrap rounded-md bg-blue-600 hover:bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white transition-colors duration-200"
-              >
-                🏪 {t('header.bookStall')}
               </Link>
               <LanguageSwitcher tone="dark" />
             </div>
