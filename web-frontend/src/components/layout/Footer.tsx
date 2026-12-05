@@ -57,8 +57,8 @@ export function Footer() {
           {/* Company Info */}
           <div className="lg:col-span-1">
             <div className="flex items-center space-x-2 mb-4">
-              <div className="w-8 h-8 bg-gradient-to-r from-primary-600 to-secondary-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">A</span>
+              <div className="w-8 h-8 bg-gradient-to-r from-green-700 to-green-500 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-sm">K</span>
               </div>
               <span className="text-xl font-bold">Kisaanmela</span>
             </div>
@@ -70,7 +70,7 @@ export function Footer() {
             <div className="space-y-3">
               <div className="flex items-center space-x-3">
                 <MapPinIcon className="h-5 w-5 text-gray-400" />
-                <span className="text-gray-400">Agricultural Hub, Farm District, FD 110001</span>
+                <span className="text-gray-400">India</span>
               </div>
               <div className="flex items-center space-x-3">
                 <PhoneIcon className="h-5 w-5 text-gray-400" />
@@ -159,7 +159,7 @@ export function Footer() {
             {features.map((feature) => (
               <div key={feature.title} className="text-center">
                 <div className="flex justify-center mb-3">
-                  <feature.icon className="h-8 w-8 text-primary-400" />
+                  <feature.icon className="h-8 w-8 text-green-400" />
                 </div>
                 <h4 className="font-semibold mb-2">{feature.title}</h4>
                 <p className="text-gray-400 text-sm">{feature.description}</p>
@@ -179,9 +179,9 @@ export function Footer() {
               <input
                 type="email"
                 placeholder={t('footerX.emailPh')}
-                className="flex-1 px-4 py-2 rounded-l-lg border-0 bg-gray-800 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="flex-1 px-4 py-2 rounded-l-lg border-0 bg-gray-800 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500"
               />
-              <button className="px-6 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-r-lg transition-colors duration-200">
+              <button className="px-6 py-2 bg-green-700 hover:bg-green-800 text-white rounded-r-lg transition-colors duration-200">
                 {t('footerX.subscribe')}
               </button>
             </div>

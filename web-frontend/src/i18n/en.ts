@@ -191,6 +191,7 @@ const en = {
     lead: 'Browse fairs across states: mandi locations, dates, crop focus and expected crowds.',
     registerMela: 'Register your mela',
     upcomingOnly: 'Upcoming only',
+    bookStall: 'Book a stall',
     marketHub: 'Marketplace',
     published: 'Published events',
     states: 'States covered',

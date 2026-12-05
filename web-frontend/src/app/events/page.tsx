@@ -56,19 +56,19 @@ export default async function EventsPage() {
             </Link>
             <Link
               href="/events/upcoming"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-white px-5 text-sm font-semibold text-white hover:bg-white/15"
             >
               <T k="events.upcomingOnly" />
             </Link>
             <Link
-              href="/marketplace"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10"
+              href="/vendors/book-stall"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-white px-5 text-sm font-semibold text-white hover:bg-white/15"
             >
-              <T k="events.marketHub" />
+              <T k="events.bookStall" />
             </Link>
           </div>
           {total > 0 && (
-            <dl className="mt-10 grid grid-cols-2 gap-4 border-t border-white/20 pt-8 sm:grid-cols-3">
+            <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-white/20 pt-8">
               <div>
                 <dt className="text-sm text-green-200"><T k="events.published" /></dt>
                 <dd className="text-2xl font-bold">{total}</dd>
@@ -77,7 +77,7 @@ export default async function EventsPage() {
                 <dt className="text-sm text-green-200"><T k="events.states" /></dt>
                 <dd className="text-2xl font-bold">{statesCount}</dd>
               </div>
-              <div className="col-span-2 sm:col-span-1">
+              <div>
                 <dt className="text-sm text-green-200"><T k="events.featured" /></dt>
                 <dd className="text-2xl font-bold">{featured.length}</dd>
               </div>
