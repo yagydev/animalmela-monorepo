@@ -1,12 +1,28 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { OtpChannel } from '@/components/providers/AuthProvider';
+import { useTranslation } from '@/lib/useTranslation';
+import type { TFunction } from 'i18next';
+import { AuthApiError, type OtpChannel } from '@/components/providers/AuthProvider';
 
 export const inputCls =
   'w-full min-h-[44px] border border-gray-300 rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500';
 export const primaryBtn =
   'w-full min-h-[44px] bg-green-700 hover:bg-green-800 text-white font-semibold rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed';
+
+/** Server messages are English; show the user's language when we know the error code. */
+export function authErrorMessage(e: unknown, t: TFunction): string {
+  if (e instanceof AuthApiError && e.code) {
+    if (e.code === 'OTP_INVALID') {
+      const n = Number(/(\d+)\s+attempt/.exec(e.message)?.[1]);
+      if (Number.isFinite(n)) return t(n === 1 ? 'errors.OTP_INVALID_one' : 'errors.OTP_INVALID', { n });
+    } else if (t(`errors.${e.code}`, { defaultValue: '' })) {
+      return t(`errors.${e.code}`);
+    }
+  }
+  if (e instanceof Error && e.message) return e.message;
+  return t('errors.generic');
+}
 
 /** Only allow same-site relative redirects (blocks //evil.com and absolute URLs). */
 export function safeRedirect(target: string | null | undefined, fallback = '/dashboard') {
@@ -47,6 +63,7 @@ export function Alert({ kind = 'error', children }: { kind?: 'error' | 'info' | 
 
 /** Mobile / Email switch. */
 export function ChannelTabs({ value, onChange }: { value: OtpChannel; onChange: (c: OtpChannel) => void }) {
+  const { t } = useTranslation();
   const tab = (c: OtpChannel, label: string) => (
     <button
       type="button"
@@ -62,8 +79,8 @@ export function ChannelTabs({ value, onChange }: { value: OtpChannel; onChange: 
   );
   return (
     <div role="tablist" className="flex gap-1 bg-gray-100 p-1 rounded-lg mb-5">
-      {tab('sms', '📱 Mobile')}
-      {tab('email', '✉️ Email')}
+      {tab('sms', t('auth.mobileTab'))}
+      {tab('email', t('auth.emailTab'))}
     </div>
   );
 }
@@ -80,11 +97,12 @@ export function IdentifierField({
   onChange: (v: string) => void;
   autoFocus?: boolean;
 }) {
+  const { t } = useTranslation();
   if (channel === 'sms') {
     return (
       <div>
         <label htmlFor="identifier" className="block text-sm font-medium text-gray-700 mb-1">
-          Mobile number
+          {t('auth.mobileNumber')}
         </label>
         <div className="flex">
           <span className="inline-flex items-center px-3 border border-r-0 border-gray-300 rounded-l-lg bg-gray-50 text-gray-600">
@@ -110,7 +128,7 @@ export function IdentifierField({
   return (
     <div>
       <label htmlFor="identifier" className="block text-sm font-medium text-gray-700 mb-1">
-        Email address
+        {t('auth.emailAddress')}
       </label>
       <input
         id="identifier"
@@ -142,6 +160,7 @@ export function OtpCodeInput({
   onChange: (v: string) => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const digits = Array.from({ length: 6 }, (_, i) => value[i] || '');
 
@@ -166,7 +185,7 @@ export function OtpCodeInput({
 
   return (
     <fieldset>
-      <legend className="block text-sm font-medium text-gray-700 mb-2">Enter the 6-digit code</legend>
+      <legend className="block text-sm font-medium text-gray-700 mb-2">{t('auth.enterCode')}</legend>
       <div className="flex justify-between gap-2">
         {digits.map((d, i) => (
           <input
@@ -174,7 +193,7 @@ export function OtpCodeInput({
             ref={(el) => {
               refs.current[i] = el;
             }}
-            aria-label={`Digit ${i + 1}`}
+            aria-label={t('auth.digit', { n: i + 1 })}
             type="text"
             inputMode="numeric"
             autoComplete={i === 0 ? 'one-time-code' : 'off'}
@@ -206,16 +225,17 @@ export function useCountdown() {
 }
 
 export const ROLE_OPTIONS = [
-  { value: 'farmer', label: '🌾 Farmer' },
-  { value: 'buyer', label: '🛒 Buyer' },
-  { value: 'seller', label: '🏪 Seller / Vendor' },
-  { value: 'service', label: '🩺 Service provider' },
+  { value: 'farmer', labelKey: 'auth.roleFarmer' },
+  { value: 'buyer', labelKey: 'auth.roleBuyer' },
+  { value: 'seller', labelKey: 'auth.roleSeller' },
+  { value: 'service', labelKey: 'auth.roleService' },
 ] as const;
 
 export function RolePicker({ value, onChange }: { value: string; onChange: (v: (typeof ROLE_OPTIONS)[number]['value']) => void }) {
+  const { t } = useTranslation();
   return (
     <fieldset>
-      <legend className="block text-sm font-medium text-gray-700 mb-1">I am a</legend>
+      <legend className="block text-sm font-medium text-gray-700 mb-1">{t('auth.iAmA')}</legend>
       <div className="grid grid-cols-2 gap-2">
         {ROLE_OPTIONS.map((r) => (
           <button
@@ -227,7 +247,7 @@ export function RolePicker({ value, onChange }: { value: string; onChange: (v: (
               value === r.value ? 'bg-green-700 border-green-700 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-50'
             }`}
           >
-            {r.label}
+            {t(r.labelKey)}
           </button>
         ))}
       </div>

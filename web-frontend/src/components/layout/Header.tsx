@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { navigationConfig } from '@/config/navigation';
 import { isRouteVisibleForRole, type AppRole } from '@/config/appMatrix';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useTranslation } from '@/lib/useTranslation';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 function navRoleFromUser(role: string | undefined): AppRole {
   if (!role) return 'guest';
@@ -17,6 +19,8 @@ function navRoleFromUser(role: string | undefined): AppRole {
 
 export function Header() {
   const pathname = usePathname();
+  const { t } = useTranslation();
+  const label = (item: { path: string; name: string }) => t(`nav.${item.path}`, { defaultValue: item.name });
   const { user, isAuthenticated, isLoading, logout, logoutAll } = useAuth();
   const headerRef = useRef<HTMLElement | null>(null);
   const [desktopOpenMenu, setDesktopOpenMenu] = useState<string | null>(null);
@@ -76,7 +80,7 @@ export function Header() {
       {/* Top Microbar */}
       <div className="bg-gray-800 text-white text-sm sm:text-base">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-between sm:items-center min-h-11 py-1.5 sm:gap-3">
+          <div className="flex flex-wrap justify-between items-center gap-2 sm:gap-3 min-h-11 py-1.5">
             <div className="flex items-center gap-3 sm:space-x-4 min-w-0">
               <div className="flex items-center space-x-2 min-w-0">
                 <span className="shrink-0" aria-hidden>
@@ -86,33 +90,23 @@ export function Header() {
               </div>
               <div className="hidden md:flex items-center space-x-2 whitespace-nowrap shrink-0">
                 <span>💬</span>
-                <span className="font-medium">WhatsApp Support</span>
+                <span className="font-medium">{t('header.whatsapp')}</span>
               </div>
             </div>
-            <div className="flex items-center gap-2 sm:space-x-3 shrink-0 w-full sm:w-auto justify-between sm:justify-end">
+            <div className="flex items-center gap-2 sm:space-x-3 shrink-0">
               <Link
                 href="/events/register"
                 className="hidden md:inline-flex items-center whitespace-nowrap rounded-md bg-green-600 hover:bg-green-700 px-3 py-1.5 text-sm font-semibold text-white transition-colors duration-200"
               >
-                🎪 Join Mela
+                🎪 {t('header.joinMela')}
               </Link>
               <Link
                 href="/vendors/book-stall"
                 className="hidden md:inline-flex items-center whitespace-nowrap rounded-md bg-blue-600 hover:bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white transition-colors duration-200"
               >
-                🏪 Book Stall
+                🏪 {t('header.bookStall')}
               </Link>
-              <div className="relative min-w-0 max-w-full flex-1 sm:flex-initial sm:max-w-none">
-                <select className="w-full min-w-0 max-w-full sm:w-auto sm:max-w-[11rem] appearance-none bg-white border border-gray-300 rounded-lg px-2 sm:px-3 py-1.5 pr-7 sm:pr-8 text-xs sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500">
-                  <option value="en">🇺🇸 English</option>
-                  <option value="hi">🇮🇳 Hindi</option>
-                  <option value="mr">🇮🇳 Marathi</option>
-                  <option value="pa">🇮🇳 Punjabi</option>
-                </select>
-                <div className="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
-                  <span className="text-gray-400">▼</span>
-                </div>
-              </div>
+              <LanguageSwitcher tone="dark" />
             </div>
           </div>
         </div>
@@ -164,7 +158,7 @@ export function Header() {
                               setDesktopOpenMenu(isOpen ? null : item.name)
                             }
                           >
-                            {item.name} ▾
+                            {label(item)} ▾
                           </button>
 
                           <ul
@@ -183,7 +177,7 @@ export function Header() {
                                 }`}
                                 onClick={() => setDesktopOpenMenu(null)}
                               >
-                                {item.name} Overview
+                                {t('header.overview', { name: label(item) })}
                               </Link>
                             </li>
                             {visibleChildren.map((child) => (
@@ -198,10 +192,10 @@ export function Header() {
                                   onClick={() => setDesktopOpenMenu(null)}
                                 >
                                   {child.icon && <span className="mr-2">{child.icon}</span>}
-                                  {child.name}
+                                  {label(child)}
                                 {child.cta && (
                                     <span className="ml-2 text-xs bg-green-100 text-green-800 px-1.5 py-0.5 rounded">
-                                      CTA
+                                      ★
                                     </span>
                                   )}
                                 </Link>
@@ -216,7 +210,7 @@ export function Header() {
                             safePathname === item.path ? 'text-yellow-400 font-semibold' : ''
                           }`}
                         >
-                          {item.name}
+                          {label(item)}
                         </Link>
                       )}
                     </li>
@@ -244,7 +238,7 @@ export function Header() {
                       <span className="shrink-0" aria-hidden>
                         👤
                       </span>
-                      <span className="truncate">{user?.name || user?.mobile || 'Account'}</span>
+                      <span className="truncate">{user?.name || user?.mobile || t('header.account')}</span>
                       <span className="shrink-0" aria-hidden>
                         ▼
                       </span>
@@ -262,21 +256,21 @@ export function Header() {
                           className="block px-4 py-2.5 text-sm font-medium hover:bg-green-50 rounded"
                           onClick={() => setUserMenuOpen(false)}
                         >
-                          My Profile
+                          {t('header.myProfile')}
                         </Link>
                         <Link
                           href="/dashboard"
                           className="block px-4 py-2.5 text-sm font-medium hover:bg-green-50 rounded"
                           onClick={() => setUserMenuOpen(false)}
                         >
-                          Dashboard
+                          {t('header.dashboard')}
                         </Link>
                         <Link
                           href="/settings"
                           className="block px-4 py-2.5 text-sm font-medium hover:bg-green-50 rounded"
                           onClick={() => setUserMenuOpen(false)}
                         >
-                          Settings
+                          {t('header.settings')}
                         </Link>
                         <hr className="my-2 border-gray-100" />
                         <button
@@ -287,17 +281,17 @@ export function Header() {
                           }}
                           className="block w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-red-50 rounded text-red-600"
                         >
-                          Sign out
+                          {t('header.signOut')}
                         </button>
                         <button
                           type="button"
                           onClick={() => {
                             setUserMenuOpen(false);
-                            if (window.confirm('Sign out on all your devices?')) void logoutAll();
+                            if (window.confirm(t('header.confirmSignOutAll'))) void logoutAll();
                           }}
                           className="block w-full text-left px-4 py-2.5 text-xs text-gray-500 hover:bg-gray-50 rounded"
                         >
-                          Sign out of all devices
+                          {t('header.signOutAll')}
                         </button>
                       </div>
                     )}
@@ -308,13 +302,13 @@ export function Header() {
                       href="/login"
                       className="text-white hover:text-yellow-400 px-3 xl:px-4 py-2.5 rounded-md text-base font-semibold transition-colors duration-200 whitespace-nowrap"
                     >
-                      Sign In
+                      {t('header.signIn')}
                     </Link>
                     <Link
                       href="/register"
                       className="bg-green-600 hover:bg-green-700 text-white px-4 xl:px-5 py-2.5 rounded-lg text-base font-semibold transition-colors duration-200 shadow-md whitespace-nowrap"
                     >
-                      Sign Up
+                      {t('header.signUp')}
                     </Link>
                   </>
                 )}
@@ -326,7 +320,7 @@ export function Header() {
               type="button"
               className="lg:hidden shrink-0 min-h-11 min-w-11 flex items-center justify-center rounded-md text-2xl text-white hover:bg-green-700/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
               onClick={() => setMobileOpen((prev) => !prev)}
-              aria-label="Toggle mobile menu"
+              aria-label={t('header.toggleMenu')}
               aria-expanded={mobileOpen}
             >
               {mobileOpen ? '✕' : '☰'}
@@ -357,7 +351,7 @@ export function Header() {
                       >
                         <span>
                           {item.icon && <span className="mr-2 text-lg">{item.icon}</span>}
-                          {item.name}
+                          {label(item)}
                         </span>
                         <span>{isMobileOpen ? '−' : '+'}</span>
                       </button>
@@ -371,7 +365,7 @@ export function Header() {
                               }`}
                               onClick={() => setMobileOpen(false)}
                             >
-                              {item.name} Overview
+                              {t('header.overview', { name: label(item) })}
                             </Link>
                           </li>
                           {visibleChildren.map((child) => (
@@ -386,10 +380,10 @@ export function Header() {
                                 onClick={() => setMobileOpen(false)}
                               >
                                 {child.icon && <span className="mr-2">{child.icon}</span>}
-                                {child.name}
+                                {label(child)}
                                 {child.cta && (
                                   <span className="ml-2 text-xs bg-yellow-400 text-green-800 px-1 rounded">
-                                    CTA
+                                    ★
                                   </span>
                                 )}
                               </Link>
@@ -407,7 +401,7 @@ export function Header() {
                       onClick={() => setMobileOpen(false)}
                     >
                       {item.icon && <span className="mr-2">{item.icon}</span>}
-                      {item.name}
+                      {label(item)}
                     </Link>
                   )}
                 </li>
@@ -424,7 +418,7 @@ export function Header() {
                 className="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg text-base font-semibold transition-colors duration-200 shadow-md flex items-center justify-center space-x-2"
               >
                 <span>🎪</span>
-                <span>Join Mela</span>
+                <span>{t('header.joinMela')}</span>
               </Link>
               <Link
                 href="/vendors/book-stall"
@@ -432,7 +426,7 @@ export function Header() {
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-lg text-base font-semibold transition-colors duration-200 shadow-md flex items-center justify-center space-x-2"
               >
                 <span>🏪</span>
-                <span>Book Stall</span>
+                <span>{t('header.bookStall')}</span>
               </Link>
             </div>
           </div>
@@ -440,7 +434,7 @@ export function Header() {
           {/* Mobile User Menu */}
           <div className="px-4 sm:px-6 border-t border-green-700 pt-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
             {isLoading ? (
-              <p className="text-sm text-green-200 py-2">Loading account…</p>
+              <p className="text-sm text-green-200 py-2">{t('header.loadingAccount')}</p>
             ) : isAuthenticated ? (
               <div className="space-y-2">
                 <p className="text-sm text-green-100/90 pb-2 border-b border-green-700 truncate">
@@ -454,21 +448,21 @@ export function Header() {
                   onClick={() => setMobileOpen(false)}
                   className="block py-2 hover:text-yellow-400 transition-colors duration-200"
                 >
-                  👤 My Profile
+                  👤 {t('header.myProfile')}
                 </Link>
                 <Link
                   href="/dashboard"
                   onClick={() => setMobileOpen(false)}
                   className="block py-2 hover:text-yellow-400 transition-colors duration-200"
                 >
-                  📊 Dashboard
+                  📊 {t('header.dashboard')}
                 </Link>
                 <Link
                   href="/settings"
                   onClick={() => setMobileOpen(false)}
                   className="block py-2 hover:text-yellow-400 transition-colors duration-200"
                 >
-                  ⚙️ Settings
+                  ⚙️ {t('header.settings')}
                 </Link>
                 <button
                   type="button"
@@ -478,7 +472,7 @@ export function Header() {
                   }}
                   className="block w-full text-left py-2 text-red-400 hover:text-red-300 transition-colors duration-200 font-medium"
                 >
-                  🚪 Sign out
+                  🚪 {t('header.signOut')}
                 </button>
               </div>
             ) : (
@@ -488,14 +482,14 @@ export function Header() {
                   onClick={() => setMobileOpen(false)}
                   className="text-white hover:text-yellow-400 px-3 py-3 rounded-md text-base font-semibold transition-colors duration-200 text-center"
                 >
-                  Sign In
+                  {t('header.signIn')}
                 </Link>
                 <Link
                   href="/register"
                   onClick={() => setMobileOpen(false)}
                   className="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg text-base font-semibold transition-colors duration-200 shadow-md text-center"
                 >
-                  Sign Up
+                  {t('header.signUp')}
                 </Link>
               </div>
             )}

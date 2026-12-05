@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useTranslation } from '@/lib/useTranslation';
 import { MagnifyingGlassIcon, FunnelIcon } from '@heroicons/react/24/outline';
 
 interface Listing {
@@ -56,6 +57,7 @@ const sortOptions = [
 ];
 
 export default function MarketplacePage() {
+  const { t } = useTranslation();
   const searchParams = useSearchParams();
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,10 +107,10 @@ export default function MarketplacePage() {
         setPagination(result.pagination);
         setCurrentPage(page);
       } else {
-        setError('Failed to fetch listings');
+        setError(t('market.loadFailed'));
       }
     } catch (err) {
-      setError('Failed to fetch listings');
+      setError(t('market.loadFailed'));
       console.error('Fetch error:', err);
     } finally {
       setLoading(false);
@@ -145,9 +147,9 @@ export default function MarketplacePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Marketplace</h1>
+              <h1 className="text-3xl font-bold text-gray-900">{t('pages.marketTitle')}</h1>
               <p className="mt-2 text-gray-600">
-                Buy and sell agricultural equipment, livestock, and produce
+                {t('pages.marketSub')}
               </p>
             </div>
             <div className="mt-4 lg:mt-0">
@@ -156,7 +158,7 @@ export default function MarketplacePage() {
                 className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-green-600 hover:bg-green-700 transition-colors duration-200"
               >
                 <span className="mr-2">📝</span>
-                Sell Your Items
+                {t('market.sell')}
               </Link>
             </div>
           </div>
@@ -178,7 +180,7 @@ export default function MarketplacePage() {
                 }`}
               >
                 <span className="mr-2">{category.icon}</span>
-                {category.name}
+                {t(`market.cat.${category.id}`)}
               </button>
             ))}
           </div>
@@ -193,7 +195,7 @@ export default function MarketplacePage() {
                 <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search items, locations..."
+                  placeholder={t('market.searchPh')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
@@ -205,7 +207,7 @@ export default function MarketplacePage() {
             <div>
               <input
                 type="text"
-                placeholder="Location"
+                placeholder={t('market.location')}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
@@ -218,7 +220,7 @@ export default function MarketplacePage() {
                 onClick={handleSearch}
                 className="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
               >
-                Search
+                {t('pages.search')}
               </button>
             </div>
           </div>
@@ -230,14 +232,14 @@ export default function MarketplacePage() {
               className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
             >
               <FunnelIcon className="h-4 w-4 mr-1" />
-              Advanced Filters
+              {t('market.moreFilters')}
             </button>
             
             <button
               onClick={clearFilters}
               className="text-sm text-gray-600 hover:text-gray-900"
             >
-              Clear Filters
+              {t('clear_filters')}
             </button>
           </div>
 
@@ -246,7 +248,7 @@ export default function MarketplacePage() {
               {/* Condition */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Condition
+                  {t('market.condition')}
                 </label>
                 <select
                   value={selectedCondition}
@@ -255,7 +257,7 @@ export default function MarketplacePage() {
                 >
                   {conditions.map((condition) => (
                     <option key={condition.id} value={condition.id}>
-                      {condition.name}
+                      {t(`market.cond.${condition.id}`)}
                     </option>
                   ))}
                 </select>
@@ -268,7 +270,7 @@ export default function MarketplacePage() {
                 </label>
                 <input
                   type="number"
-                  placeholder="Min price"
+                  placeholder={t('min_price')}
                   value={minPrice}
                   onChange={(e) => setMinPrice(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
@@ -281,7 +283,7 @@ export default function MarketplacePage() {
                 </label>
                 <input
                   type="number"
-                  placeholder="Max price"
+                  placeholder={t('max_price')}
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
@@ -295,7 +297,7 @@ export default function MarketplacePage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
           <div className="flex items-center space-x-4">
             <span className="text-sm text-gray-600">
-              {pagination ? `${pagination.totalCount} items found` : 'Loading...'}
+              {pagination ? t('market.found', { n: pagination.totalCount }) : t('pages.loading')}
             </span>
           </div>
           
@@ -307,7 +309,7 @@ export default function MarketplacePage() {
             >
               {sortOptions.map((option) => (
                 <option key={option.id} value={option.id}>
-                  {option.name}
+                  {t(`market.sort.${option.id}`)}
                 </option>
               ))}
             </select>
@@ -336,7 +338,7 @@ export default function MarketplacePage() {
               onClick={() => fetchListings(currentPage)}
               className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg"
             >
-              Try Again
+              {t('pwa.retry')}
             </button>
           </div>
         )}
@@ -359,7 +361,7 @@ export default function MarketplacePage() {
                     />
                     {listing.featured && (
                       <div className="absolute top-2 left-2 bg-yellow-500 text-white px-2 py-1 rounded text-xs font-medium">
-                        Featured
+                        {t('events.featuredBadge')}
                       </div>
                     )}
                     <div className="absolute top-2 right-2 bg-white bg-opacity-90 px-2 py-1 rounded text-xs font-medium">
@@ -395,7 +397,7 @@ export default function MarketplacePage() {
                   disabled={!pagination.hasPrevPage}
                   className="px-3 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                 >
-                  Previous
+                  {t('previous')}
                 </button>
                 
                 {[...Array(pagination.totalPages)].map((_, i) => {
@@ -432,7 +434,7 @@ export default function MarketplacePage() {
                   disabled={!pagination.hasNextPage}
                   className="px-3 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                 >
-                  Next
+                  {t('next')}
                 </button>
               </div>
             )}
@@ -446,16 +448,16 @@ export default function MarketplacePage() {
               <span className="text-6xl">🔍</span>
             </div>
             <h3 className="text-lg font-medium text-gray-900 mb-2">
-              No listings found
+              {t('no_products')}
             </h3>
             <p className="text-gray-600 mb-4">
-              Try adjusting your search criteria or browse all categories.
+              {t('pages.noResults')}
             </p>
             <button
               onClick={clearFilters}
               className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg"
             >
-              Clear Filters
+              {t('clear_filters')}
             </button>
           </div>
         )}

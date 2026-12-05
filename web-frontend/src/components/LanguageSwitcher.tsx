@@ -1,51 +1,35 @@
 'use client';
 
-import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@/lib/useTranslation';
+import { SUPPORTED_LANGUAGES, type AppLanguage } from '@/lib/i18n';
 
-const LanguageSwitcher: React.FC = () => {
+const LABELS: Record<AppLanguage, string> = { en: 'EN', hi: 'हिंदी' };
+
+export default function LanguageSwitcher({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
   const { i18n, t } = useTranslation();
-
-  const languages = [
-    { code: 'en', name: t('english'), flag: '🇺🇸' },
-    { code: 'hi', name: t('hindi'), flag: '🇮🇳' },
-    { code: 'mr', name: t('marathi'), flag: '🇮🇳' },
-    { code: 'pa', name: t('punjabi'), flag: '🇮🇳' },
-  ];
-
-  const handleLanguageChange = (languageCode: string) => {
-    if (i18n && typeof i18n.changeLanguage === 'function') {
-      i18n.changeLanguage(languageCode);
-    } else {
-      console.warn('i18n.changeLanguage is not available');
-    }
-  };
-
-  // Don't render if i18n is not available
-  if (!i18n) {
-    return null;
-  }
+  const current = i18n.language?.startsWith('hi') ? 'hi' : 'en';
+  const idle = tone === 'dark' ? 'text-gray-200 hover:text-white' : 'text-gray-600 hover:text-gray-900';
 
   return (
-    <div className="relative">
-      <select
-        value={i18n.language}
-        onChange={(e) => handleLanguageChange(e.target.value)}
-        className="appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-      >
-        {languages.map((lang) => (
-          <option key={lang.code} value={lang.code}>
-            {lang.flag} {lang.name}
-          </option>
-        ))}
-      </select>
-      <div className="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
-        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </div>
+    <div
+      role="group"
+      aria-label={`${t('lang.label')} / भाषा`}
+      className={`inline-flex rounded-full p-0.5 ${tone === 'dark' ? 'bg-white/10 ring-1 ring-white/20' : 'bg-gray-100 ring-1 ring-gray-200'}`}
+    >
+      {SUPPORTED_LANGUAGES.map((code) => (
+        <button
+          key={code}
+          type="button"
+          lang={code}
+          aria-pressed={current === code}
+          onClick={() => void i18n.changeLanguage(code)}
+          className={`min-h-[32px] min-w-[44px] px-3 rounded-full text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+            current === code ? 'bg-green-700 text-white shadow-sm' : idle
+          }`}
+        >
+          {LABELS[code]}
+        </button>
+      ))}
     </div>
   );
-};
-
-export default LanguageSwitcher;
+}

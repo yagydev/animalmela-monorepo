@@ -3,6 +3,7 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslation } from '@/lib/useTranslation';
 import { AuthApiError, useAuth, type OtpChannel, type OtpRequestInfo, type UserRole } from '@/components/providers/AuthProvider';
 import {
   Alert,
@@ -11,6 +12,7 @@ import {
   IdentifierField,
   OtpCodeInput,
   RolePicker,
+  authErrorMessage,
   inputCls,
   primaryBtn,
   useCountdown,
@@ -23,6 +25,7 @@ function RegisterForm() {
   const router = useRouter();
   const params = useSearchParams();
   const { requestOtp, verifyOtp } = useAuth();
+  const { t } = useTranslation();
 
   const [step, setStep] = useState<Step>('details');
   const [channel, setChannel] = useState<OtpChannel>(params?.get('email') ? 'email' : 'sms');
@@ -43,7 +46,7 @@ function RegisterForm() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(authErrorMessage(e, t));
       if (e instanceof AuthApiError && e.retryAfterSec) setResendIn(Math.min(e.retryAfterSec, 120));
     } finally {
       setLoading(false);
@@ -52,11 +55,11 @@ function RegisterForm() {
 
   const sendCode = (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (name.trim().length < 2) return setError('Enter your full name.');
+    if (name.trim().length < 2) return setError(t('errors.enterFullName'));
     if (!validIdentifier(channel, identifier)) {
-      return setError(channel === 'sms' ? 'Enter a valid 10-digit mobile number.' : 'Enter a valid email address.');
+      return setError(t(channel === 'sms' ? 'errors.invalidMobile' : 'errors.invalidEmail'));
     }
-    if (!agree) return setError('Please accept the Terms of Use and Privacy Policy.');
+    if (!agree) return setError(t('errors.acceptTerms'));
     void run(async () => {
       const r = await requestOtp(channel, identifier);
       setChallenge(r);
@@ -68,10 +71,10 @@ function RegisterForm() {
 
   const submitCode = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!challenge || code.length !== 6) return setError('Enter all 6 digits.');
+    if (!challenge || code.length !== 6) return setError(t('errors.allDigits'));
     void run(async () => {
       const r = await verifyOtp(challenge.challengeId, code, { name: name.trim(), role, rememberMe: true });
-      if (r.status !== 'logged_in') throw new Error('Could not create the account. Please try again.');
+      if (r.status !== 'logged_in') throw new Error(t('errors.couldNotCreate'));
       setExistingUser(!r.isNewUser);
       setStep('done');
       setTimeout(() => {
@@ -83,10 +86,10 @@ function RegisterForm() {
 
   return (
     <AuthCard
-      title="Create your KisaanMela account"
-      subtitle={step === 'details' ? 'Register with your mobile number or email' : step === 'code' ? `We sent a code to ${challenge?.sentTo}` : undefined}
+      title={t('auth.registerTitle')}
+      subtitle={step === 'details' ? t('auth.registerSub') : step === 'code' ? t('auth.sentTo', { to: challenge?.sentTo }) : undefined}
     >
-      <ol className="flex gap-2 mb-6" aria-label="Progress">
+      <ol className="flex gap-2 mb-6" aria-label={t('auth.progress')}>
         {(['details', 'code', 'done'] as const).map((s, i) => (
           <li
             key={s}
@@ -102,7 +105,7 @@ function RegisterForm() {
         <form onSubmit={sendCode} className="space-y-4" noValidate>
           <div>
             <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-              Full name
+              {t('auth.fullName')}
             </label>
             <input id="name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Ramesh Kumar" />
           </div>
@@ -119,19 +122,19 @@ function RegisterForm() {
           <label className="flex items-start gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="h-5 w-5 mt-0.5" />
             <span>
-              I agree to the{' '}
+              {t('auth.agreePre')}{' '}
               <Link href="/terms" className="text-green-800 underline">
-                Terms of Use
+                {t('auth.terms')}
               </Link>{' '}
-              and{' '}
+              {t('auth.and')}{' '}
               <Link href="/privacy" className="text-green-800 underline">
-                Privacy Policy
+                {t('auth.privacy')}
               </Link>
               .
             </span>
           </label>
           <button type="submit" disabled={loading} className={primaryBtn}>
-            {loading ? 'Sending code…' : 'Send verification code'}
+            {loading ? t('auth.sendingCode') : t('auth.sendVerification')}
           </button>
         </form>
       )}
@@ -139,9 +142,9 @@ function RegisterForm() {
       {step === 'code' && challenge && (
         <form onSubmit={submitCode} className="space-y-5">
           <OtpCodeInput value={code} onChange={setCode} disabled={loading} />
-          <p className="text-xs text-gray-500">The code expires in 5 minutes. Never share it with anyone.</p>
+          <p className="text-xs text-gray-500">{t('auth.expires')}</p>
           <button type="submit" disabled={loading || code.length !== 6} className={primaryBtn}>
-            {loading ? 'Verifying…' : 'Verify & create account'}
+            {loading ? t('auth.verifying') : t('auth.verifyCreate')}
           </button>
           <div className="flex justify-between items-center text-sm">
             <button
@@ -153,13 +156,13 @@ function RegisterForm() {
               }}
               className="text-gray-600 hover:text-gray-900 min-h-[44px]"
             >
-              ← Edit details
+              {t('auth.editDetails')}
             </button>
             {resendIn > 0 ? (
-              <span className="text-gray-500">Resend in {resendIn}s</span>
+              <span className="text-gray-500">{t('auth.resendIn', { s: resendIn })}</span>
             ) : (
               <button type="button" onClick={() => sendCode()} disabled={loading} className="text-green-800 font-medium hover:underline min-h-[44px]">
-                Resend code
+                {t('auth.resend')}
               </button>
             )}
           </div>
@@ -172,17 +175,17 @@ function RegisterForm() {
             ✅
           </div>
           <p className="font-semibold text-gray-900">
-            {existingUser ? 'You already had an account, so we signed you in.' : 'Account created!'}
+            {existingUser ? t('auth.hadAccount') : t('auth.accountCreated')}
           </p>
-          <p className="text-sm text-gray-600">Taking you to your dashboard…</p>
+          <p className="text-sm text-gray-600">{t('auth.takingYou')}</p>
         </div>
       )}
 
       {step !== 'done' && (
         <p className="text-center text-sm text-gray-600 mt-6">
-          Already have an account?{' '}
+          {t('auth.haveAccount')}{' '}
           <Link href="/login" className="text-green-800 font-semibold hover:underline">
-            Sign in
+            {t('auth.signIn')}
           </Link>
         </p>
       )}

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { useTranslation } from '@/lib/useTranslation';
 
 interface NewsArticle {
   _id?: string;
@@ -74,6 +75,7 @@ function CategoryBadge({ category }: { category: string }) {
 }
 
 export default function NewsPage() {
+  const { t } = useTranslation();
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -135,10 +137,10 @@ export default function NewsPage() {
       <div className="bg-gradient-to-br from-green-700 via-green-800 to-emerald-900 text-white">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="text-center">
-            <p className="text-sm font-semibold uppercase tracking-widest text-green-300">KisaanMela News</p>
-            <h1 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">Agricultural News & Insights</h1>
+            <p className="text-sm font-semibold uppercase tracking-widest text-green-300">{t('news.eyebrow')}</p>
+            <h1 className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">{t('pages.newsTitle')}</h1>
             <p className="mx-auto mt-4 max-w-2xl text-lg text-green-100">
-              Market prices, government schemes, farmer success stories, and the latest in agri-tech — curated daily.
+              {t('pages.newsSub')}
             </p>
             <div className="mx-auto mt-8 flex max-w-lg overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/20 backdrop-blur focus-within:ring-2 focus-within:ring-green-300">
               <span className="flex items-center pl-4 text-green-200">
@@ -150,7 +152,7 @@ export default function NewsPage() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search news, topics, schemes…"
+                placeholder={t('news.searchPh')}
                 className="flex-1 bg-transparent px-4 py-3 text-white placeholder-green-300 focus:outline-none"
               />
             </div>
@@ -171,7 +173,7 @@ export default function NewsPage() {
                   : 'bg-white text-gray-700 shadow-sm ring-1 ring-gray-200 hover:bg-gray-50'
               }`}
             >
-              {cat.emoji} {cat.name}
+              {cat.emoji} {t(`news.cat.${cat.id}`)}
             </button>
           ))}
         </div>
@@ -202,7 +204,7 @@ export default function NewsPage() {
                 <section className="mb-10">
                   <h2 className="mb-5 flex items-center gap-2 text-xl font-bold text-gray-900">
                     <span className="h-5 w-1 rounded-full bg-green-600" />
-                    Featured Stories
+                    {t('news.featured')}
                   </h2>
                   <div className="space-y-6">
                     {featuredArticles.slice(0, 3).map((article, idx) => (
@@ -266,7 +268,7 @@ export default function NewsPage() {
                                   <span>·</span>
                                   <span>{article.readTime}</span>
                                 </div>
-                                <Link href={`/news/${getArticleKey(article)}`} className="text-xs font-semibold text-green-700 hover:underline">Read →</Link>
+                                <Link href={`/news/${getArticleKey(article)}`} className="text-xs font-semibold text-green-700 hover:underline">{t('pages.readMore')} →</Link>
                               </div>
                             </div>
                           </div>
@@ -282,17 +284,17 @@ export default function NewsPage() {
                 <h2 className="mb-5 flex items-center gap-2 text-xl font-bold text-gray-900">
                   <span className="h-5 w-1 rounded-full bg-green-600" />
                   {searchQuery
-                    ? `Search results for "${searchQuery}" (${filteredArticles.length})`
+                    ? t('news.results', { q: searchQuery, n: filteredArticles.length })
                     : selectedCategory === 'all'
-                      ? `All Articles (${articles.length})`
-                      : CATEGORIES.find((c) => c.id === selectedCategory)?.name}
+                      ? t('news.allArticles', { n: articles.length })
+                      : t(`news.cat.${selectedCategory}`)}
                 </h2>
 
                 {filteredArticles.length === 0 ? (
                   <div className="rounded-2xl bg-white p-12 text-center text-gray-500 ring-1 ring-gray-200">
-                    <p className="text-lg font-medium">No articles found</p>
+                    <p className="text-lg font-medium">{t('news.none')}</p>
                     <button onClick={() => { setSelectedCategory('all'); setSearchQuery(''); }} className="mt-3 text-sm text-green-700 hover:underline">
-                      Clear filters
+                      {t('clear_filters')}
                     </button>
                   </div>
                 ) : (
@@ -361,7 +363,7 @@ export default function NewsPage() {
               <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
                 <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
                   <span className="h-4 w-1 rounded-full bg-green-600" />
-                  Latest News
+                  {t('news.latest')}
                 </h3>
                 <div className="space-y-4">
                   {latestArticles.map((article) => (
@@ -390,7 +392,7 @@ export default function NewsPage() {
                 <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
                   <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
                     <span className="h-4 w-1 rounded-full bg-green-600" />
-                    Trending Topics
+                    {t('news.trending')}
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {allTags.map((tag) => (
@@ -407,16 +409,16 @@ export default function NewsPage() {
               )}
 
               <div className="rounded-2xl bg-gradient-to-br from-green-700 to-emerald-800 p-5 text-white">
-                <h3 className="font-bold text-lg">📬 Daily Farm Digest</h3>
-                <p className="mt-1.5 text-sm text-green-100">Market prices, scheme alerts and weather forecasts every morning.</p>
+                <h3 className="font-bold text-lg">📬 {t('news.digest')}</h3>
+                <p className="mt-1.5 text-sm text-green-100">{t('news.digestBody')}</p>
                 <div className="mt-4 space-y-2">
                   <input
                     type="email"
-                    placeholder="your@phone-or-email"
+                    placeholder={t('news.digestPh')}
                     className="w-full rounded-xl bg-white/10 px-3 py-2 text-sm text-white placeholder-green-300 ring-1 ring-white/20 focus:outline-none focus:ring-2 focus:ring-white/50"
                   />
                   <button className="w-full rounded-xl bg-white py-2 text-sm font-bold text-green-800 hover:bg-green-50 transition">
-                    Subscribe Free
+                    {t('news.subscribe')}
                   </button>
                 </div>
               </div>
@@ -424,17 +426,17 @@ export default function NewsPage() {
               <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
                 <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
                   <span className="h-4 w-1 rounded-full bg-green-600" />
-                  Quick Links
+                  {t('news.quickLinks')}
                 </h3>
                 <div className="space-y-2 text-sm">
                   {[
-                    { href: '/marketplace/livestock', label: '🐄 Livestock Marketplace' },
-                    { href: '/marketplace/livestock/tools/ration', label: '🌾 Feed Calculator' },
-                    { href: '/marketplace/livestock/demand', label: '📋 Post Buying Requirement' },
-                    { href: '/marketplace/livestock/sell', label: '+ List Your Animal' },
+                    { href: '/marketplace/livestock', label: 'news.ql1' },
+                    { href: '/marketplace/livestock/tools/ration', label: 'news.ql2' },
+                    { href: '/marketplace/livestock/demand', label: 'news.ql3' },
+                    { href: '/marketplace/livestock/sell', label: 'news.ql4' },
                   ].map((link) => (
                     <Link key={link.href} href={link.href} className="flex items-center justify-between rounded-lg px-3 py-2 text-gray-700 hover:bg-green-50 hover:text-green-800 transition">
-                      <span>{link.label}</span>
+                      <span>{t(link.label)}</span>
                       <span className="text-gray-400">→</span>
                     </Link>
                   ))}

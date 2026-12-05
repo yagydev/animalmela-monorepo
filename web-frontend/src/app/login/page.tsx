@@ -3,6 +3,7 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslation } from '@/lib/useTranslation';
 import { AuthApiError, useAuth, type OtpChannel, type OtpRequestInfo, type UserRole } from '@/components/providers/AuthProvider';
 import {
   Alert,
@@ -11,6 +12,7 @@ import {
   IdentifierField,
   OtpCodeInput,
   RolePicker,
+  authErrorMessage,
   inputCls,
   primaryBtn,
   safeRedirect,
@@ -25,6 +27,7 @@ function LoginForm() {
   const params = useSearchParams();
   const redirect = safeRedirect(params?.get('redirect'));
   const { requestOtp, verifyOtp, completeSignup, login } = useAuth();
+  const { t } = useTranslation();
 
   const [step, setStep] = useState<Step>('identify');
   const [channel, setChannel] = useState<OtpChannel>('sms');
@@ -47,7 +50,7 @@ function LoginForm() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(authErrorMessage(e, t));
       if (e instanceof AuthApiError && e.retryAfterSec) setResendIn(Math.min(e.retryAfterSec, 120));
     } finally {
       setLoading(false);
@@ -57,7 +60,7 @@ function LoginForm() {
   const sendCode = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!validIdentifier(channel, identifier)) {
-      setError(channel === 'sms' ? 'Enter a valid 10-digit mobile number.' : 'Enter a valid email address.');
+      setError(t(channel === 'sms' ? 'errors.invalidMobile' : 'errors.invalidEmail'));
       return;
     }
     void run(async () => {
@@ -72,7 +75,7 @@ function LoginForm() {
   const submitCode = (e: React.FormEvent) => {
     e.preventDefault();
     if (!challenge || code.length !== 6) {
-      setError('Enter all 6 digits.');
+      setError(t('errors.allDigits'));
       return;
     }
     void run(async () => {
@@ -90,7 +93,7 @@ function LoginForm() {
   const submitProfile = (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) {
-      setError('Enter your name.');
+      setError(t('errors.enterName'));
       return;
     }
     void run(async () => {
@@ -111,16 +114,16 @@ function LoginForm() {
 
   const subtitle =
     step === 'identify'
-      ? 'Sign in or create an account with a one-time code'
+      ? t('auth.signInSub')
       : step === 'code'
-        ? `We sent a code to ${challenge?.sentTo}`
+        ? t('auth.sentTo', { to: challenge?.sentTo })
         : step === 'profile'
-          ? 'Welcome! Tell us a little about you'
-          : 'Sign in with your password';
+          ? t('auth.createSub')
+          : t('auth.passwordSub');
 
   return (
-    <AuthCard title={step === 'profile' ? 'Create your account' : 'Sign in to KisaanMela'} subtitle={subtitle}>
-      {signedOut && step === 'identify' && !error && <Alert kind="success">You have been signed out.</Alert>}
+    <AuthCard title={step === 'profile' ? t('auth.createTitle') : t('auth.signInTitle')} subtitle={subtitle}>
+      {signedOut && step === 'identify' && !error && <Alert kind="success">{t('auth.signedOut')}</Alert>}
       {error && <Alert>{error}</Alert>}
 
       {step === 'identify' && (
@@ -136,10 +139,10 @@ function LoginForm() {
           <IdentifierField channel={channel} value={identifier} onChange={setIdentifier} autoFocus />
           <label className="flex items-center gap-2 text-sm text-gray-700 min-h-[44px]">
             <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-5 w-5" />
-            Keep me signed in for 30 days
+            {t('auth.keepSignedIn')}
           </label>
           <button type="submit" disabled={loading} className={primaryBtn}>
-            {loading ? 'Sending code…' : 'Send code'}
+            {loading ? t('auth.sendingCode') : t('auth.sendCode')}
           </button>
           <button
             type="button"
@@ -149,7 +152,7 @@ function LoginForm() {
             }}
             className="w-full text-sm text-green-800 hover:underline min-h-[44px]"
           >
-            Use email & password instead
+            {t('auth.usePassword')}
           </button>
         </form>
       )}
@@ -157,9 +160,9 @@ function LoginForm() {
       {step === 'code' && challenge && (
         <form onSubmit={submitCode} className="space-y-5">
           <OtpCodeInput value={code} onChange={setCode} disabled={loading} />
-          <p className="text-xs text-gray-500">The code expires in 5 minutes. Never share it with anyone.</p>
+          <p className="text-xs text-gray-500">{t('auth.expires')}</p>
           <button type="submit" disabled={loading || code.length !== 6} className={primaryBtn}>
-            {loading ? 'Verifying…' : 'Verify & continue'}
+            {loading ? t('auth.verifying') : t('auth.verify')}
           </button>
           <div className="flex justify-between items-center text-sm">
             <button
@@ -171,13 +174,13 @@ function LoginForm() {
               }}
               className="text-gray-600 hover:text-gray-900 min-h-[44px]"
             >
-              ← Change {channel === 'sms' ? 'number' : 'email'}
+              {t(channel === 'sms' ? 'auth.changeNumber' : 'auth.changeEmail')}
             </button>
             {resendIn > 0 ? (
-              <span className="text-gray-500">Resend in {resendIn}s</span>
+              <span className="text-gray-500">{t('auth.resendIn', { s: resendIn })}</span>
             ) : (
               <button type="button" onClick={() => sendCode()} disabled={loading} className="text-green-800 font-medium hover:underline min-h-[44px]">
-                Resend code
+                {t('auth.resend')}
               </button>
             )}
           </div>
@@ -187,17 +190,17 @@ function LoginForm() {
       {step === 'profile' && (
         <form onSubmit={submitProfile} className="space-y-4">
           <Alert kind="info">
-            {channel === 'sms' ? 'Mobile' : 'Email'} verified. No account exists yet, so we will create one.
+            {t(channel === 'sms' ? 'auth.mobileVerified' : 'auth.emailVerified')}
           </Alert>
           <div>
             <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-              Full name
+              {t('auth.fullName')}
             </label>
             <input id="name" autoComplete="name" required autoFocus value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Ramesh Kumar" />
           </div>
           <RolePicker value={role} onChange={setRole} />
           <button type="submit" disabled={loading} className={primaryBtn}>
-            {loading ? 'Creating account…' : 'Create account'}
+            {loading ? t('auth.creatingAccount') : t('auth.createAccount')}
           </button>
         </form>
       )}
@@ -206,27 +209,27 @@ function LoginForm() {
         <form onSubmit={submitPassword} className="space-y-4">
           <div>
             <label htmlFor="login" className="block text-sm font-medium text-gray-700 mb-1">
-              Email or username
+              {t('auth.emailOrUsername')}
             </label>
             <input id="login" autoComplete="username" required autoFocus value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={inputCls} />
           </div>
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-              Password
+              {t('auth.password')}
             </label>
             <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
           </div>
           <div className="flex justify-between items-center text-sm">
             <label className="flex items-center gap-2 text-gray-700 min-h-[44px]">
               <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-5 w-5" />
-              Remember me
+              {t('auth.rememberMe')}
             </label>
             <Link href="/forgot-password" className="text-green-800 hover:underline">
-              Forgot password?
+              {t('auth.forgotPassword')}
             </Link>
           </div>
           <button type="submit" disabled={loading} className={primaryBtn}>
-            {loading ? 'Signing in…' : 'Sign in'}
+            {loading ? t('auth.signingIn') : t('auth.signIn')}
           </button>
           <button
             type="button"
@@ -237,16 +240,16 @@ function LoginForm() {
             }}
             className="w-full text-sm text-green-800 hover:underline min-h-[44px]"
           >
-            Use a one-time code instead
+            {t('auth.useCode')}
           </button>
         </form>
       )}
 
       {step !== 'profile' && (
         <p className="text-center text-sm text-gray-600 mt-6">
-          New to KisaanMela?{' '}
+          {t('auth.newTo')}{' '}
           <Link href="/register" className="text-green-800 font-semibold hover:underline">
-            Create an account
+            {t('auth.createAnAccount')}
           </Link>
         </p>
       )}
