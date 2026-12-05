@@ -17,14 +17,12 @@ export class StorageController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SELLER')
   @ApiOperation({
-    summary: 'Get S3 presigned PUT URL for a product image (mobile / seller dashboard)',
+    summary:
+      'Get S3 presigned PUT URL for a product image (mobile / seller dashboard)',
     description:
       'Client PUTs the file to uploadUrl with header Content-Type matching the request body, then passes publicUrl in CreateProductDto.imageUrls.',
   })
-  presign(
-    @CurrentUser() u: { sub: string },
-    @Body() dto: PresignUploadDto,
-  ) {
+  presign(@CurrentUser() u: { sub: string }, @Body() dto: PresignUploadDto) {
     return this.storage.presignProductImageUpload(u.sub, dto.contentType);
   }
 }

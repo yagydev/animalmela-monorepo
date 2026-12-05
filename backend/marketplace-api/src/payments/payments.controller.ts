@@ -1,5 +1,10 @@
 import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+} from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -48,14 +53,22 @@ export class PaymentsController {
   /** Confirms a Razorpay checkout: HMAC signature + order ownership + matching Razorpay order id. */
   @Post('razorpay/verify/:orderId')
   @Roles('BUYER', 'ADMIN')
-  verify(@CurrentUser() u: PaymentActor, @Param('orderId') orderId: string, @Body() body: VerifyPaymentDto) {
+  verify(
+    @CurrentUser() u: PaymentActor,
+    @Param('orderId') orderId: string,
+    @Body() body: VerifyPaymentDto,
+  ) {
     return this.payments.verifyAndMarkPaid(orderId, u, body);
   }
 
   /** Development only: marks an order paid without Razorpay. Disabled in production or when Razorpay is configured. */
   @Post('razorpay/mock-complete/:orderId')
   @Roles('BUYER', 'ADMIN')
-  mockComplete(@CurrentUser() u: PaymentActor, @Param('orderId') orderId: string, @Body() body: MarkPaidDto) {
+  mockComplete(
+    @CurrentUser() u: PaymentActor,
+    @Param('orderId') orderId: string,
+    @Body() body: MarkPaidDto,
+  ) {
     return this.payments.mockComplete(orderId, u, body.paymentId || 'mock_pay');
   }
 }

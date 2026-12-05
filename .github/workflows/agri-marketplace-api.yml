@@ -50,8 +50,13 @@ jobs:
           cache: npm
           cache-dependency-path: backend/marketplace-api/package-lock.json
 
-      - run: npm ci
-      - run: npx prisma migrate deploy
+      # This package is also a root npm workspace. A plain `npm ci` here resolves against the
+      # root lockfile and skips this package's nested node_modules (prisma, ts-node, eslint, ...),
+      # so `npx prisma` ended up fetching a CLI from the registry. Install it standalone from its
+      # own lockfile, exactly as the Dockerfile does.
+      - run: npm ci --workspaces=false
+      - run: npx --no-install prisma generate
+      - run: npx --no-install prisma migrate deploy
       - run: npx prisma db seed
       - run: npm run lint:ci
       - run: npm run build

@@ -54,7 +54,9 @@ export class StorageService {
   }> {
     const ext = EXT[contentType];
     if (!ext) {
-      throw new BadRequestException('Unsupported content type for product image');
+      throw new BadRequestException(
+        'Unsupported content type for product image',
+      );
     }
     const bucket = this.assertBucket();
     const region = this.config.get<string>('AWS_REGION');

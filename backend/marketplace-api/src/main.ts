@@ -11,8 +11,13 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   // Never reflect arbitrary origins with credentials. Configure CORS_ORIGIN (comma-separated)
   // in production; development falls back to local frontends only.
-  const allowedOrigins = process.env.CORS_ORIGIN?.split(',').map((o) => o.trim()).filter(Boolean) ??
-    (process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000']);
+  const allowedOrigins =
+    process.env.CORS_ORIGIN?.split(',')
+      .map((o) => o.trim())
+      .filter(Boolean) ??
+    (process.env.NODE_ENV === 'production'
+      ? []
+      : ['http://localhost:3000', 'http://127.0.0.1:3000']);
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,
