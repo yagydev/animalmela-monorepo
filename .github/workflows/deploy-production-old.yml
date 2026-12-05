@@ -1,8 +1,10 @@
 name: Deploy to Production
 
+# Legacy self-hosted deploy (Docker images + SSH to a server at /opt/kisaanmela).
+# kisaanmela.com is served by Vercel, which deploys every push to main on its own, so this no
+# longer runs on push. It needs PRODUCTION_SSH_KEY, PRODUCTION_HOST and PRODUCTION_USER secrets
+# (none are set) and `output: 'standalone'` builds, which were removed for Vercel (360b8b3, b3a475b).
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
     inputs:
       environment:
