@@ -1,4 +1,5 @@
 import { isHttpUrl, stripMongoOperators } from '../security/input';
+import { stripTrustFields } from './trustFields';
 
 /** http(s)/same-origin URL, or an inline raster image (data:image/png|jpeg|webp|gif) up to ~2 MB. */
 function isSafeImage(v: unknown): v is string {
@@ -72,7 +73,8 @@ export function parseListingInput(body: unknown, { partial = false } = {}): Pars
   }
   if (has('unit')) out.unit = String(b.unit).slice(0, 30);
   if (has('specifications') && typeof b.specifications === 'object' && !Array.isArray(b.specifications)) {
-    out.specifications = stripMongoOperators(b.specifications as Record<string, unknown>);
+    // Trust fields (verified badge) are admin-only; see lib/marketplace/trust.ts.
+    out.specifications = stripTrustFields(stripMongoOperators(b.specifications as Record<string, unknown>));
   }
   return { ok: true, data: out };
 }

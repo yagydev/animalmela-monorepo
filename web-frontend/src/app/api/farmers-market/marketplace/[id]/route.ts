@@ -239,7 +239,9 @@ export async function PUT(
         }, { status: 400 });
       }
       
-      const existing = await MarketplaceListing.findById(listingId).select('sellerId').lean<{ sellerId?: string }>();
+      const existing = await MarketplaceListing.findById(listingId)
+        .select('sellerId verificationStatus')
+        .lean<{ sellerId?: string; verificationStatus?: string }>();
       if (!existing) {
         return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
       }
@@ -249,7 +251,15 @@ export async function PUT(
 
       const listing = await MarketplaceListing.findByIdAndUpdate(
         listingId,
-        { $set: { ...parsed.data, status: 'pending' } },
+        {
+          $set: {
+            ...parsed.data,
+            status: 'pending',
+            // An edited listing loses its verified badge until an admin re-checks it.
+            ...(existing.verificationStatus === 'verified' ? { verificationStatus: 'requested' } : {}),
+            ...(parsed.data.specifications ? {} : { 'specifications.verifiedListing': false }),
+          },
+        },
         { new: true, runValidators: true }
       );
       

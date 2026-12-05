@@ -22,6 +22,13 @@ export interface IMarketplaceListing extends Document {
   viewsCount?: number;
   /** Boost expiry — listings with future date are featured/boosted. */
   boostedUntil?: Date;
+  /** Verified badge workflow. Only admins move a listing to `verified`. */
+  verificationStatus?: 'none' | 'requested' | 'verified' | 'rejected';
+  verificationNote?: string;
+  verifiedBy?: string;
+  verifiedAt?: Date;
+  /** Admin note shown to the seller when a listing is rejected. */
+  moderationNote?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -113,7 +120,17 @@ const MarketplaceListingSchema = new Schema<IMarketplaceListing>({
   },
   boostedUntil: {
     type: Date
-  }
+  },
+  verificationStatus: {
+    type: String,
+    enum: ['none', 'requested', 'verified', 'rejected'],
+    default: 'none',
+    index: true
+  },
+  verificationNote: { type: String, trim: true, maxlength: 500 },
+  verifiedBy: { type: String },
+  verifiedAt: { type: Date },
+  moderationNote: { type: String, trim: true, maxlength: 500 }
 }, {
   timestamps: true,
   toJSON: { virtuals: true },
