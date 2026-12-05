@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authSendOtp } from '@/lib/auth/service';
-import { clientMeta, failResponse, readJson } from '@/lib/auth/session';
+import { clientMeta, failResponse, readJson, unexpectedFailure } from '@/lib/auth/session';
 
 export const runtime = 'nodejs';
 
@@ -16,7 +16,6 @@ export async function POST(request: NextRequest) {
     if (!r.ok) return failResponse(r);
     return NextResponse.json({ success: true, message: 'OTP sent', data: r.data });
   } catch (e) {
-    console.error('legacy send-otp', e);
-    return failResponse({ ok: false, message: 'Failed to send OTP', status: 500 });
+    return unexpectedFailure('legacy send-otp', e, 'Failed to send OTP');
   }
 }

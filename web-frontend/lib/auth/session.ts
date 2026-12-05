@@ -30,6 +30,27 @@ export function failResponse(r: Fail) {
   return res;
 }
 
+const DB_UNREACHABLE =
+  /MongoNetwork|MongooseServerSelectionError|MongoServerSelectionError|Server selection timed out|ECONNREFUSED|ENOTFOUND|getaddrinfo|Could not connect to any servers/i;
+
+/**
+ * Response for an unexpected error in an auth route. A database outage becomes a 503 with
+ * code DATABASE_UNAVAILABLE (the app shows "service temporarily unavailable") instead of a bare 500.
+ */
+export function unexpectedFailure(label: string, e: unknown, fallbackMessage = 'Something went wrong. Please try again.') {
+  console.error(label, e);
+  const msg = e instanceof Error ? `${e.name} ${e.message}` : String(e);
+  if (DB_UNREACHABLE.test(msg)) {
+    return failResponse({
+      ok: false,
+      message: 'Sign-in is temporarily unavailable (cannot reach the database). Please try again shortly.',
+      status: 503,
+      code: 'DATABASE_UNAVAILABLE',
+    });
+  }
+  return failResponse({ ok: false, message: fallbackMessage, status: 500 });
+}
+
 /**
  * Signed-in response: httpOnly cookies for the web app, tokens in the body for
  * the React Native app (which cannot use cookies). Web code must not store them.

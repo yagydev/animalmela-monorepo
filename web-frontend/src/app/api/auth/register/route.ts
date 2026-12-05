@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { authCompleteSignup } from '@/lib/auth/service';
-import { clientMeta, failResponse, readJson, sessionResponse } from '@/lib/auth/session';
+import { clientMeta, failResponse, readJson, sessionResponse, unexpectedFailure } from '@/lib/auth/session';
 
 export const runtime = 'nodejs';
 
@@ -20,7 +20,6 @@ export async function POST(request: NextRequest) {
       status: 201,
     });
   } catch (e) {
-    console.error('auth/register', e);
-    return failResponse({ ok: false, message: 'Something went wrong. Please try again.', status: 500 });
+    return unexpectedFailure('auth/register', e);
   }
 }
