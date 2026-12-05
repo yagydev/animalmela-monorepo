@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authRequestOtp } from '@/lib/auth/service';
-import { clientMeta, failResponse, readJson } from '@/lib/auth/session';
+import { clientMeta, failResponse, readJson, unexpectedFailure } from '@/lib/auth/session';
 
 export const runtime = 'nodejs';
 
@@ -17,7 +17,6 @@ export async function POST(request: NextRequest) {
     if (!r.ok) return failResponse(r);
     return NextResponse.json({ success: true, message: r.message, data: r.data }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
-    console.error('otp/request', e);
-    return failResponse({ ok: false, message: 'Something went wrong. Please try again.', status: 500 });
+    return unexpectedFailure('otp/request', e);
   }
 }

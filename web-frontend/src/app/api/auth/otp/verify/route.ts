@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { otpVerifySchema } from '@/lib/auth/schemas';
 import { authVerifyOtp, authVerifyOtpLogin } from '@/lib/auth/service';
-import { clientMeta, failResponse, readJson, sessionResponse } from '@/lib/auth/session';
+import { clientMeta, failResponse, readJson, sessionResponse, unexpectedFailure } from '@/lib/auth/session';
 
 export const runtime = 'nodejs';
 
@@ -51,7 +51,6 @@ export async function POST(request: NextRequest) {
     }
     return sessionResponse(r.data, r.message || 'Signed in', { rememberMe });
   } catch (e) {
-    console.error('otp/verify', e);
-    return failResponse({ ok: false, message: 'Something went wrong. Please try again.', status: 500 });
+    return unexpectedFailure('otp/verify', e);
   }
 }
