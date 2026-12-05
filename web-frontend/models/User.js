@@ -23,10 +23,14 @@ const userSchema = new mongoose.Schema({
     required: true,
     trim: true,
   },
+  /**
+   * Optional so a user can register with email OTP only.
+   * Uniqueness is enforced by a partial index (only when mobile is a string) —
+   * run `node scripts/migrate-auth-indexes.mjs` once on existing databases.
+   */
   mobile: {
     type: String,
-    required: true,
-    unique: true,
+    required: false,
     trim: true,
   },
   email: {
@@ -35,6 +39,19 @@ const userSchema = new mongoose.Schema({
     trim: true,
     sparse: true,
     unique: true,
+  },
+  mobileVerified: {
+    type: Boolean,
+    default: false,
+  },
+  emailVerified: {
+    type: Boolean,
+    default: false,
+  },
+  /** Bumped by "log out of all devices"; access tokens carry it as `tv`. */
+  tokenVersion: {
+    type: Number,
+    default: 0,
   },
   username: {
     type: String,
@@ -129,6 +146,11 @@ const userSchema = new mongoose.Schema({
     default: Date.now,
   },
 });
+
+userSchema.index(
+  { mobile: 1 },
+  { unique: true, partialFilterExpression: { mobile: { $type: 'string' } }, name: 'mobile_unique_partial' }
+);
 
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();

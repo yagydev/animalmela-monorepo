@@ -29,10 +29,12 @@ export async function POST(request: NextRequest) {
       },
       r.message || ''
     );
-    attachAuthCookies(res, {
-      accessToken: r.data.accessToken,
-      refreshToken: r.data.refreshToken,
-    });
+    attachAuthCookies(
+      res,
+      { accessToken: r.data.accessToken, refreshToken: r.data.refreshToken },
+      { rememberMe: r.data.rememberMe }
+    );
+    res.headers.set('Cache-Control', 'no-store');
     attachLegacyTokenCookie(res, r.data.accessToken);
     return res;
   } catch (e) {

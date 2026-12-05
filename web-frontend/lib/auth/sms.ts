@@ -1,22 +1,97 @@
 /**
- * SMS OTP — Twilio when configured, otherwise console mock (dev / staging).
+ * SMS OTP delivery for Indian numbers.
+ *
+ * Provider is chosen by OTP_SMS_PROVIDER (fast2sms | msg91 | twilio | mock) or,
+ * if unset, the first one whose credentials are configured in that order.
+ * In production there is no silent console fallback: if nothing is configured
+ * the send fails, so a misconfigured deploy cannot hand out codes via logs.
+ *
+ * India requires DLT registration for A2P SMS. Fast2SMS's OTP route and MSG91's
+ * OTP template use pre-approved / registered templates.
  */
-export async function sendOtpSms(phone: string, otp: string) {
-  const sid = process.env.TWILIO_ACCOUNT_SID;
-  const token = process.env.TWILIO_AUTH_TOKEN;
-  const from = process.env.TWILIO_PHONE_NUMBER;
+export type SmsProvider = 'fast2sms' | 'msg91' | 'twilio' | 'mock';
 
-  if (!sid || !token || !from) {
-    console.info(`[KisaanMela SMS mock] OTP for ${phone}: ${otp}`);
-    return { ok: true as const, provider: 'mock' as const };
+export class OtpDeliveryError extends Error {
+  statusCode = 502;
+}
+
+function configured(): SmsProvider | null {
+  const forced = process.env.OTP_SMS_PROVIDER?.trim().toLowerCase() as SmsProvider | undefined;
+  if (forced) return forced;
+  if (process.env.FAST2SMS_API_KEY || process.env.SMS_SERVICE_AUTHORIZATION_KEY) return 'fast2sms';
+  if (process.env.MSG91_AUTH_KEY || process.env.MSG91_API_KEY) return 'msg91';
+  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER) {
+    return 'twilio';
+  }
+  return null;
+}
+
+async function viaFast2sms(mobile: string, otp: string) {
+  const key = process.env.FAST2SMS_API_KEY || process.env.SMS_SERVICE_AUTHORIZATION_KEY || '';
+  const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+    method: 'POST',
+    headers: { authorization: key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ route: 'otp', variables_values: otp, numbers: mobile }),
+    signal: AbortSignal.timeout(8000),
+  });
+  const j = (await res.json().catch(() => ({}))) as { return?: boolean; message?: unknown };
+  if (!res.ok || j.return !== true) {
+    throw new OtpDeliveryError(`Fast2SMS rejected the request (${res.status})`);
+  }
+}
+
+async function viaMsg91(mobile: string, otp: string) {
+  const key = process.env.MSG91_AUTH_KEY || process.env.MSG91_API_KEY || '';
+  const template = process.env.MSG91_OTP_TEMPLATE_ID || process.env.MSG91_TEMPLATE_ID || '';
+  const qs = new URLSearchParams({
+    template_id: template,
+    mobile: `91${mobile}`,
+    otp,
+    otp_length: String(otp.length),
+    otp_expiry: '5',
+  });
+  const res = await fetch(`https://control.msg91.com/api/v5/otp?${qs}`, {
+    method: 'POST',
+    headers: { authkey: key, 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(8000),
+  });
+  const j = (await res.json().catch(() => ({}))) as { type?: string };
+  if (!res.ok || j.type !== 'success') {
+    throw new OtpDeliveryError(`MSG91 rejected the request (${res.status})`);
+  }
+}
+
+async function viaTwilio(mobile: string, otp: string) {
+  const twilio = (await import('twilio')).default(
+    process.env.TWILIO_ACCOUNT_SID as string,
+    process.env.TWILIO_AUTH_TOKEN as string
+  );
+  await twilio.messages.create({
+    body: `${otp} is your KisaanMela verification code. Valid for 5 minutes. Do not share it with anyone.`,
+    from: process.env.TWILIO_PHONE_NUMBER as string,
+    to: `+91${mobile}`,
+  });
+}
+
+/** `mobile` is the normalised 10-digit number. */
+export async function sendOtpSms(mobile: string, otp: string): Promise<{ provider: SmsProvider }> {
+  const provider = configured();
+
+  if (!provider || provider === 'mock') {
+    if (process.env.NODE_ENV === 'production') {
+      throw new OtpDeliveryError('SMS provider is not configured');
+    }
+    console.info(`[KisaanMela SMS mock] OTP for ${mobile}: ${otp}`);
+    return { provider: 'mock' };
   }
 
-  const to = phone.startsWith('+') ? phone : `+91${phone.replace(/\D/g, '').slice(-10)}`;
-  const twilio = (await import('twilio')).default(sid, token);
-  await twilio.messages.create({
-    body: `Your KisaanMela verification code is ${otp}. Valid for 5 minutes.`,
-    from,
-    to,
-  });
-  return { ok: true as const, provider: 'twilio' as const };
+  try {
+    if (provider === 'fast2sms') await viaFast2sms(mobile, otp);
+    else if (provider === 'msg91') await viaMsg91(mobile, otp);
+    else await viaTwilio(mobile, otp);
+  } catch (e) {
+    console.error(`[otp] SMS via ${provider} failed:`, e instanceof Error ? e.message : e);
+    throw e instanceof OtpDeliveryError ? e : new OtpDeliveryError('Could not send SMS');
+  }
+  return { provider };
 }

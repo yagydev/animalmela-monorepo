@@ -1,20 +1,22 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { authSendOtp } from '@/lib/auth/service';
-import { jsonError, jsonOk } from '@/lib/auth/http';
+import { clientMeta, failResponse, readJson } from '@/lib/auth/session';
 
-/** POST /api/auth/send-otp — rate-limited OTP to registered mobile. */
+export const runtime = 'nodejs';
+
+/**
+ * Legacy SMS OTP send — body { phone } or { mobile }. Kept for the React Native app.
+ * New clients should call POST /api/auth/otp/request.
+ */
 export async function POST(request: NextRequest) {
+  const body = await readJson(request);
+  if (!body) return failResponse({ ok: false, message: 'Invalid JSON body', status: 400 });
   try {
-    const body = await request.json();
-    const r = await authSendOtp(body);
-    if (!r.ok) return jsonError(r.message, r.status);
-    return jsonOk(r.data, r.message || 'OTP sent');
+    const r = await authSendOtp(body, { ip: clientMeta(request).ip });
+    if (!r.ok) return failResponse(r);
+    return NextResponse.json({ success: true, message: 'OTP sent', data: r.data });
   } catch (e) {
-    const status = (e as Error & { statusCode?: number }).statusCode;
-    if (status === 429) {
-      return jsonError((e as Error).message, 429);
-    }
-    console.error('send-otp', e);
-    return jsonError('Server error', 500);
+    console.error('legacy send-otp', e);
+    return failResponse({ ok: false, message: 'Failed to send OTP', status: 500 });
   }
 }

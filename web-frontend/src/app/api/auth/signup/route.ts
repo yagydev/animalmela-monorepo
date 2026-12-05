@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { attachAuthCookies, attachLegacyTokenCookie } from '@/lib/auth/cookies';
-import { authSignupOtpInit, authSignupPassword } from '@/lib/auth/service';
+import { authSignupPassword } from '@/lib/auth/service';
 import { jsonError, jsonOk } from '@/lib/auth/http';
 
 /**
@@ -12,9 +12,12 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     if (body?.mode === 'otp_init') {
-      const r = await authSignupOtpInit(body);
-      if (!r.ok) return jsonError(r.message, r.status);
-      return jsonOk(r.data, r.message || '');
+      // Removed: it created unverified accounts that could squat numbers.
+      return jsonError(
+        'Use POST /api/auth/otp/request, then /api/auth/otp/verify with name to register.',
+        410,
+        { code: 'USE_OTP_REQUEST' }
+      );
     }
 
     const r = await authSignupPassword(body);

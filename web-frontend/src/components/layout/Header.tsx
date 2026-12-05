@@ -17,7 +17,7 @@ function navRoleFromUser(role: string | undefined): AppRole {
 
 export function Header() {
   const pathname = usePathname();
-  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout, logoutAll } = useAuth();
   const headerRef = useRef<HTMLElement | null>(null);
   const [desktopOpenMenu, setDesktopOpenMenu] = useState<string | null>(null);
   const [mobileOpenMenu, setMobileOpenMenu] = useState<string | null>(null);
@@ -288,6 +288,16 @@ export function Header() {
                           className="block w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-red-50 rounded text-red-600"
                         >
                           Sign out
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUserMenuOpen(false);
+                            if (window.confirm('Sign out on all your devices?')) void logoutAll();
+                          }}
+                          className="block w-full text-left px-4 py-2.5 text-xs text-gray-500 hover:bg-gray-50 rounded"
+                        >
+                          Sign out of all devices
                         </button>
                       </div>
                     )}
