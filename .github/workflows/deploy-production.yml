@@ -30,7 +30,7 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '18'
+        node-version: '22'
         cache: 'npm'
 
     - name: Install dependencies
@@ -58,7 +58,8 @@ jobs:
         cp -r shared deployment-package/
         cp -r nginx deployment-package/
         cp docker-compose.prod.yml deployment-package/
-        cp env.production deployment-package/
+        # Production env holds secrets and is not in the repo; provide it on the server.
+        cp env.example deployment-package/ 2>/dev/null || true
         cp deploy-kisaanmela.sh deployment-package/
         cp package.json deployment-package/
         cp README.md deployment-package/
@@ -132,6 +133,8 @@ jobs:
     runs-on: ubuntu-latest
     name: Create Release
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
 
     steps:
     - name: Checkout code
@@ -169,12 +172,11 @@ jobs:
         echo '```' >> release-notes.md
 
     - name: Create Release
-      uses: actions/create-release@v1
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        tag_name: v$(date +%Y.%m.%d-%H%M)
-        release_name: Kisaan Mela Production Release $(date +%Y.%m.%d)
-        body_path: release-notes.md
-        draft: false
-        prerelease: false
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Action inputs are not run through a shell, so build the dated tag here.
+      run: |
+        gh release create "v$(date -u +%Y.%m.%d-%H%M)" \
+          --target "$GITHUB_SHA" \
+          --title "Kisaan Mela Production Release $(date -u +%Y.%m.%d)" \
+          --notes-file release-notes.md

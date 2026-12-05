@@ -11,6 +11,7 @@
     "test": "jest --passWithNoTests",
     "test:watch": "jest --watch --passWithNoTests",
     "test:coverage": "jest --coverage --passWithNoTests",
+    "test:integration": "RUN_INTEGRATION_TESTS=true jest",
     "type-check": "tsc --noEmit",
     "seed": "node scripts/seed.js"
   },

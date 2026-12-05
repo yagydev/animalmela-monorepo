@@ -55,7 +55,7 @@ describe('Frontend Health Checks', () => {
     
     const nextConfig = require('../next.config.js');
     expect(nextConfig).toBeDefined();
-    expect(nextConfig.output).toBe('standalone');
+    // No `output: 'standalone'`: it was removed on purpose so the Vercel deploy works (b3a475b).
   });
 
   test('next.config should redirect legacy /marketplace/products to main marketplace', () => {
