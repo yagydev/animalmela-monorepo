@@ -2,8 +2,13 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 export function middleware(request: NextRequest) {
+  // The access cookie lives 15 min; the refresh cookie up to 30 days. Either one
+  // means "has a session" here — the page's AuthProvider refreshes the access
+  // token and APIs still verify every request.
   const token =
-    request.cookies.get('km_access')?.value || request.cookies.get('token')?.value;
+    request.cookies.get('km_access')?.value ||
+    request.cookies.get('km_refresh')?.value ||
+    request.cookies.get('token')?.value;
   const { pathname } = request.nextUrl;
 
   // Protected routes that require authentication
@@ -20,7 +25,9 @@ export function middleware(request: NextRequest) {
   }
 
   // If user is authenticated and trying to access login/register, redirect to home
-  if (token && (pathname === '/login' || pathname === '/register')) {
+  // Only a live access cookie skips the login page; a refresh-only cookie could be revoked.
+  const hasAccess = Boolean(request.cookies.get('km_access')?.value);
+  if (hasAccess && (pathname === '/login' || pathname === '/register')) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 

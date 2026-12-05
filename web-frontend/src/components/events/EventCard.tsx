@@ -1,17 +1,23 @@
+'use client';
+
 import Link from 'next/link';
+import { useTranslation } from '@/lib/useTranslation';
 import type { CmsEventListItem } from '@/lib/cmsEvents';
 
-function formatVisitors(n?: number) {
+function formatVisitors(n: number | undefined, locale: string) {
   if (n == null || Number.isNaN(n)) return null;
-  return `~${n.toLocaleString('en-IN')} visitors`;
+  return n.toLocaleString(locale);
 }
 
 export function EventCard({ event }: { event: CmsEventListItem }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language?.startsWith('hi') ? 'hi-IN' : 'en-IN';
+  const visitors = formatVisitors(event.melaMeta?.visitors, locale);
   const href = event.slug ? `/events/${event.slug}` : '/events/upcoming';
-  const dateStr = event.date ? new Date(event.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date TBA';
+  const dateStr = event.date ? new Date(event.date).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : t('events.dateTba');
   const endStr =
     event.endDate && event.date && new Date(event.endDate).getTime() !== new Date(event.date).getTime()
-      ? new Date(event.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+      ? new Date(event.endDate).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
       : null;
   const city = event.location?.city;
   const state = event.location?.state;
@@ -25,7 +31,7 @@ export function EventCard({ event }: { event: CmsEventListItem }) {
           // eslint-disable-next-line @next/next/no-img-element -- list pages: many remote URLs; avoids RSC/Image pipeline load in dev
           <img
             src={event.image.url}
-            alt={event.image.alt || event.title || 'Event'}
+            alt={event.image.alt || event.title || ''}
             loading="lazy"
             decoding="async"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
@@ -37,7 +43,7 @@ export function EventCard({ event }: { event: CmsEventListItem }) {
         )}
         {event.featured && (
           <span className="absolute left-3 top-3 rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-bold text-amber-950 shadow">
-            Featured
+            {t('events.featuredBadge')}
           </span>
         )}
       </Link>
@@ -51,17 +57,17 @@ export function EventCard({ event }: { event: CmsEventListItem }) {
             <span className="rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{meta.month}</span>
           )}
           {meta?.isRecurring && (
-            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs text-blue-800">Recurring</span>
+            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs text-blue-800">{t('events.recurring')}</span>
           )}
         </div>
 
         <h3 className="text-lg font-bold leading-snug text-gray-900 line-clamp-2">
           <Link href={href} className="hover:text-green-800">
-            {event.title || 'Untitled event'}
+            {event.title || t('events.untitled')}
           </Link>
         </h3>
 
-        <p className="mt-2 flex-1 text-sm text-gray-600 line-clamp-3">{event.description || 'Join us at this agricultural fair.'}</p>
+        <p className="mt-2 flex-1 text-sm text-gray-600 line-clamp-3">{event.description || t('events.defaultDescription')}</p>
 
         <ul className="mt-4 space-y-1.5 text-sm text-gray-700">
           <li className="flex items-start gap-2">
@@ -77,7 +83,7 @@ export function EventCard({ event }: { event: CmsEventListItem }) {
                   {state ? `, ${state}` : ''}
                 </>
               )}
-              {!mandi && !city && (state || 'Location TBA')}
+              {!mandi && !city && (state || t('events.locationTba'))}
             </span>
           </li>
           <li className="flex items-start gap-2">
@@ -89,12 +95,12 @@ export function EventCard({ event }: { event: CmsEventListItem }) {
               {endStr ? ` → ${endStr}` : ''}
             </span>
           </li>
-          {formatVisitors(meta?.visitors) && (
+          {visitors && (
             <li className="flex items-start gap-2 text-gray-600">
               <span className="shrink-0" aria-hidden>
                 👥
               </span>
-              <span>{formatVisitors(meta?.visitors)}</span>
+              <span>{t('events.visitors', { n: visitors })}</span>
             </li>
           )}
         </ul>
@@ -103,7 +109,7 @@ export function EventCard({ event }: { event: CmsEventListItem }) {
           href={href}
           className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-green-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-green-800"
         >
-          View details
+          {t('pages.viewDetails')}
         </Link>
       </div>
     </article>

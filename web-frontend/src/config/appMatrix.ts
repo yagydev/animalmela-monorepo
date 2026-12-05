@@ -106,8 +106,8 @@ export const footerMatrix = {
   ],
   events: ['/events/upcoming', '/events/past', '/events/gallery', '/vendors/book-stall', '/events/register'],
   learning: ['/training/workshops', '/training/subsidies', '/training/tech', '/news/farmer-stories', '/news/innovation'],
-  company: ['/about', '/contact', '/news', '/about', '/contact'],
-  legal: ['/privacy', '/terms', '/privacy', '/terms', '/contact']
+  company: ['/about', '/contact', '/news'],
+  legal: ['/privacy', '/terms']
 } as const;
 
 const routeMap = new Map(routeMatrix.map((item) => [item.path, item]));

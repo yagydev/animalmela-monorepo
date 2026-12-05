@@ -1,219 +1,259 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslation } from '@/lib/useTranslation';
+import { AuthApiError, useAuth, type OtpChannel, type OtpRequestInfo, type UserRole } from '@/components/providers/AuthProvider';
+import {
+  Alert,
+  AuthCard,
+  ChannelTabs,
+  IdentifierField,
+  OtpCodeInput,
+  RolePicker,
+  authErrorMessage,
+  inputCls,
+  primaryBtn,
+  safeRedirect,
+  useCountdown,
+  validIdentifier,
+} from '@/components/auth/AuthParts';
 
-const API = process.env.NEXT_PUBLIC_SPRING_API_URL ?? 'http://localhost:8080/api';
-
-function saveTokens(access: string, refresh: string, user?: unknown) {
-  try {
-    localStorage.setItem('am_access',  access);
-    localStorage.setItem('am_refresh', refresh);
-    localStorage.setItem('token',      access);  // keep legacy key in sync
-    if (user) localStorage.setItem('am_user', JSON.stringify(user));
-  } catch {}
-}
-
-type Step = 'phone' | 'otp';
+type Step = 'identify' | 'code' | 'profile' | 'password';
 
 function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const redirect = searchParams?.get('redirect') ?? '/dashboard';
+  const params = useSearchParams();
+  const redirect = safeRedirect(params?.get('redirect'));
+  const { requestOtp, verifyOtp, completeSignup, login } = useAuth();
+  const { t } = useTranslation();
 
-  const [step, setStep] = useState<Step>('phone');
-  const [mobile, setMobile] = useState('');
-  const [otp, setOtp] = useState(['', '', '', '', '', '']);
-  const [channel, setChannel] = useState('sms');
-  const [resendSec, setResendSec] = useState(0);
+  const [step, setStep] = useState<Step>('identify');
+  const [channel, setChannel] = useState<OtpChannel>('sms');
+  const [identifier, setIdentifier] = useState('');
+  const [challenge, setChallenge] = useState<OtpRequestInfo | null>(null);
+  const [code, setCode] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [signupToken, setSignupToken] = useState('');
+  const [name, setName] = useState('');
+  const [role, setRole] = useState<UserRole>('farmer');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const [resendIn, setResendIn] = useCountdown();
+  const signedOut = params?.get('signedOut') === '1';
 
-  // Countdown timer for resend
-  useEffect(() => {
-    if (resendSec <= 0) return;
-    const t = setInterval(() => setResendSec(s => s - 1), 1000);
-    return () => clearInterval(t);
-  }, [resendSec]);
-
-  async function requestOtp(e: React.FormEvent) {
-    e.preventDefault();
+  const run = async (fn: () => Promise<void>) => {
     setError('');
-    if (!/^[6-9]\d{9}$/.test(mobile)) { setError('Enter a valid 10-digit mobile number.'); return; }
     setLoading(true);
     try {
-      const res = await fetch(`${API}/auth/otp/request`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mobile }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Failed to send OTP');
-      setChannel(data.channel ?? 'sms');
-      setStep('otp');
-      setResendSec(30);
-      setTimeout(() => refs.current[0]?.focus(), 100);
-    } catch (err: any) {
-      setError(err.message);
+      await fn();
+    } catch (e) {
+      setError(authErrorMessage(e, t));
+      if (e instanceof AuthApiError && e.retryAfterSec) setResendIn(Math.min(e.retryAfterSec, 120));
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-  function handleOtpInput(i: number, val: string) {
-    const digit = val.replace(/\D/g, '').slice(-1);
-    const next = [...otp];
-    next[i] = digit;
-    setOtp(next);
-    if (digit && i < 5) refs.current[i + 1]?.focus();
-  }
+  const sendCode = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!validIdentifier(channel, identifier)) {
+      setError(t(channel === 'sms' ? 'errors.invalidMobile' : 'errors.invalidEmail'));
+      return;
+    }
+    void run(async () => {
+      const r = await requestOtp(channel, identifier);
+      setChallenge(r);
+      setCode(r.devCode || '');
+      setResendIn(r.resendInSec);
+      setStep('code');
+    });
+  };
 
-  function handleOtpKey(i: number, e: React.KeyboardEvent) {
-    if (e.key === 'Backspace' && !otp[i] && i > 0) refs.current[i - 1]?.focus();
-  }
-
-  async function verifyOtp(e: React.FormEvent) {
+  const submitCode = (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    const code = otp.join('');
-    if (code.length !== 6) { setError('Enter all 6 digits.'); return; }
-    setLoading(true);
-    try {
-      const res = await fetch(`${API}/auth/otp/verify`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mobile, otp: code }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        // New user needs registration
-        if (data.error?.includes('name is required')) {
-          router.push(`/register?mobile=${encodeURIComponent(mobile)}`);
-          return;
-        }
-        throw new Error(data.error ?? 'Verification failed');
+    if (!challenge || code.length !== 6) {
+      setError(t('errors.allDigits'));
+      return;
+    }
+    void run(async () => {
+      const r = await verifyOtp(challenge.challengeId, code, { rememberMe });
+      if (r.status === 'logged_in') {
+        router.replace(redirect);
+        router.refresh();
+      } else {
+        setSignupToken(r.signupToken);
+        setStep('profile');
       }
-      saveTokens(data.accessToken, data.refreshToken, data.user);
-      router.push(redirect);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+    });
+  };
 
-  async function resendWhatsapp() {
-    setError('');
-    setLoading(true);
-    try {
-      const res = await fetch(`${API}/auth/otp/resend-whatsapp`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mobile }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Failed');
-      setChannel('whatsapp');
-      setResendSec(30);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+  const submitProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (name.trim().length < 2) {
+      setError(t('errors.enterName'));
+      return;
     }
-  }
+    void run(async () => {
+      await completeSignup({ signupToken, name: name.trim(), role, rememberMe });
+      router.replace(role === 'buyer' ? '/marketplace' : '/dashboard');
+      router.refresh();
+    });
+  };
+
+  const submitPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      await login(identifier, password, rememberMe);
+      router.replace(redirect);
+      router.refresh();
+    });
+  };
+
+  const subtitle =
+    step === 'identify'
+      ? t('auth.signInSub')
+      : step === 'code'
+        ? t('auth.sentTo', { to: challenge?.sentTo })
+        : step === 'profile'
+          ? t('auth.createSub')
+          : t('auth.passwordSub');
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="bg-white rounded-2xl shadow-lg p-8 w-full max-w-md">
+    <AuthCard title={step === 'profile' ? t('auth.createTitle') : t('auth.signInTitle')} subtitle={subtitle}>
+      {signedOut && step === 'identify' && !error && <Alert kind="success">{t('auth.signedOut')}</Alert>}
+      {error && <Alert>{error}</Alert>}
 
-        <div className="text-center mb-6">
-          <span className="text-3xl">🐄</span>
-          <h1 className="text-2xl font-bold text-gray-900 mt-1">Sign in to AnimalMela</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {step === 'phone' ? "We'll send an OTP to your mobile" : `OTP sent via ${channel === 'whatsapp' ? 'WhatsApp' : 'SMS'}`}
-          </p>
-        </div>
+      {step === 'identify' && (
+        <form onSubmit={sendCode} className="space-y-4" noValidate>
+          <ChannelTabs
+            value={channel}
+            onChange={(c) => {
+              setChannel(c);
+              setIdentifier('');
+              setError('');
+            }}
+          />
+          <IdentifierField channel={channel} value={identifier} onChange={setIdentifier} autoFocus />
+          <label className="flex items-center gap-2 text-sm text-gray-700 min-h-[44px]">
+            <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-5 w-5" />
+            {t('auth.keepSignedIn')}
+          </label>
+          <button type="submit" disabled={loading} className={primaryBtn}>
+            {loading ? t('auth.sendingCode') : t('auth.sendCode')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStep('password');
+              setError('');
+            }}
+            className="w-full text-sm text-green-800 hover:underline min-h-[44px]"
+          >
+            {t('auth.usePassword')}
+          </button>
+        </form>
+      )}
 
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-4">
-            {error}
+      {step === 'code' && challenge && (
+        <form onSubmit={submitCode} className="space-y-5">
+          <OtpCodeInput value={code} onChange={setCode} disabled={loading} />
+          <p className="text-xs text-gray-500">{t('auth.expires')}</p>
+          <button type="submit" disabled={loading || code.length !== 6} className={primaryBtn}>
+            {loading ? t('auth.verifying') : t('auth.verify')}
+          </button>
+          <div className="flex justify-between items-center text-sm">
+            <button
+              type="button"
+              onClick={() => {
+                setStep('identify');
+                setCode('');
+                setError('');
+              }}
+              className="text-gray-600 hover:text-gray-900 min-h-[44px]"
+            >
+              {t(channel === 'sms' ? 'auth.changeNumber' : 'auth.changeEmail')}
+            </button>
+            {resendIn > 0 ? (
+              <span className="text-gray-500">{t('auth.resendIn', { s: resendIn })}</span>
+            ) : (
+              <button type="button" onClick={() => sendCode()} disabled={loading} className="text-green-800 font-medium hover:underline min-h-[44px]">
+                {t('auth.resend')}
+              </button>
+            )}
           </div>
-        )}
+        </form>
+      )}
 
-        {step === 'phone' && (
-          <form onSubmit={requestOtp} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Mobile number</label>
-              <div className="flex">
-                <span className="inline-flex items-center px-3 py-2 border border-r-0 border-gray-300 rounded-l-lg bg-gray-50 text-sm text-gray-500">
-                  +91
-                </span>
-                <input
-                  type="tel" required maxLength={10} autoFocus
-                  value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/g, ''))}
-                  placeholder="9876543210"
-                  className="flex-1 border border-gray-300 rounded-r-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-400"
-                />
-              </div>
-            </div>
-            <button type="submit" disabled={loading}
-              className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-lg transition-colors disabled:opacity-60">
-              {loading ? 'Sending…' : 'Send OTP'}
-            </button>
-          </form>
-        )}
+      {step === 'profile' && (
+        <form onSubmit={submitProfile} className="space-y-4">
+          <Alert kind="info">
+            {t(channel === 'sms' ? 'auth.mobileVerified' : 'auth.emailVerified')}
+          </Alert>
+          <div>
+            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+              {t('auth.fullName')}
+            </label>
+            <input id="name" autoComplete="name" required autoFocus value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Ramesh Kumar" />
+          </div>
+          <RolePicker value={role} onChange={setRole} />
+          <button type="submit" disabled={loading} className={primaryBtn}>
+            {loading ? t('auth.creatingAccount') : t('auth.createAccount')}
+          </button>
+        </form>
+      )}
 
-        {step === 'otp' && (
-          <form onSubmit={verifyOtp} className="space-y-5">
-            <p className="text-sm text-center text-gray-600">
-              Sent to <strong>+91 {mobile}</strong>
-            </p>
+      {step === 'password' && (
+        <form onSubmit={submitPassword} className="space-y-4">
+          <div>
+            <label htmlFor="login" className="block text-sm font-medium text-gray-700 mb-1">
+              {t('auth.emailOrUsername')}
+            </label>
+            <input id="login" autoComplete="username" required autoFocus value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={inputCls} />
+          </div>
+          <div>
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+              {t('auth.password')}
+            </label>
+            <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} />
+          </div>
+          <div className="flex justify-between items-center text-sm">
+            <label className="flex items-center gap-2 text-gray-700 min-h-[44px]">
+              <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-5 w-5" />
+              {t('auth.rememberMe')}
+            </label>
+            <Link href="/forgot-password" className="text-green-800 hover:underline">
+              {t('auth.forgotPassword')}
+            </Link>
+          </div>
+          <button type="submit" disabled={loading} className={primaryBtn}>
+            {loading ? t('auth.signingIn') : t('auth.signIn')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStep('identify');
+              setIdentifier('');
+              setError('');
+            }}
+            className="w-full text-sm text-green-800 hover:underline min-h-[44px]"
+          >
+            {t('auth.useCode')}
+          </button>
+        </form>
+      )}
 
-            {/* 6-box OTP input */}
-            <div className="flex justify-center gap-2">
-              {otp.map((d, i) => (
-                <input
-                  key={i}
-                  ref={el => { refs.current[i] = el; }}
-                  type="text" inputMode="numeric" maxLength={1}
-                  value={d} onChange={e => handleOtpInput(i, e.target.value)}
-                  onKeyDown={e => handleOtpKey(i, e)}
-                  className="w-11 h-12 border-2 border-gray-300 rounded-lg text-center text-lg font-semibold focus:outline-none focus:border-green-500"
-                />
-              ))}
-            </div>
-
-            <button type="submit" disabled={loading}
-              className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-lg transition-colors disabled:opacity-60">
-              {loading ? 'Verifying…' : 'Verify & Sign In'}
-            </button>
-
-            <div className="flex justify-between text-sm">
-              <button type="button" onClick={() => { setStep('phone'); setOtp(['','','','','','']); }}
-                className="text-gray-500 hover:text-gray-700">← Change number</button>
-
-              <div className="flex flex-col items-end gap-1">
-                {resendSec > 0 ? (
-                  <span className="text-gray-400">Resend in {resendSec}s</span>
-                ) : (
-                  <button type="button" onClick={() => { setResendSec(30); requestOtp({ preventDefault: () => {} } as any); }}
-                    className="text-green-600 hover:underline">Resend SMS</button>
-                )}
-                {channel !== 'whatsapp' && resendSec === 0 && (
-                  <button type="button" onClick={resendWhatsapp}
-                    className="text-green-600 hover:underline font-medium">Try WhatsApp →</button>
-                )}
-              </div>
-            </div>
-          </form>
-        )}
-
-        <p className="text-center text-sm text-gray-500 mt-6">
-          New here?{' '}
-          <Link href="/register" className="text-green-600 font-medium hover:underline">Create account</Link>
+      {step !== 'profile' && (
+        <p className="text-center text-sm text-gray-600 mt-6">
+          {t('auth.newTo')}{' '}
+          <Link href="/register" className="text-green-800 font-semibold hover:underline">
+            {t('auth.createAnAccount')}
+          </Link>
         </p>
-      </div>
-    </div>
+      )}
+    </AuthCard>
   );
 }
 

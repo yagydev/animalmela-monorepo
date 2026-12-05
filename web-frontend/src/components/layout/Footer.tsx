@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { footerMatrix, getRoute } from '@/config/appMatrix';
+import { useTranslation } from '@/lib/useTranslation';
 import { 
   HeartIcon,
   ChatBubbleLeftRightIcon,
@@ -13,13 +14,14 @@ import {
 } from '@heroicons/react/24/outline';
 
 export function Footer() {
+  const { t } = useTranslation();
   const currentYear = new Date().getFullYear();
   const footerLinks = Object.fromEntries(
     Object.entries(footerMatrix).map(([section, paths]) => [
       section,
       paths.map((path) => {
         const route = getRoute(path);
-        return { name: route.label, href: route.path };
+        return { name: t(`nav.${route.path}`, { defaultValue: route.label }), href: route.path };
       })
     ])
   ) as Record<string, { name: string; href: string }[]>;
@@ -27,23 +29,23 @@ export function Footer() {
   const features = [
     {
       icon: HeartIcon,
-      title: 'Trusted Marketplace',
-      description: 'Verified farmers and vendors with quality assurance',
+      title: t('footerX.f1t'),
+      description: t('footerX.f1d'),
     },
     {
       icon: ChatBubbleLeftRightIcon,
-      title: '24/7 Support',
-      description: 'Round-the-clock customer support for farmers and vendors',
+      title: t('footerX.f2t'),
+      description: t('footerX.f2d'),
     },
     {
       icon: ShieldCheckIcon,
-      title: 'Secure Transactions',
-      description: 'Safe and secure payment processing for all transactions',
+      title: t('footerX.f3t'),
+      description: t('footerX.f3d'),
     },
     {
       icon: StarIcon,
-      title: 'Community Verified',
-      description: 'Real reviews from farmers and agricultural experts',
+      title: t('footerX.f4t'),
+      description: t('footerX.f4d'),
     },
   ];
 
@@ -61,7 +63,7 @@ export function Footer() {
               <span className="text-xl font-bold">Kisaanmela</span>
             </div>
             <p className="text-gray-400 mb-6">
-              Connecting farmers with buyers. Your trusted agricultural marketplace.
+              {t('footer.about')}
             </p>
             
             {/* Contact Info */}
@@ -83,7 +85,7 @@ export function Footer() {
 
           {/* Marketplace */}
           <div>
-            <h3 className="text-lg font-semibold mb-4">Marketplace</h3>
+            <h3 className="text-lg font-semibold mb-4">{t('nav./marketplace')}</h3>
             <ul className="space-y-2">
               {footerLinks.marketplace.map((link) => (
                 <li key={link.name}>
@@ -100,7 +102,7 @@ export function Footer() {
 
           {/* Company */}
           <div>
-            <h3 className="text-lg font-semibold mb-4">Company</h3>
+            <h3 className="text-lg font-semibold mb-4">{t('footerX.company')}</h3>
             <ul className="space-y-2">
               {footerLinks.company.map((link) => (
                 <li key={link.name}>
@@ -117,7 +119,7 @@ export function Footer() {
 
           {/* Learning & Events */}
           <div>
-            <h3 className="text-lg font-semibold mb-4">Learning & Events</h3>
+            <h3 className="text-lg font-semibold mb-4">{t('footerX.learning')}</h3>
             <ul className="space-y-2">
               {footerLinks.learning.map((link) => (
                 <li key={link.name}>
@@ -134,7 +136,7 @@ export function Footer() {
 
           {/* Legal */}
           <div>
-            <h3 className="text-lg font-semibold mb-4">Legal</h3>
+            <h3 className="text-lg font-semibold mb-4">{t('footerX.legal')}</h3>
             <ul className="space-y-2">
               {footerLinks.legal.map((link) => (
                 <li key={link.name}>
@@ -152,7 +154,7 @@ export function Footer() {
 
         {/* Features Section */}
         <div className="mt-12 pt-8 border-t border-gray-800">
-          <h3 className="text-lg font-semibold mb-6 text-center">Why Choose Kisaanmela?</h3>
+          <h3 className="text-lg font-semibold mb-6 text-center">{t('footerX.why')}</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {features.map((feature) => (
               <div key={feature.title} className="text-center">
@@ -169,18 +171,18 @@ export function Footer() {
         {/* Newsletter Signup */}
         <div className="mt-12 pt-8 border-t border-gray-800">
           <div className="text-center">
-            <h3 className="text-lg font-semibold mb-2">Stay Updated</h3>
+            <h3 className="text-lg font-semibold mb-2">{t('footerX.updates')}</h3>
             <p className="text-gray-400 mb-4">
-              Get the latest agricultural updates, market prices, and farming tips from Kisaanmela
+              {t('footerX.updatesBody')}
             </p>
             <div className="flex max-w-md mx-auto">
               <input
                 type="email"
-                placeholder="Enter your email"
+                placeholder={t('footerX.emailPh')}
                 className="flex-1 px-4 py-2 rounded-l-lg border-0 bg-gray-800 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
               <button className="px-6 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-r-lg transition-colors duration-200">
-                Subscribe
+                {t('footerX.subscribe')}
               </button>
             </div>
           </div>
@@ -192,7 +194,7 @@ export function Footer() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <div className="text-gray-400 text-sm">
-              © {currentYear} Kisaanmela. All rights reserved.
+              © {currentYear} Kisaanmela. {t('footer.rights')}
             </div>
             
             {/* Social Links */}

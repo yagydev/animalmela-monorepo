@@ -7,6 +7,15 @@ const DEMO_USERS: { login: string; password: string; role: string }[] = [
   { login: 'seller@kisaanmela.com', password: 'seller123', role: 'seller' },
 ];
 
+/**
+ * Demo accounts are a local-development convenience only. They are never
+ * available in production (they include a hard-coded admin login), and must be
+ * switched on explicitly with ALLOW_DEMO_LOGIN=true.
+ */
+export function demoLoginAllowed(): boolean {
+  return process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEMO_LOGIN === 'true';
+}
+
 export type DemoOfflineResult = {
   accessToken: string;
   user: Record<string, unknown>;
@@ -17,6 +26,7 @@ export type DemoOfflineResult = {
  * so clients never store non-JWT strings (breaks jwt-decode / some middleware).
  */
 export function tryDemoOfflineLogin(login: string | undefined, password: string | undefined): DemoOfflineResult | null {
+  if (!demoLoginAllowed()) return null;
   if (!login || !password) return null;
   const normalized = login.trim().toLowerCase();
   const row = DEMO_USERS.find((u) => u.login === normalized && u.password === password);

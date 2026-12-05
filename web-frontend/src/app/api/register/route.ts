@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '../../../../lib/database';
 import { attachAuthCookies, attachLegacyTokenCookie } from '@/lib/auth/cookies';
 import { authSignupPassword } from '@/lib/auth/service';
+import { demoLoginAllowed } from '@/lib/auth/demoOfflineLogin';
 
 /** Legacy POST /api/register — delegates to unified signup + sets auth cookies. */
 export async function POST(request: NextRequest) {
@@ -49,6 +50,13 @@ export async function POST(request: NextRequest) {
     try {
       await connectDB();
     } catch (dbError: unknown) {
+      if (!demoLoginAllowed()) {
+        console.error('Registration: database unavailable', (dbError as Error).message);
+        return NextResponse.json(
+          { success: false, message: 'Registration is temporarily unavailable. Please try again shortly.', data: {} },
+          { status: 503 }
+        );
+      }
       console.warn('MongoDB connection failed, using demo mode:', (dbError as Error).message);
       const demoUser = {
         id: 'demo-user-' + Date.now(),

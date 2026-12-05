@@ -4,18 +4,28 @@ import { connectDB } from '../database';
 import User from '../../models/User';
 import RefreshToken from '../../models/RefreshToken';
 import { signAccessToken, signRefreshToken, verifyRefreshToken, verifyToken } from '../jwt';
-import { generateOtp6, hashOtp } from './otp';
-import { assertOtpSendAllowed } from './rateLimitOtp';
-import { sendOtpSms } from './sms';
+import { normalizeIdentifier, normalizeMobile, type OtpChannel } from './otp';
 import {
+  OtpError,
+  consumeChallenge,
+  readSignupToken,
+  requestOtp,
+  signSignupToken,
+  verifyOtp,
+  type OtpRequestResult,
+  type VerifiedChallenge,
+} from './otpChallenge';
+import { RateLimitError } from './rateLimitOtp';
+import { OtpDeliveryError } from './sms';
+import {
+  completeSignupSchema,
   loginPasswordSchema,
-  sendOtpSchema,
-  signupOtpInitSchema,
+  otpRequestSchema,
+  roleIn,
   signupPasswordSchema,
   verifyOtpSchema,
 } from './schemas';
-
-const OTP_TTL_MS = 5 * 60 * 1000;
+import { demoLoginAllowed } from './demoOfflineLogin';
 
 export type ServiceResult<T> =
   | { ok: true; data: T; message?: string }
@@ -26,10 +36,12 @@ function publicUser(u: {
   name: string;
   email?: string | null;
   username?: string | null;
-  mobile: string;
+  mobile?: string | null;
   role: string;
   authRole?: string;
   isVerified?: boolean;
+  mobileVerified?: boolean;
+  emailVerified?: boolean;
   profileComplete?: boolean;
   location?: unknown;
   rating?: number;
@@ -43,10 +55,12 @@ function publicUser(u: {
     name: u.name,
     email: u.email ?? null,
     username: u.username ?? null,
-    mobile: u.mobile,
+    mobile: u.mobile ?? null,
     role: u.role,
     authRole,
     isVerified: Boolean(u.isVerified),
+    mobileVerified: Boolean(u.mobileVerified),
+    emailVerified: Boolean(u.emailVerified),
     profileComplete: Boolean(u.profileComplete),
     location: u.location ?? null,
     rating: u.rating ?? 0,
@@ -59,9 +73,10 @@ async function issueTokens(
     _id: unknown;
     name: string;
     email?: string | null;
-    mobile: string;
+    mobile?: string | null;
     role: string;
     authRole?: string;
+    tokenVersion?: number;
     profileComplete?: boolean;
     location?: unknown;
     rating?: number;
@@ -79,6 +94,7 @@ async function issueTokens(
     mobile: user.mobile,
     role: user.role,
     authRole,
+    tv: user.tokenVersion ?? 0,
   });
   const jti = crypto.randomUUID();
   const refreshExp = opts.rememberMe ? '30d' : undefined;
@@ -86,6 +102,7 @@ async function issueTokens(
     {
       sub: String(user._id),
       jti,
+      ...(opts.rememberMe ? { rm: true } : {}),
     },
     refreshExp
   );
@@ -147,100 +164,218 @@ export async function authSignupPassword(
   return { ok: true, message: 'Registered successfully', data: tokens };
 }
 
-/** Create unverified user for mobile OTP registration. */
-export async function authSignupOtpInit(body: unknown): Promise<ServiceResult<{ next: 'send_otp' }>> {
-  const parsed = signupOtpInitSchema.safeParse(body);
-  if (!parsed.success) {
-    return { ok: false, message: parsed.error.issues[0]?.message || 'Invalid input', status: 400 };
+type TokenBundle = { user: ReturnType<typeof publicUser>; accessToken: string; refreshToken: string };
+
+/** Result of verifying a code: either signed in, or proof of ownership for a new user to finish sign-up. */
+export type OtpLoginResult =
+  | ({ status: 'logged_in'; isNewUser: boolean } & TokenBundle)
+  | { status: 'needs_profile'; signupToken: string; channel: OtpChannel; identifier: string };
+
+function otpFail(e: unknown): { ok: false; message: string; status: number; code?: string; retryAfterSec?: number } {
+  if (e instanceof OtpError) return { ok: false, message: e.message, status: e.statusCode, code: e.code };
+  if (e instanceof RateLimitError) {
+    return { ok: false, message: e.message, status: 429, code: 'RATE_LIMITED', retryAfterSec: e.retryAfterSec };
   }
-  const { name, mobile, role } = parsed.data;
-  await connectDB();
-
-  const existing = await User.findOne({ mobile });
-  if (existing) {
-    return { ok: false, message: 'This mobile number is already registered. Try logging in.', status: 409 };
+  if (e instanceof OtpDeliveryError) {
+    return { ok: false, message: 'We could not send the code right now. Please try again.', status: 502, code: 'OTP_DELIVERY_FAILED' };
   }
-
-  await User.create({
-    name,
-    mobile,
-    role: role || 'buyer',
-    isVerified: false,
-    isActive: true,
-    profileComplete: false,
-  });
-
-  return { ok: true, message: 'Account created. Verify OTP sent to your phone.', data: { next: 'send_otp' } };
+  throw e;
 }
 
-export async function authSendOtp(
+/** Step 1 (login and register): send a code to a mobile number or email. */
+export async function authRequestOtp(
   body: unknown,
-  _meta?: { purpose?: 'login' | 'register' }
-): Promise<ServiceResult<{ demoOtp?: boolean; otp?: string }>> {
-  const parsed = sendOtpSchema.safeParse(body);
+  meta: { ip?: string } = {}
+): Promise<ServiceResult<OtpRequestResult> & { code?: string; retryAfterSec?: number }> {
+  const parsed = otpRequestSchema.safeParse(body);
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message || 'Invalid input', status: 400 };
   }
-  const phone = parsed.data.phone;
+  const { channel } = parsed.data;
+  const identifier = normalizeIdentifier(channel, parsed.data.identifier);
+  if (!identifier) {
+    return {
+      ok: false,
+      status: 400,
+      message: channel === 'sms' ? 'Enter a valid 10-digit Indian mobile number' : 'Enter a valid email address',
+    };
+  }
   await connectDB();
-  await assertOtpSendAllowed(phone);
+  try {
+    const data = await requestOtp(channel, identifier, meta);
+    return { ok: true, message: 'Code sent', data };
+  } catch (e) {
+    return otpFail(e);
+  }
+}
 
-  const user = await User.findOne({ mobile: phone });
-  if (!user) {
-    return { ok: false, message: 'No account found for this number. Please sign up first.', status: 404 };
+async function findUserFor(channel: OtpChannel, identifier: string) {
+  return channel === 'sms' ? User.findOne({ mobile: identifier }) : User.findOne({ email: identifier });
+}
+
+function buildUserDoc(
+  v: VerifiedChallenge,
+  profile: { name: string; role?: string; email?: string; mobile?: string }
+): Record<string, unknown> {
+  const doc: Record<string, unknown> = {
+    name: profile.name,
+    role: profile.role || 'buyer',
+    isActive: true,
+    isVerified: true,
+    profileComplete: false,
+  };
+  if (v.channel === 'sms') {
+    doc.mobile = v.identifier;
+    doc.mobileVerified = true;
+    if (profile.email) doc.email = profile.email.toLowerCase();
+  } else {
+    doc.email = v.identifier;
+    doc.emailVerified = true;
+    if (profile.mobile) doc.mobile = profile.mobile;
+  }
+  return doc;
+}
+
+async function contactTaken(doc: Record<string, unknown>) {
+  const or = [
+    ...(doc.mobile ? [{ mobile: doc.mobile }] : []),
+    ...(doc.email ? [{ email: doc.email }] : []),
+  ];
+  return or.length > 0 && Boolean(await User.findOne({ $or: or }));
+}
+
+/** Create the account. Checks for clashes first so the verification is not burned on a 409. */
+async function createUserFromChallenge(
+  v: VerifiedChallenge,
+  profile: { name: string; role?: string; email?: string; mobile?: string }
+) {
+  const doc = buildUserDoc(v, profile);
+  if (await contactTaken(doc)) return { clash: true as const };
+  await consumeChallenge(v.challengeId); // single use; throws if already used
+  try {
+    return { user: await User.create(doc) };
+  } catch (e) {
+    if ((e as { code?: number }).code === 11000) return { clash: true as const }; // lost a race
+    throw e;
+  }
+}
+
+/**
+ * Step 2: verify the code.
+ * - Existing account  -> signed in.
+ * - New + name given  -> account created and signed in (register page).
+ * - New + no name     -> `needs_profile` with a 15-minute signup token (login page).
+ */
+export async function authVerifyOtpLogin(
+  input: {
+    code: string;
+    challengeId?: string;
+    channel?: OtpChannel;
+    identifier?: string;
+    name?: string;
+    role?: string;
+  },
+  opts: { rememberMe?: boolean; userAgent?: string; ip?: string }
+): Promise<ServiceResult<OtpLoginResult> & { code?: string; retryAfterSec?: number }> {
+  await connectDB();
+  let v: VerifiedChallenge;
+  try {
+    v = await verifyOtp(input);
+  } catch (e) {
+    return otpFail(e);
   }
 
-  const otp = generateOtp6();
-  const otpHash = hashOtp(phone, otp);
-  user.otpHash = otpHash;
-  user.otpExpiresAt = new Date(Date.now() + OTP_TTL_MS);
-  await user.save();
+  const existing = await findUserFor(v.channel, v.identifier);
+  if (existing) {
+    if (!existing.isActive) return { ok: false, message: 'Account is deactivated', status: 403 };
+    await consumeChallenge(v.challengeId);
+    if (v.channel === 'sms') existing.mobileVerified = true;
+    else existing.emailVerified = true;
+    existing.isVerified = true;
+    existing.lastLogin = new Date();
+    await existing.save();
+    const t = await issueTokens(existing, opts);
+    return { ok: true, message: 'Signed in', data: { status: 'logged_in', isNewUser: false, ...t } };
+  }
 
-  const sms = await sendOtpSms(phone, otp);
-  const exposeOtp =
-    process.env.NODE_ENV !== 'production' || sms.provider === 'mock' || process.env.EXPOSE_OTP_IN_API === 'true';
+  if (input.name) {
+    let created;
+    try {
+      created = await createUserFromChallenge(v, { name: input.name, role: input.role });
+    } catch (e) {
+      return otpFail(e);
+    }
+    if ('clash' in created) return { ok: false, message: 'An account already exists. Please sign in.', status: 409 };
+    const user = created.user;
+    user.lastLogin = new Date();
+    await user.save();
+    const t = await issueTokens(user, opts);
+    return { ok: true, message: 'Account created', data: { status: 'logged_in', isNewUser: true, ...t } };
+  }
 
   return {
     ok: true,
-    message: 'OTP sent',
-    data: exposeOtp ? { demoOtp: sms.provider === 'mock', otp } : {},
+    message: 'Verified. Tell us your name to finish creating your account.',
+    data: { status: 'needs_profile', signupToken: signSignupToken(v), channel: v.channel, identifier: v.identifier },
   };
 }
 
-export async function authVerifyOtp(
+/** Step 3 (new users from the login page): finish sign-up with the signup token. */
+export async function authCompleteSignup(
   body: unknown,
-  opts: { rememberMe?: boolean; userAgent?: string; ip?: string }
-): Promise<
-  ServiceResult<{ user: ReturnType<typeof publicUser>; accessToken: string; refreshToken: string }>
-> {
-  const parsed = verifyOtpSchema.safeParse(body);
+  opts: { userAgent?: string; ip?: string } = {}
+): Promise<ServiceResult<TokenBundle & { isNewUser: true }> & { code?: string }> {
+  const parsed = completeSignupSchema.safeParse(body);
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message || 'Invalid input', status: 400 };
   }
-  const { phone, otp } = parsed.data;
-  const nameOverride = parsed.data.name;
-
   await connectDB();
-  const user = await User.findOne({ mobile: phone }).select('+otpHash +otpExpiresAt +password');
-  if (!user || !user.otpHash || !user.otpExpiresAt) {
-    return { ok: false, message: 'No OTP pending for this number. Request a new code.', status: 400 };
+  let created;
+  try {
+    const v = readSignupToken(parsed.data.signupToken);
+    created = await createUserFromChallenge(v, parsed.data);
+  } catch (e) {
+    return otpFail(e);
   }
-  if (user.otpExpiresAt.getTime() < Date.now()) {
-    return { ok: false, message: 'OTP has expired. Request a new one.', status: 400 };
+  if ('clash' in created) {
+    return { ok: false, message: 'That mobile number or email is already registered. Please sign in.', status: 409 };
   }
-  if (user.otpHash !== hashOtp(phone, otp)) {
-    return { ok: false, message: 'Invalid OTP', status: 400 };
-  }
-
-  user.otpHash = undefined;
-  user.otpExpiresAt = undefined;
-  user.isVerified = true;
-  if (nameOverride) user.name = nameOverride;
+  const user = created.user;
   user.lastLogin = new Date();
   await user.save();
+  const t = await issueTokens(user, { rememberMe: parsed.data.rememberMe, ...opts });
+  return { ok: true, message: 'Account created', data: { ...t, isNewUser: true } };
+}
 
-  const tokens = await issueTokens(user, opts);
-  return { ok: true, message: 'Verified successfully', data: tokens };
+/** Legacy `{ phone|mobile }` send used by the mobile app and older pages. */
+export async function authSendOtp(body: unknown, meta: { ip?: string } = {}) {
+  const b = (body || {}) as { phone?: string; mobile?: string };
+  return authRequestOtp({ channel: 'sms', identifier: b.phone || b.mobile || '' }, meta);
+}
+
+/** Legacy `{ phone|mobile, otp, name? }` verify. */
+export async function authVerifyOtp(
+  body: unknown,
+  opts: { rememberMe?: boolean; userAgent?: string; ip?: string }
+) {
+  const parsed = verifyOtpSchema.safeParse({
+    ...(body as object),
+    phone: normalizeMobile(String((body as { phone?: string; mobile?: string })?.phone || (body as { mobile?: string })?.mobile || '')) || '',
+  });
+  if (!parsed.success) {
+    return { ok: false as const, message: parsed.error.issues[0]?.message || 'Invalid input', status: 400 };
+  }
+  const role = (body as { role?: string })?.role;
+  return authVerifyOtpLogin(
+    {
+      code: parsed.data.otp,
+      channel: 'sms',
+      identifier: parsed.data.phone,
+      name: parsed.data.name,
+      role: roleIn.safeParse(role).success ? role : undefined,
+    },
+    opts
+  );
 }
 
 export async function authLoginPassword(
@@ -282,13 +417,15 @@ export async function authLoginPassword(
 export async function authRefresh(
   refreshToken: string | undefined,
   opts: { rememberMe?: boolean; userAgent?: string; ip?: string }
-): Promise<ServiceResult<{ accessToken: string; refreshToken: string; user: ReturnType<typeof publicUser> }>> {
+): Promise<
+  ServiceResult<{ accessToken: string; refreshToken: string; user: ReturnType<typeof publicUser>; rememberMe: boolean }>
+> {
   if (!refreshToken) {
     return { ok: false, message: 'Refresh token required', status: 401 };
   }
-  let payload: { sub: string; jti: string };
+  let payload: { sub: string; jti: string; rm?: boolean };
   try {
-    payload = verifyRefreshToken(refreshToken) as { sub: string; jti: string };
+    payload = verifyRefreshToken(refreshToken) as { sub: string; jti: string; rm?: boolean };
   } catch {
     return { ok: false, message: 'Invalid or expired refresh token', status: 401 };
   }
@@ -299,16 +436,22 @@ export async function authRefresh(
     return { ok: false, message: 'Refresh token revoked or expired', status: 401 };
   }
 
-  record.revoked = true;
-  await record.save();
+  // Atomic single use: a replayed refresh token loses the race and is rejected.
+  const claimed = await RefreshToken.findOneAndUpdate(
+    { _id: record._id, revoked: false },
+    { $set: { revoked: true } }
+  );
+  if (!claimed) {
+    return { ok: false, message: 'Refresh token revoked or expired', status: 401 };
+  }
 
   const user = await User.findById(payload.sub);
   if (!user || !user.isActive) {
     return { ok: false, message: 'User not found', status: 401 };
   }
 
-  const tokens = await issueTokens(user, opts);
-  return { ok: true, message: 'Token refreshed', data: tokens };
+  const tokens = await issueTokens(user, { ...opts, rememberMe: Boolean(payload.rm) });
+  return { ok: true, message: 'Token refreshed', data: { ...tokens, rememberMe: Boolean(payload.rm) } };
 }
 
 export async function authLogout(refreshToken: string | undefined): Promise<ServiceResult<{ loggedOut: true }>> {
@@ -326,7 +469,9 @@ export async function authLogout(refreshToken: string | undefined): Promise<Serv
 
 export async function authLogoutAll(userId: string): Promise<ServiceResult<{ loggedOut: true }>> {
   await connectDB();
-  await RefreshToken.updateMany({ userId }, { $set: { revoked: true } });
+  await RefreshToken.updateMany({ userId, revoked: false }, { $set: { revoked: true } });
+  // Invalidates access tokens already issued (checked in authMe / requireUser).
+  await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
   return { ok: true, message: 'All sessions ended', data: { loggedOut: true } };
 }
 
@@ -344,8 +489,12 @@ export async function authMe(accessToken: string | undefined): Promise<ServiceRe
       mobile?: string;
       role?: string;
       authRole?: string;
+      tv?: number;
     };
     if (payload.demo === true) {
+      if (!demoLoginAllowed()) {
+        return { ok: false, message: 'Invalid or expired token', status: 401 };
+      }
       const id = String(payload.sub || payload.id || 'demo');
       return {
         ok: true,
@@ -373,6 +522,9 @@ export async function authMe(accessToken: string | undefined): Promise<ServiceRe
     const user = await User.findById(id);
     if (!user || !user.isActive) {
       return { ok: false, message: 'User not found', status: 401 };
+    }
+    if ((payload.tv ?? 0) !== (user.tokenVersion ?? 0)) {
+      return { ok: false, message: 'Session ended. Please sign in again.', status: 401 };
     }
     return { ok: true, data: { user: publicUser(user) } };
   } catch {

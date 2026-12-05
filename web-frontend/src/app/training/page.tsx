@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useTranslation } from '@/lib/useTranslation';
 import { 
   AcademicCapIcon, 
   BookOpenIcon, 
@@ -17,24 +18,24 @@ import { StarIcon as StarSolidIcon } from '@heroicons/react/24/solid';
 
 const trainingCategories = [
   {
-    title: 'Workshops',
-    description: 'Hands-on training sessions with industry experts',
+    title: 'training.cat1t',
+    description: 'training.cat1d',
     icon: PresentationChartBarIcon,
     href: '/training/workshops',
     count: 6,
     color: 'bg-blue-500'
   },
   {
-    title: 'Subsidy Guidance',
-    description: 'Learn about government schemes and subsidies',
+    title: 'training.cat2t',
+    description: 'training.cat2d',
     icon: BookOpenIcon,
     href: '/training/subsidies',
     count: 12,
     color: 'bg-green-500'
   },
   {
-    title: 'Agri Tech Updates',
-    description: 'Latest technology trends in agriculture',
+    title: 'training.cat3t',
+    description: 'training.cat3d',
     icon: AcademicCapIcon,
     href: '/training/tech',
     count: 8,
@@ -45,7 +46,7 @@ const trainingCategories = [
 const featuredWorkshops = [
   {
     id: '1',
-    title: 'Organic Farming Workshop',
+    title: 'training.w1',
     instructor: 'Dr. Rajesh Kumar',
     date: 'Feb 15, 2024',
     rating: 4.8,
@@ -55,7 +56,7 @@ const featuredWorkshops = [
   },
   {
     id: '2',
-    title: 'Modern Irrigation Techniques',
+    title: 'training.w2',
     instructor: 'Prof. Sunita Sharma',
     date: 'Feb 20, 2024',
     rating: 4.6,
@@ -65,7 +66,7 @@ const featuredWorkshops = [
   },
   {
     id: '3',
-    title: 'Digital Marketing for Farmers',
+    title: 'training.w3',
     instructor: 'Amit Patel',
     date: 'Feb 25, 2024',
     rating: 4.7,
@@ -76,36 +77,37 @@ const featuredWorkshops = [
 ];
 
 const stats = [
-  { label: 'Total Workshops', value: '50+' },
-  { label: 'Expert Instructors', value: '25+' },
-  { label: 'Farmers Trained', value: '2,500+' },
-  { label: 'Success Rate', value: '95%' }
+  { label: 'training.s1', value: '50+' },
+  { label: 'training.s2', value: '25+' },
+  { label: 'training.s3', value: '2,500+' },
+  { label: 'training.s4', value: '95%' }
 ];
 
 const benefits = [
   {
     icon: UserGroupIcon,
-    title: 'Expert Instructors',
-    description: 'Learn from certified agricultural experts and industry professionals'
+    title: 'training.b1t',
+    description: 'training.b1d'
   },
   {
     icon: CheckCircleIcon,
-    title: 'Practical Learning',
-    description: 'Hands-on training with real-world applications and case studies'
+    title: 'training.b2t',
+    description: 'training.b2d'
   },
   {
     icon: ClockIcon,
-    title: 'Flexible Schedule',
-    description: 'Choose from various time slots and formats including online sessions'
+    title: 'training.b3t',
+    description: 'training.b3d'
   },
   {
     icon: StarIcon,
-    title: 'Certification',
-    description: 'Receive certificates upon completion of training programs'
+    title: 'training.b4t',
+    description: 'training.b4d'
   }
 ];
 
 export default function TrainingPage() {
+  const { t } = useTranslation();
   const renderStars = (rating: number) => {
     return Array.from({ length: 5 }, (_, i) => (
       <StarSolidIcon
@@ -124,24 +126,23 @@ export default function TrainingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="text-center">
             <h1 className="text-4xl md:text-6xl font-bold mb-6">
-              Agricultural Training & Learning
+              {t('training.title')}
             </h1>
             <p className="text-xl md:text-2xl mb-8 max-w-3xl mx-auto">
-              Enhance your farming skills with our comprehensive training programs. 
-              Learn from experts and stay updated with the latest agricultural practices.
+              {t('pages.trainingSub')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/training/workshops"
                 className="px-8 py-3 bg-white text-green-600 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
               >
-                Browse Workshops
+                {t('training.browse')}
               </Link>
               <Link
                 href="/training/subsidies"
                 className="px-8 py-3 border-2 border-white text-white rounded-lg font-semibold hover:bg-white hover:text-green-600 transition-colors"
               >
-                View Subsidies
+                {t('training.viewSubsidies')}
               </Link>
             </div>
           </div>
@@ -158,7 +159,7 @@ export default function TrainingPage() {
                   {stat.value}
                 </div>
                 <div className="text-gray-600 font-medium">
-                  {stat.label}
+                  {t(stat.label)}
                 </div>
               </div>
             ))}
@@ -171,10 +172,10 @@ export default function TrainingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Training Categories
+              {t('training.categories')}
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Choose from our comprehensive range of training programs designed for farmers at all levels.
+              {t('training.categoriesSub')}
             </p>
           </div>
 
@@ -191,7 +192,7 @@ export default function TrainingPage() {
                   </div>
                   <div>
                     <h3 className="text-xl font-semibold text-gray-900 group-hover:text-green-600 transition-colors">
-                      {category.title}
+                      {t(category.title)}
                     </h3>
                     <p className="text-sm text-gray-500">
                       {category.count} programs available
@@ -199,10 +200,10 @@ export default function TrainingPage() {
                   </div>
                 </div>
                 <p className="text-gray-600 mb-4">
-                  {category.description}
+                  {t(category.description)}
                 </p>
                 <div className="flex items-center text-green-600 font-medium group-hover:text-green-700">
-                  <span>Explore Programs</span>
+                  <span>{t('training.explore')}</span>
                   <ArrowRightIcon className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </div>
               </Link>
@@ -216,10 +217,10 @@ export default function TrainingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Featured Workshops
+              {t('training.featured')}
             </h2>
             <p className="text-xl text-gray-600">
-              Don't miss these popular training sessions
+              {t('training.featuredSub')}
             </p>
           </div>
 
@@ -229,7 +230,7 @@ export default function TrainingPage() {
                 <div className="h-48 bg-gray-100 relative">
                   <Image
                     src={workshop.image}
-                    alt={workshop.title}
+                    alt={t(workshop.title)}
                     fill
                     className="object-cover"
                   />
@@ -239,14 +240,14 @@ export default function TrainingPage() {
                         ? 'bg-green-100 text-green-800' 
                         : 'bg-blue-100 text-blue-800'
                     }`}>
-                      {workshop.price === 0 ? 'Free' : `₹${workshop.price}`}
+                      {workshop.price === 0 ? t('training.free') : `₹${workshop.price}`}
                     </span>
                   </div>
                 </div>
 
                 <div className="p-6">
                   <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    {workshop.title}
+                    {t(workshop.title)}
                   </h3>
                   
                   <div className="flex items-center text-sm text-gray-600 mb-2">
@@ -264,7 +265,7 @@ export default function TrainingPage() {
                       {renderStars(workshop.rating)}
                     </div>
                     <span className="ml-2 text-sm text-gray-600">
-                      {workshop.rating} ({workshop.reviews} reviews)
+                      {workshop.rating} ({t('training.reviews', { n: workshop.reviews })})
                     </span>
                   </div>
 
@@ -272,7 +273,7 @@ export default function TrainingPage() {
                     href={`/training/workshops#${workshop.id}`}
                     className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors font-medium text-center block"
                   >
-                    Learn More
+                    {t('pages.readMore')}
                   </Link>
                 </div>
               </div>
@@ -284,7 +285,7 @@ export default function TrainingPage() {
               href="/training/workshops"
               className="inline-flex items-center px-6 py-3 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium"
             >
-              View All Workshops
+              {t('training.allWorkshops')}
               <ArrowRightIcon className="h-4 w-4 ml-2" />
             </Link>
           </div>
@@ -296,10 +297,10 @@ export default function TrainingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Why Choose Our Training Programs?
+              {t('training.why')}
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              We provide comprehensive, practical training that helps farmers succeed.
+              {t('training.whySub')}
             </p>
           </div>
 
@@ -310,10 +311,10 @@ export default function TrainingPage() {
                   <benefit.icon className="h-8 w-8 text-green-600" />
                 </div>
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                  {benefit.title}
+                  {t(benefit.title)}
                 </h3>
                 <p className="text-gray-600">
-                  {benefit.description}
+                  {t(benefit.description)}
                 </p>
               </div>
             ))}
@@ -325,23 +326,23 @@ export default function TrainingPage() {
       <div className="bg-green-600 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold mb-4">
-            Ready to Enhance Your Farming Skills?
+            {t('training.ctaTitle')}
           </h2>
           <p className="text-xl mb-8 max-w-2xl mx-auto">
-            Join thousands of farmers who have improved their agricultural practices through our training programs.
+            {t('training.ctaBody')}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/training/workshops"
               className="px-8 py-3 bg-white text-green-600 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
             >
-              Start Learning Today
+              {t('training.start')}
             </Link>
             <Link
               href="/contact"
               className="px-8 py-3 border-2 border-white text-white rounded-lg font-semibold hover:bg-white hover:text-green-600 transition-colors"
             >
-              Contact Us
+              {t('contact')}
             </Link>
           </div>
         </div>

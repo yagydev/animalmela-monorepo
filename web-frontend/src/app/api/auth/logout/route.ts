@@ -1,20 +1,27 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { clearAuthCookies } from '@/lib/auth/cookies';
 import { readRefreshToken } from '@/lib/auth/request';
 import { authLogout } from '@/lib/auth/service';
-import { jsonError, jsonOk } from '@/lib/auth/http';
+import { readJson } from '@/lib/auth/session';
 
-/** POST /api/auth/logout — revoke refresh session + clear cookies. */
+export const runtime = 'nodejs';
+
+/**
+ * POST /api/auth/logout — end this device's session.
+ * Revokes the refresh token (cookie, or body.refreshToken for the mobile app) and clears cookies.
+ * Always clears cookies, even if revocation fails, so the browser is signed out.
+ */
 export async function POST(request: NextRequest) {
+  const body = await readJson(request);
+  const refresh =
+    readRefreshToken(request) || (typeof body?.refreshToken === 'string' ? body.refreshToken : undefined);
+  const res = NextResponse.json({ success: true, message: 'Logged out', data: { loggedOut: true } });
   try {
-    const refresh = readRefreshToken(request);
-    const r = await authLogout(refresh);
-    if (!r.ok) return jsonError(r.message, r.status);
-    const res = jsonOk(r.data, r.message || '');
-    clearAuthCookies(res);
-    return res;
+    await authLogout(refresh);
   } catch (e) {
     console.error('auth logout', e);
-    return jsonError('Server error', 500);
   }
+  res.headers.set('Cache-Control', 'no-store');
+  clearAuthCookies(res);
+  return res;
 }

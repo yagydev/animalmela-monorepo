@@ -46,3 +46,30 @@ export const loginPasswordSchema = z.object({
   password: z.string().min(1),
   rememberMe: z.boolean().optional(),
 });
+
+// ── OTP login / registration (mobile or email) ─────────────────────────────
+export const roleIn = z.enum(['farmer', 'buyer', 'seller', 'service']);
+
+export const otpRequestSchema = z.object({
+  channel: z.enum(['sms', 'email']),
+  identifier: z.string().trim().min(3).max(254),
+});
+
+export const otpVerifySchema = z.object({
+  challengeId: z.string().trim().min(1),
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code'),
+  /** Supplied by the register page so a new account is created in one step. */
+  name: z.string().trim().min(2, 'Enter your name').max(120).optional(),
+  role: roleIn.optional(),
+  rememberMe: z.boolean().optional(),
+});
+
+export const completeSignupSchema = z.object({
+  signupToken: z.string().min(10),
+  name: z.string().trim().min(2, 'Enter your name').max(120),
+  role: roleIn.optional(),
+  /** Optional second contact; stored unverified. */
+  email: z.preprocess(emptyToUndef, z.string().trim().email('Enter a valid email').optional()),
+  mobile: z.preprocess(emptyToUndef, phoneIn.optional()),
+  rememberMe: z.boolean().optional(),
+});

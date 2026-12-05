@@ -15,3 +15,6 @@ export async function GET(request: NextRequest) {
     return jsonError('Server error', 500);
   }
 }
+
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
