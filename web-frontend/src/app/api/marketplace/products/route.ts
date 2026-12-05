@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { Product } from '@/lib/models/MarketplaceModels';
-import { requireAuth } from '@/lib/jwt';
+import { requireUser } from '@/lib/auth/guard';
 
 // GET /api/marketplace/products - Get all products with filters
 export async function GET(request: NextRequest) {
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
 
     const products = await Product.find(filter)
-      .populate('farmerId', 'name email mobile rating location')
+      .populate('farmerId', 'name rating location')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
@@ -74,11 +74,11 @@ export async function GET(request: NextRequest) {
 // POST /api/marketplace/products - Create new product (Farmer only)
 export async function POST(request: NextRequest) {
   try {
-    await connectDB();
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
 
-    const auth = requireAuth(request);
-    if ('error' in auth) return auth.error;
-    const farmerId = (auth.payload as { id: string }).id;
+    await connectDB();
+    const farmerId = auth.user.id;
 
     const body = await request.json();
     const { name, description, price, quantity, unit, category, images, location, organic, harvestDate } = body;

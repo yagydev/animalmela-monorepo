@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import MarketplaceUser from '@/lib/models/MarketplaceUser';
+import { requireAdmin } from '@/lib/auth/guard';
 
 // Mock data for development/testing
 const mockListings = [
@@ -185,6 +186,13 @@ const mockUsers = [
 
 // GET /api/marketplace/seed - Seed database with mock data
 export async function GET(request: NextRequest) {
+  // Seeding is a development tool: disabled in production unless explicitly allowed, and admin-only.
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_SEED_ENDPOINT !== 'true') {
+    return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
+  }
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     await dbConnect();
     

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
+import mongoose from 'mongoose';
 import { Product, User } from '@/lib/models/MarketplaceModels';
+import { requireUser } from '@/lib/auth/guard';
+import { isHttpUrl } from '@/lib/security/input';
 
 // POST /api/marketplace/products/[id]/reviews - Add product review
 export async function POST(
@@ -8,10 +11,23 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+    const userId = auth.user.id; // reviewer is the signed-in user, never a body field
+
+    if (!mongoose.Types.ObjectId.isValid(params.id)) {
+      return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
+    }
+
     await connectDB();
     
-    const body = await request.json();
-    const { userId, rating, comment, images } = body;
+    const body = await request.json().catch(() => ({}));
+    const rating = Number(body.rating);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return NextResponse.json({ success: false, error: 'rating must be a whole number from 1 to 5' }, { status: 400 });
+    }
+    const comment = typeof body.comment === 'string' ? body.comment.slice(0, 2000) : '';
+    const images = Array.isArray(body.images) ? body.images.filter(isHttpUrl).slice(0, 5) : [];
 
     const product = await Product.findById(params.id);
     if (!product) {
@@ -23,8 +39,12 @@ export async function POST(
 
     // Check if user already reviewed this product
     const existingReview = product.reviews.find(
-      review => review.userId.toString() === userId
+      (review: { userId: { toString(): string } }) => review.userId.toString() === userId
     );
+
+    if (String(product.farmerId) === userId) {
+      return NextResponse.json({ success: false, error: 'You cannot review your own product' }, { status: 400 });
+    }
 
     if (existingReview) {
       return NextResponse.json({
@@ -38,7 +58,7 @@ export async function POST(
       userId,
       rating,
       comment,
-      images: images || []
+      images
     };
 
     product.reviews.push(review);
@@ -57,9 +77,16 @@ export async function POST(
       const allRatings = farmerProducts.flatMap(p => p.reviews.map(r => r.rating));
       
       if (allRatings.length > 0) {
-        farmer.rating.average = allRatings.reduce((sum, r) => sum + r, 0) / allRatings.length;
-        farmer.rating.count = allRatings.length;
-        await farmer.save();
+        // User.rating is a number (0-5) with a separate totalRatings counter.
+        await User.updateOne(
+          { _id: farmer._id },
+          {
+            $set: {
+              rating: allRatings.reduce((sum: number, r: number) => sum + r, 0) / allRatings.length,
+              totalRatings: allRatings.length,
+            },
+          }
+        );
       }
     }
 

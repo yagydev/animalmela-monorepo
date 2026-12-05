@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
+import dbConnect from '@/lib/dbConnect';
+import { requireAdmin } from '@/lib/auth/guard';
+import { clampInt, escapeRegex, scalar, safeSort, stripMongoOperators } from '@/lib/security/input';
 
-// MongoDB connection
-const connectDB = async () => {
-  if (mongoose.connections[0].readyState) return;
-  try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/kisaanmela');
-  } catch (error) {
-    console.error('Database connection error:', error);
-  }
-};
+// Shared cached connection (no silent localhost fallback; fails loudly if MONGODB_URI is missing).
+const connectDB = dbConnect;
 
 // Vendor Schema
 const vendorSchema = new mongoose.Schema({
@@ -67,8 +63,8 @@ export async function GET(request: NextRequest) {
     const populate = searchParams.get('populate') || '*';
     const filters = searchParams.get('filters') || '{}';
     const sort = searchParams.get('sort') || 'createdAt:desc';
-    const page = parseInt(searchParams.get('pagination[page]') || '1');
-    const pageSize = parseInt(searchParams.get('pagination[pageSize]') || '10');
+    const page = clampInt(searchParams.get('pagination[page]'), 1, 1, 10_000);
+    const pageSize = clampInt(searchParams.get('pagination[pageSize]'), 10, 1, 100);
 
     // Parse filters
     let filterObj: any = {};
@@ -89,23 +85,19 @@ export async function GET(request: NextRequest) {
     const query: any = {};
     
     if (filterObj.status) {
-      query.status = filterObj.status;
+      query.status = scalar(filterObj.status);
     }
     
     if (filterObj.productType) {
-      query.productType = filterObj.productType;
+      query.productType = scalar(filterObj.productType);
     }
     
     if (filterObj.verified !== undefined) {
-      query.verified = filterObj.verified;
+      query.verified = scalar(filterObj.verified);
     }
 
     // Build sort object
-    let sortObj: any = {};
-    if (sort.includes(':')) {
-      const [field, order] = sort.split(':');
-      sortObj[field] = order === 'desc' ? -1 : 1;
-    }
+    const sortObj = safeSort(sort, ['createdAt', 'updatedAt', 'name', 'vendorName', 'price', 'featured'], { createdAt: -1 });
 
     // Apply pagination
     const skip = (page - 1) * pageSize;
@@ -141,6 +133,9 @@ export async function GET(request: NextRequest) {
 
 // POST /api/cms/vendors - Create new vendor
 export async function POST(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     await connectDB();
     

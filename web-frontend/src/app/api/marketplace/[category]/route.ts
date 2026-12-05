@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
+import { requireUser } from '@/lib/auth/guard';
+import { clampInt, containsRegex } from '@/lib/security/input';
+import { parseListingInput } from '@/lib/marketplace/listingInput';
 
 function isDbUnavailableError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
@@ -30,8 +33,8 @@ export async function GET(
       );
     }
 
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '12');
+    const page = clampInt(searchParams.get('page'), 1, 1, 10_000);
+    const limit = clampInt(searchParams.get('limit'), 12, 1, 48);
     const condition = searchParams.get('condition');
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
@@ -57,14 +60,14 @@ export async function GET(
     }
     
     if (location) {
-      filters.location = { $regex: location, $options: 'i' };
+      filters.location = containsRegex(location);
     }
     
     if (search) {
       filters.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { tags: { $in: [new RegExp(search, 'i')] } }
+        { name: containsRegex(search) },
+        { description: containsRegex(search) },
+        { tags: containsRegex(search) }
       ];
     }
 
@@ -142,6 +145,9 @@ export async function POST(
   { params }: { params: { category: string } }
 ) {
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
     await dbConnect();
     
     const { category } = await params;
@@ -155,38 +161,20 @@ export async function POST(
       );
     }
 
-    // Validate required fields
-    const requiredFields = ['name', 'description', 'condition', 'price', 'images', 'location', 'sellerId'];
-    for (const field of requiredFields) {
-      if (!body[field]) {
-        return NextResponse.json(
-          { success: false, error: `Missing required field: ${field}` },
-          { status: 400 }
-        );
-      }
+    const parsed = parseListingInput(body);
+    if (!parsed.ok) {
+      return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
     }
 
-    // Validate condition
-    if (!['new', 'used'].includes(body.condition)) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid condition' },
-        { status: 400 }
-      );
-    }
-
-    // Validate price
-    if (body.price <= 0) {
-      return NextResponse.json(
-        { success: false, error: 'Price must be greater than 0' },
-        { status: 400 }
-      );
-    }
-
-    // Create listing with category
+    // Seller identity comes from the session, never from the request body.
     const listing = await MarketplaceListing.create({
-      ...body,
+      ...parsed.data,
       category,
-      status: 'pending' // New listings need approval
+      sellerId: auth.user.id,
+      sellerName: auth.user.name,
+      sellerPhone: auth.user.mobile || undefined,
+      status: 'pending', // New listings need approval
+      featured: false,
     });
 
     return NextResponse.json({

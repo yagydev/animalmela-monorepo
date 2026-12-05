@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
+import { optionalUser, requireAdmin } from '@/lib/auth/guard';
+import { pick } from '@/lib/security/input';
+
+const FARMER_FIELDS = ['name', 'email', 'mobile', 'location', 'products', 'images', 'isActive'] as const;
 
 // MongoDB connection
 const connectDB = async () => {
@@ -26,7 +30,7 @@ const farmerSchema = new mongoose.Schema({
     unique: true,
     lowercase: true,
     trim: true,
-    match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please enter a valid email']
+    match: [/^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/, 'Please enter a valid email']
   },
   mobile: {
     type: String,
@@ -101,12 +105,14 @@ farmerSchema.virtual('fullAddress').get(function() {
 
 const Farmer = mongoose.models.Farmer || mongoose.model('Farmer', farmerSchema);
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     await connectDB();
-    
+
+    // Contact details (email, mobile) are only returned to admins.
+    const me = await optionalUser(request);
     const farmers = await Farmer.find({ isActive: true })
-      .select('-__v')
+      .select(me?.isAdmin ? '-__v' : '-__v -email -mobile')
       .sort({ createdAt: -1 });
     
     return NextResponse.json({
@@ -119,13 +125,15 @@ export async function GET() {
     
     return NextResponse.json({
       success: false,
-      error: 'Failed to fetch farmers',
-      message: error instanceof Error ? error.message : 'Unknown error'
+      error: 'Failed to fetch farmers'
     }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     await connectDB();
     
@@ -151,7 +159,7 @@ export async function POST(request: NextRequest) {
       }, { status: 409 });
     }
     
-    const newFarmer = new Farmer(data);
+    const newFarmer = new Farmer(pick(data, FARMER_FIELDS));
     await newFarmer.save();
     
     return NextResponse.json({
@@ -174,8 +182,7 @@ export async function POST(request: NextRequest) {
     
     return NextResponse.json({ 
       success: false,
-      error: 'Failed to create farmer',
-      message: error instanceof Error ? error.message : 'Unknown error'
+      error: 'Failed to create farmer'
     }, { status: 500 });
   }
 }

@@ -148,21 +148,19 @@ export default function ProfilePage() {
       showToast(setPasswordToast, { type: 'error', message: 'New passwords do not match.' });
       return;
     }
-    if (passwords.newPassword.length < 6) {
-      showToast(setPasswordToast, { type: 'error', message: 'New password must be at least 6 characters.' });
+    if (passwords.newPassword.length < 8) {
+      showToast(setPasswordToast, { type: 'error', message: 'New password must be at least 8 characters.' });
       return;
     }
 
-    const token = localStorage.getItem('token');
-    if (!token) return;
-
+    // Session is carried by the httpOnly auth cookie; no token in localStorage.
     setSavingPassword(true);
     try {
       const res = await fetch('/api/change-password', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           currentPassword: passwords.oldPassword,

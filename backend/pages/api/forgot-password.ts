@@ -70,7 +70,7 @@ async function forgotPassword(req: NextApiRequest, res: NextApiResponse) {
     // Generate reset token
     const resetToken = jwt.sign(
       { userId: user._id, email: user.email },
-      process.env.JWT_SECRET || 'fallback-secret',
+      process.env.JWT_SECRET as string,
       { expiresIn: '1h' }
     );
 

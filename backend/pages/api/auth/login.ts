@@ -57,7 +57,7 @@ async function login(req: NextApiRequest, res: NextApiResponse) {
         email: user.email,
         user_type: user.user_type
       },
-      process.env.JWT_SECRET || 'fallback-secret',
+      process.env.JWT_SECRET as string,
       { expiresIn: '7d' }
     );
 

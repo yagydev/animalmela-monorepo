@@ -35,7 +35,7 @@ describe('Reset Password API', () => {
     
     validToken = jwt.sign(
       { userId: new mongoose.Types.ObjectId(), email: 'test@example.com' },
-      process.env.JWT_SECRET || 'fallback-secret',
+      (process.env.JWT_SECRET || 'test-only-secret'),
       { expiresIn: '1h' }
     );
 
@@ -52,7 +52,7 @@ describe('Reset Password API', () => {
     // Update token with correct user ID
     validToken = jwt.sign(
       { userId: testUser._id, email: testUser.email },
-      process.env.JWT_SECRET || 'fallback-secret',
+      (process.env.JWT_SECRET || 'test-only-secret'),
       { expiresIn: '1h' }
     );
 
@@ -102,7 +102,7 @@ describe('Reset Password API', () => {
     it('should reject expired token', async () => {
       const expiredToken = jwt.sign(
         { userId: testUser._id, email: testUser.email },
-        process.env.JWT_SECRET || 'fallback-secret',
+        (process.env.JWT_SECRET || 'test-only-secret'),
         { expiresIn: '-1h' } // Expired 1 hour ago
       );
 
@@ -118,7 +118,7 @@ describe('Reset Password API', () => {
       const nonExistentUserId = new mongoose.Types.ObjectId();
       const tokenForNonExistentUser = jwt.sign(
         { userId: nonExistentUserId, email: 'nonexistent@example.com' },
-        process.env.JWT_SECRET || 'fallback-secret',
+        (process.env.JWT_SECRET || 'test-only-secret'),
         { expiresIn: '1h' }
       );
 
@@ -144,7 +144,7 @@ describe('Reset Password API', () => {
 
       const expiredUserToken = jwt.sign(
         { userId: expiredUser._id, email: expiredUser.email },
-        process.env.JWT_SECRET || 'fallback-secret',
+        (process.env.JWT_SECRET || 'test-only-secret'),
         { expiresIn: '1h' }
       );
 
@@ -171,7 +171,7 @@ describe('Reset Password API', () => {
       // Create fresh token for each test
       freshToken = jwt.sign(
         { userId: testUser._id, email: testUser.email },
-        process.env.JWT_SECRET || 'fallback-secret',
+        (process.env.JWT_SECRET || 'test-only-secret'),
         { expiresIn: '1h' }
       );
 
@@ -266,7 +266,7 @@ describe('Reset Password API', () => {
     it('should reject expired token', async () => {
       const expiredToken = jwt.sign(
         { userId: testUser._id, email: testUser.email },
-        process.env.JWT_SECRET || 'fallback-secret',
+        (process.env.JWT_SECRET || 'test-only-secret'),
         { expiresIn: '-1h' }
       );
 
@@ -286,7 +286,7 @@ describe('Reset Password API', () => {
     it('should reject token not in database', async () => {
       const tokenNotInDB = jwt.sign(
         { userId: testUser._id, email: testUser.email },
-        process.env.JWT_SECRET || 'fallback-secret',
+        (process.env.JWT_SECRET || 'test-only-secret'),
         { expiresIn: '1h' }
       );
 

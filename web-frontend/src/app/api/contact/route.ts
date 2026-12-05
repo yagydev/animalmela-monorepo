@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose, { Schema, Model } from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 interface IContactMessage {
   name: string;
@@ -30,6 +31,9 @@ const ContactMessage: Model<IContactMessage> =
     : mongoose.model<IContactMessage>('ContactMessage', contactMessageSchema, 'contactmessages');
 
 export async function POST(request: NextRequest) {
+  const limited = checkRateLimit(request, { limit: 5, windowMs: 60 * 60 * 1000, prefix: 'contact' });
+  if (limited) return limited;
+
   try {
     await dbConnect();
 
@@ -44,13 +48,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email)) || String(email).length > 254) {
+      return NextResponse.json({ success: false, error: 'Please enter a valid email address.' }, { status: 400 });
+    }
+
     await ContactMessage.create({
-      name: String(name),
-      email: String(email),
-      phone: phone ? String(phone) : undefined,
-      subject: String(subject),
-      message: String(message),
-      contactMethod: contactMethod ? String(contactMethod) : 'email',
+      name: String(name).slice(0, 120),
+      email: String(email).slice(0, 254),
+      phone: phone ? String(phone).slice(0, 20) : undefined,
+      subject: String(subject).slice(0, 200),
+      message: String(message).slice(0, 5000),
+      contactMethod: ['email', 'phone', 'whatsapp'].includes(String(contactMethod)) ? String(contactMethod) : 'email',
     });
 
     return NextResponse.json({

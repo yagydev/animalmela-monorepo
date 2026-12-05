@@ -2,85 +2,63 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import LivestockLead from '@/lib/models/LivestockLead';
+import { phoneKey, requireUser } from '@/lib/auth/guard';
+import { escapeRegex } from '@/lib/security/input';
 
 /**
- * GET /api/marketplace/livestock/dashboard?phone=XXXXXXXXXX&role=seller|buyer
+ * GET /api/marketplace/livestock/dashboard?role=seller|buyer
  *
- * Seller: returns their listings (all statuses) + leads received (with listing title).
- * Buyer:  returns their submitted inquiries with listing info.
+ * Dashboard for the SIGNED-IN user. Identity is the session: the user's id plus their
+ * verified mobile (last-10-digit suffix match, for listings created before sellerId was set).
  *
- * Phone lookup uses last-10-digit suffix match to tolerate country-code variants.
+ * Previously any caller could pass ?phone=<anyone's number> and receive that person's
+ * leads (buyer names, phone numbers, messages). The `phone` parameter is now ignored.
  */
 export async function GET(request: NextRequest) {
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
     await dbConnect();
-    const rawPhone = request.nextUrl.searchParams.get('phone') || '';
-    const phone = rawPhone.replace(/\D/g, '').slice(-10);
+
     const role = request.nextUrl.searchParams.get('role') || 'seller';
+    const phone = phoneKey(auth.user.mobile);
+    const phoneSuffix = phone.length === 10 ? new RegExp(escapeRegex(phone) + '$') : null;
 
-    if (phone.length < 10) {
-      return NextResponse.json(
-        { success: false, error: 'Provide a valid 10-digit mobile number' },
-        { status: 400 }
-      );
-    }
-
-    const phoneSuffix = new RegExp(phone + '$');
+    const owner = (idField: string, phoneField: string) => ({
+      $or: [{ [idField]: auth.user.id }, ...(phoneSuffix ? [{ [phoneField]: { $regex: phoneSuffix } }] : [])],
+    });
 
     if (role === 'seller') {
       const [listings, leads] = await Promise.all([
-        MarketplaceListing.find({
-          category: 'livestock',
-          sellerPhone: { $regex: phoneSuffix }
-        })
+        MarketplaceListing.find({ category: 'livestock', ...owner('sellerId', 'sellerPhone') })
           .sort({ createdAt: -1 })
           .limit(50)
           .select('_id name price status featured viewsCount boostedUntil images location specifications createdAt')
           .lean(),
-
-        LivestockLead.find({ sellerPhone: { $regex: phoneSuffix } })
-          .sort({ createdAt: -1 })
-          .limit(200)
-          .lean()
+        LivestockLead.find(owner('sellerId', 'sellerPhone')).sort({ createdAt: -1 }).limit(200).lean(),
       ]);
 
-      // Enrich leads with listing title
       const listingIds = Array.from(new Set(leads.map((l) => l.listingId.toString())));
-      const titles = await MarketplaceListing.find({ _id: { $in: listingIds } })
-        .select('name')
-        .lean();
+      const titles = await MarketplaceListing.find({ _id: { $in: listingIds } }).select('name').lean();
       const titleById = Object.fromEntries(titles.map((t) => [String(t._id), (t as unknown as { name: string }).name]));
 
-      // Count leads per listing for analytics
       const leadCountByListing: Record<string, number> = {};
       leads.forEach((l) => {
         const lid = l.listingId.toString();
         leadCountByListing[lid] = (leadCountByListing[lid] || 0) + 1;
       });
 
-      const enrichedListings = listings.map((lst) => ({
-        ...lst,
-        leadCount: leadCountByListing[String(lst._id)] || 0
-      }));
-
       return NextResponse.json({
         success: true,
         data: {
-          listings: enrichedListings,
-          leads: leads.map((l) => ({
-            ...l,
-            listingTitle: titleById[l.listingId.toString()] || 'Listing'
-          }))
-        }
+          listings: listings.map((lst) => ({ ...lst, leadCount: leadCountByListing[String(lst._id)] || 0 })),
+          leads: leads.map((l) => ({ ...l, listingTitle: titleById[l.listingId.toString()] || 'Listing' })),
+        },
       });
     }
 
     // Buyer role
-    const leads = await LivestockLead.find({ buyerPhone: { $regex: phoneSuffix } })
-      .sort({ createdAt: -1 })
-      .limit(100)
-      .lean();
-
+    const leads = await LivestockLead.find(owner('buyerId', 'buyerPhone')).sort({ createdAt: -1 }).limit(100).lean();
     const listingIds = Array.from(new Set(leads.map((l) => l.listingId.toString())));
     const listings = await MarketplaceListing.find({ _id: { $in: listingIds } })
       .select('_id name price images location specifications status')
@@ -89,12 +67,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: {
-        leads: leads.map((l) => ({
-          ...l,
-          listing: listingById[l.listingId.toString()] || null
-        }))
-      }
+      data: { leads: leads.map((l) => ({ ...l, listing: listingById[l.listingId.toString()] || null })) },
     });
   } catch (error) {
     console.error('Livestock dashboard error:', error);

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import mongoose from 'mongoose';
+import { requireUser, ownsOrAdmin } from '@/lib/auth/guard';
+import { parseListingInput } from '@/lib/marketplace/listingInput';
 
 // GET /api/marketplace/[category]/[id] - Get single listing
 export async function GET(
@@ -89,6 +91,9 @@ export async function PUT(
   { params }: { params: { category: string; id: string } }
 ) {
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
     await dbConnect();
     
     const { category, id } = await params;
@@ -123,28 +128,23 @@ export async function PUT(
       );
     }
 
-    // Validate condition if provided
-    if (body.condition && !['new', 'used'].includes(body.condition)) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid condition' },
-        { status: 400 }
-      );
+    if (!ownsOrAdmin(auth.user, listing.sellerId)) {
+      return NextResponse.json({ success: false, error: 'Not allowed to edit this listing' }, { status: 403 });
     }
 
-    // Validate price if provided
-    if (body.price && body.price <= 0) {
-      return NextResponse.json(
-        { success: false, error: 'Price must be greater than 0' },
-        { status: 400 }
-      );
+    const parsed = parseListingInput(body, { partial: true });
+    if (!parsed.ok) {
+      return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
     }
 
-    // Update listing
+    // Update only seller-editable fields
     const updatedListing = await MarketplaceListing.findByIdAndUpdate(
       id,
-      { 
-        ...body, 
-        status: 'pending' // Reset to pending after update for review
+      {
+        $set: {
+          ...parsed.data,
+          status: 'pending', // Reset to pending after update for review
+        },
       },
       { new: true, runValidators: true }
     );
@@ -170,6 +170,9 @@ export async function DELETE(
   { params }: { params: { category: string; id: string } }
 ) {
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
     await dbConnect();
     
     const { category, id } = await params;
@@ -190,23 +193,18 @@ export async function DELETE(
       );
     }
 
-    // Find and delete the listing
-    const listing = await MarketplaceListing.findOneAndDelete({
-      _id: id,
-      category
-    });
-
-    if (!listing) {
+    const existing = await MarketplaceListing.findOne({ _id: id, category }).select('sellerId').lean<{ sellerId?: string }>();
+    if (!existing) {
       return NextResponse.json(
         { success: false, error: 'Listing not found' },
         { status: 404 }
       );
     }
+    if (!ownsOrAdmin(auth.user, existing.sellerId)) {
+      return NextResponse.json({ success: false, error: 'Not allowed to delete this listing' }, { status: 403 });
+    }
 
-    // Update seller's listing count
-    await MarketplaceUser.findByIdAndUpdate(listing.sellerId, {
-      $inc: { totalListings: -1 }
-    });
+    await MarketplaceListing.deleteOne({ _id: id, category });
 
     return NextResponse.json({
       success: true,

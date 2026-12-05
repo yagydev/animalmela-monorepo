@@ -1,5 +1,7 @@
 'use client';
 
+import { Suspense } from 'react';
+
 export const dynamic = 'force-dynamic';
 
 import { useState, useEffect } from 'react';
@@ -56,7 +58,7 @@ const sortOptions = [
   { id: 'name', name: 'Name: A to Z' },
 ];
 
-export default function MarketplacePage() {
+function MarketplacePageContent() {
   const { t } = useTranslation();
   const searchParams = useSearchParams();
   const [listings, setListings] = useState<Listing[]>([]);
@@ -463,5 +465,14 @@ export default function MarketplacePage() {
         )}
       </div>
     </div>
+  );
+}
+
+// Next 15 requires a Suspense boundary around components that read useSearchParams().
+export default function MarketplacePage() {
+  return (
+    <Suspense fallback={null}>
+      <MarketplacePageContent />
+    </Suspense>
   );
 }

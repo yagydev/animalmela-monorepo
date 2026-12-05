@@ -1,6 +1,12 @@
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
 
+/** Mock payments are a local-development convenience only; never in production. */
+const mockAllowed = () => process.env.NODE_ENV !== 'production';
+
+/** Rupees -> integer paise (avoids float artefacts like 499.99 * 100 = 49998.99…). */
+const toPaise = (amount) => Math.round(Number(amount) * 100);
+
 class PaymentService {
   constructor() {
     // Only initialize Razorpay if keys are available
@@ -19,11 +25,14 @@ class PaymentService {
   async createOrder(orderData) {
     try {
       if (!this.razorpay) {
+        if (!mockAllowed()) {
+          return { success: false, error: 'Payments are not configured' };
+        }
         // Mock order for development
         return {
           success: true,
           orderId: `mock_${Date.now()}`,
-          amount: orderData.amount * 100,
+          amount: toPaise(orderData.amount),
           currency: 'INR',
           key: 'mock_key',
           mock: true
@@ -31,7 +40,7 @@ class PaymentService {
       }
 
       const options = {
-        amount: orderData.amount * 100, // Razorpay expects amount in paise
+        amount: toPaise(orderData.amount), // Razorpay expects integer paise
         currency: 'INR',
         receipt: orderData.orderId,
         payment_capture: 1,
@@ -63,6 +72,9 @@ class PaymentService {
   verifyPayment(razorpayOrderId, razorpayPaymentId, razorpaySignature) {
     try {
       if (!this.razorpay) {
+        if (!mockAllowed()) {
+          return { success: false, message: 'Payments are not configured' };
+        }
         // Mock verification for development
         return {
           success: true,
@@ -77,7 +89,9 @@ class PaymentService {
         .update(body.toString())
         .digest('hex');
 
-      const isValid = expectedSignature === razorpaySignature;
+      const a = Buffer.from(expectedSignature, 'hex');
+      const b = Buffer.from(String(razorpaySignature || ''), 'hex');
+      const isValid = a.length === b.length && crypto.timingSafeEqual(a, b);
       
       return {
         success: isValid,
@@ -96,6 +110,7 @@ class PaymentService {
   async capturePayment(paymentId, amount) {
     try {
       if (!this.razorpay) {
+        if (!mockAllowed()) return { success: false, error: 'Payments are not configured' };
         // Mock capture for development
         return {
           success: true,
@@ -105,7 +120,7 @@ class PaymentService {
 
       const capture = await this.razorpay.payments.capture(
         paymentId,
-        amount * 100,
+        toPaise(amount),
         'INR'
       );
       
@@ -126,6 +141,7 @@ class PaymentService {
   async refundPayment(paymentId, amount, reason = 'Refund requested') {
     try {
       if (!this.razorpay) {
+        if (!mockAllowed()) return { success: false, error: 'Payments are not configured' };
         // Mock refund for development
         return {
           success: true,
@@ -134,7 +150,7 @@ class PaymentService {
       }
 
       const refund = await this.razorpay.payments.refund(paymentId, {
-        amount: amount * 100,
+        amount: toPaise(amount),
         notes: {
           reason: reason
         }
@@ -158,7 +174,8 @@ class PaymentService {
     const upiId = process.env.UPI_ID || 'kisaanmela@paytm';
     const transactionId = `TXN${Date.now()}`;
     
-    const upiLink = `upi://pay?pa=${upiId}&pn=Kisaanmela&am=${amount}&cu=INR&tn=${description}&tr=${transactionId}`;
+    const q = new URLSearchParams({ pa: upiId, pn: 'Kisaanmela', am: String(amount), cu: 'INR', tn: String(description || ''), tr: transactionId });
+    const upiLink = `upi://pay?${q.toString()}`;
     
     return {
       success: true,

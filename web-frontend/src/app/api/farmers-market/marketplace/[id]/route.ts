@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '../../../../../../lib/mongodb';
 import mongoose from 'mongoose';
 
-// Mock MarketplaceListing model
-const MarketplaceListing = mongoose.models.MarketplaceListing || mongoose.model('MarketplaceListing', new mongoose.Schema({}));
+import MarketplaceListing from '@/lib/models/MarketplaceListing';
+import { ownsOrAdmin, requireUser } from '@/lib/auth/guard';
+import { parseListingInput } from '@/lib/marketplace/listingInput';
 
 // Demo data fallback
 const demoListings = [
@@ -162,9 +163,7 @@ export async function GET(
         }, { status: 400 });
       }
       
-      const listing = await MarketplaceListing.findById(listingId)
-        .populate('sellerId', 'name email mobile location rating verified joinDate')
-        .select('-__v');
+      const listing = await MarketplaceListing.findById(listingId).select('-__v');
       
       if (!listing) {
         return NextResponse.json({
@@ -220,8 +219,14 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
     const listingId = params.id;
-    const updates = await request.json();
+    const parsed = parseListingInput(await request.json().catch(() => ({})), { partial: true });
+    if (!parsed.ok) {
+      return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
+    }
     
     try {
       await connectDB();
@@ -234,11 +239,19 @@ export async function PUT(
         }, { status: 400 });
       }
       
+      const existing = await MarketplaceListing.findById(listingId).select('sellerId').lean<{ sellerId?: string }>();
+      if (!existing) {
+        return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
+      }
+      if (!ownsOrAdmin(auth.user, existing.sellerId)) {
+        return NextResponse.json({ success: false, error: 'Not allowed to edit this listing' }, { status: 403 });
+      }
+
       const listing = await MarketplaceListing.findByIdAndUpdate(
         listingId,
-        { ...updates, updatedAt: new Date() },
+        { $set: { ...parsed.data, status: 'pending' } },
         { new: true, runValidators: true }
-      ).populate('sellerId', 'name email mobile location rating verified joinDate');
+      );
       
       if (!listing) {
         return NextResponse.json({
@@ -275,6 +288,9 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
     const listingId = params.id;
     
     try {
@@ -288,7 +304,11 @@ export async function DELETE(
         }, { status: 400 });
       }
       
-      const listing = await MarketplaceListing.findByIdAndDelete(listingId);
+      const listing = await MarketplaceListing.findById(listingId).select('sellerId').lean<{ sellerId?: string }>();
+      if (listing && !ownsOrAdmin(auth.user, listing.sellerId)) {
+        return NextResponse.json({ success: false, error: 'Not allowed to delete this listing' }, { status: 403 });
+      }
+      if (listing) await MarketplaceListing.deleteOne({ _id: listingId });
       
       if (!listing) {
         return NextResponse.json({

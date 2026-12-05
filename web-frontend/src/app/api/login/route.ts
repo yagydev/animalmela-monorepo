@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+    const emailRegex = /^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/;
     if (!emailRegex.test(email)) {
       return NextResponse.json(
         { success: false, message: 'Please enter a valid email address', data: {} },

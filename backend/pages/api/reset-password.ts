@@ -52,7 +52,7 @@ async function validateResetToken(req: NextApiRequest, res: NextApiResponse) {
     // Verify JWT token
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret');
+      decoded = jwt.verify(token, process.env.JWT_SECRET as string);
     } catch (jwtError) {
       return res.status(400).json({
         success: false,
@@ -122,7 +122,7 @@ async function resetPassword(req: NextApiRequest, res: NextApiResponse) {
     // Verify JWT token
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback-secret');
+      decoded = jwt.verify(token, process.env.JWT_SECRET as string);
     } catch (jwtError) {
       return res.status(400).json({
         success: false,

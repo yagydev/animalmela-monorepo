@@ -3,19 +3,8 @@ import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import LivestockLead from '@/lib/models/LivestockLead';
 import mongoose from 'mongoose';
-import { verifyToken } from '../../../../../../lib/jwt';
 import { checkRateLimit } from '@/lib/rateLimit';
-
-function buyerFromAuth(request: NextRequest): { id?: string; phone?: string; name?: string } {
-  const auth = request.headers.get('authorization');
-  if (!auth?.startsWith('Bearer ')) return {};
-  try {
-    const u = verifyToken(auth.slice(7)) as { id?: string; mobile?: string; name?: string };
-    return { id: u.id != null ? String(u.id) : undefined, phone: u.mobile, name: u.name };
-  } catch {
-    return {};
-  }
-}
+import { optionalUser } from '@/lib/auth/guard';
 
 /** POST /api/marketplace/livestock/leads */
 export async function POST(request: NextRequest) {
@@ -48,7 +37,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
     }
 
-    const authBuyer = buyerFromAuth(request);
+    const me = await optionalUser(request);
+    const authBuyer = { id: me?.id };
 
     const lead = await LivestockLead.create({
       listingId: new mongoose.Types.ObjectId(listingId),

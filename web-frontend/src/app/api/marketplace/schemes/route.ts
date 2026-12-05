@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { Scheme } from '@/lib/models/MarketplaceModels';
+import { requireAdmin } from '@/lib/auth/guard';
 
 // GET /api/marketplace/schemes - Get all government schemes
 export async function GET(request: NextRequest) {
@@ -55,6 +56,9 @@ export async function GET(request: NextRequest) {
 
 // POST /api/marketplace/schemes - Create new scheme (admin only)
 export async function POST(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     await connectDB();
 

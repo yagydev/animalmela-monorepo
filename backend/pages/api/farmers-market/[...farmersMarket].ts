@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'farmers-market-secret';
+const JWT_SECRET = process.env.JWT_SECRET as string;
 
 // Middleware for authentication
 const authenticateToken = (req: NextApiRequest) => {

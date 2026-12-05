@@ -1,32 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
-const API_BASE_URL = process.env.BACKEND_URL || 'http://localhost:5000/api';
-
-export async function GET(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const token = searchParams.get('token');
-    
-    if (!token) {
-      return NextResponse.json(
-        { success: false, error: 'Token is required' },
-        { status: 400 }
-      );
-    }
-    
-    const response = await fetch(`${API_BASE_URL}/auth/validate-reset-token?token=${token}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
-  } catch (error) {
-    return NextResponse.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+/** See /api/reset-password: reset links are not issued, so no token is ever valid. */
+export async function GET() {
+  return NextResponse.json(
+    {
+      success: false,
+      error: 'Password reset links are not supported. Sign in with a one-time code (OTP), then set a new password from your profile.',
+    },
+    { status: 410 }
+  );
 }

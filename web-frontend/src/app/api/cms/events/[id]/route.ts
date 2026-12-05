@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import { Event } from '@/lib/models/CMSModels';
+import { requireAdmin } from '@/lib/auth/guard';
+import { stripMongoOperators } from '@/lib/security/input';
 
 export async function GET(
   request: NextRequest,
@@ -34,10 +36,14 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     await dbConnect();
     const body = await request.json();
-    const data = body.data ?? body;
+    const data = stripMongoOperators(body?.data ?? body ?? {});
+    delete (data as Record<string, unknown>)._id;
 
     const raw = params.id;
     let updated = null;
@@ -64,6 +70,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     await dbConnect();
     const raw = params.id;

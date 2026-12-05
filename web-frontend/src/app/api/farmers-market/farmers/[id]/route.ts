@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '../../../../../../lib/mongodb';
 import { Farmer } from '../../../../../../lib/schemas';
 import mongoose from 'mongoose';
+import { requireAdmin } from '@/lib/auth/guard';
+import { stripMongoOperators } from '@/lib/security/input';
 
 // Demo data fallback
 const demoFarmers = [
@@ -64,7 +66,7 @@ export async function GET(
         }, { status: 400 });
       }
       
-      const farmer = await Farmer.findById(farmerId).select('-__v');
+      const farmer = await Farmer.findById(farmerId).select('-__v -email -mobile');
       
       if (!farmer) {
         return NextResponse.json({
@@ -119,6 +121,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const farmerId = params.id;
     const data = await request.json();
@@ -160,7 +165,7 @@ export async function PUT(
       // Update farmer
       const updatedFarmer = await Farmer.findByIdAndUpdate(
         farmerId,
-        { ...data, updatedAt: new Date() },
+        { $set: { ...stripMongoOperators(data), _id: undefined, updatedAt: new Date() } },
         { new: true, runValidators: true }
       ).select('-__v');
       
@@ -218,6 +223,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const farmerId = params.id;
     
