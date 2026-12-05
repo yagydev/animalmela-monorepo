@@ -28,7 +28,9 @@ export class PaymentsService {
 
   /** Loads an order the actor may act on (owner, or ADMIN). Others get 404, not 403, to avoid id probing. */
   private async ownedOrder(orderId: string, actor: PaymentActor) {
-    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+    });
     if (!order || (order.userId !== actor.sub && actor.role !== 'ADMIN')) {
       throw new NotFoundException('Order');
     }
@@ -37,7 +39,8 @@ export class PaymentsService {
 
   async createRazorpayOrder(orderId: string, actor: PaymentActor) {
     const order = await this.ownedOrder(orderId, actor);
-    if (order.paymentStatus === 'PAID') throw new BadRequestException('Order is already paid');
+    if (order.paymentStatus === 'PAID')
+      throw new BadRequestException('Order is already paid');
     const amountPaise = Math.round(Number(order.total) * 100);
 
     if (!this.razorpay) {
@@ -71,7 +74,11 @@ export class PaymentsService {
   async verifyAndMarkPaid(
     orderId: string,
     actor: PaymentActor,
-    p: { razorpayOrderId: string; razorpayPaymentId: string; razorpaySignature: string },
+    p: {
+      razorpayOrderId: string;
+      razorpayPaymentId: string;
+      razorpaySignature: string;
+    },
   ) {
     const order = await this.ownedOrder(orderId, actor);
     const secret = this.config.get<string>('RAZORPAY_KEY_SECRET');
