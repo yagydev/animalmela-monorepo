@@ -33,7 +33,7 @@ export default function LivestockSellPage() {
   const [healthSummary, setHealthSummary] = useState('');
   const [vaccinationSummary, setVaccinationSummary] = useState('');
   const [negotiable, setNegotiable] = useState(true);
-  const [verifiedListing, setVerifiedListing] = useState(false);
+  const [requestVerification, setRequestVerification] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -123,6 +123,8 @@ export default function LivestockSellPage() {
           condition: 'used',
           images: imgList,
           tags: [animalType, breed].filter(Boolean),
+          // Asks an admin to verify the listing; the badge is only granted after review.
+          requestVerification,
           specifications: {
             animalType,
             breed: breed || undefined,
@@ -137,8 +139,7 @@ export default function LivestockSellPage() {
             sellerType,
             state: state || undefined,
             city: district || undefined,
-            negotiable,
-            verifiedListing
+            negotiable
           }
         })
       });
@@ -371,14 +372,19 @@ export default function LivestockSellPage() {
                 />
                 <span className="font-medium text-gray-700">Price is negotiable</span>
               </label>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex items-start gap-2 text-sm">
                 <input
                   type="checkbox"
-                  checked={verifiedListing}
-                  onChange={(e) => setVerifiedListing(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-green-600"
+                  checked={requestVerification}
+                  onChange={(e) => setRequestVerification(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-green-600"
                 />
-                <span className="font-medium text-gray-700">Request verification badge</span>
+                <span>
+                  <span className="font-medium text-gray-700">Request verification badge</span>
+                  <span className="block text-xs text-gray-500">
+                    Our team checks the details and photos. The ✓ Verified badge appears only after approval.
+                  </span>
+                </span>
               </label>
             </div>
 

@@ -545,7 +545,12 @@ async function seedLivestock() {
     console.log(`Deleted ${deleted.deletedCount} old livestock listings`);
 
     console.log('Inserting new livestock data…');
-    const result = await MarketplaceListing.insertMany(livestockData, { ordered: false });
+    // Demo data: a seeded `verifiedListing` stands for an admin-verified listing.
+    const docs = livestockData.map((l) => ({
+      ...l,
+      verificationStatus: l.specifications && l.specifications.verifiedListing ? 'verified' : 'none',
+    }));
+    const result = await MarketplaceListing.insertMany(docs, { ordered: false });
     console.log(`\n✅ Inserted ${result.length} livestock listings:`);
     result.forEach((l, i) => {
       const spec = l.specifications || {};

@@ -5,6 +5,7 @@ import { checkRateLimit } from '@/lib/rateLimit';
 import { optionalUser, requireUser } from '@/lib/auth/guard';
 import { clampInt, containsRegex, escapeRegex, stripMongoOperators } from '@/lib/security/input';
 import type { AnimalType } from '@/lib/livestock/livestockSpecifications';
+import { stripTrustFields, withTrustedBadge } from '@/lib/marketplace/trustFields';
 
 const ANIMAL_TYPES: AnimalType[] = ['cow', 'buffalo', 'goat', 'sheep', 'poultry', 'other'];
 
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
       and.push({ 'specifications.breed': containsRegex(breed) });
     }
     if (verifiedOnly) {
-      and.push({ 'specifications.verifiedListing': true });
+      and.push({ verificationStatus: 'verified' });
     }
     if (minPrice || maxPrice) {
       const price: Record<string, number> = {};
@@ -115,7 +116,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: listings,
+      data: listings.map((l) => withTrustedBadge(l as { verificationStatus?: string; specifications?: Record<string, unknown> })),
       pagination: {
         currentPage: page,
         totalPages,
@@ -168,7 +169,8 @@ export async function POST(request: NextRequest) {
       sellerPhone,
       condition = 'used',
       specifications = {},
-      tags = []
+      tags = [],
+      requestVerification
     } = body;
 
     if (!name || !description || price == null || !location) {
@@ -188,10 +190,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'At least one image URL is required' }, { status: 400 });
     }
 
-    const spec: Record<string, unknown> =
+    const rawSpec: Record<string, unknown> =
       typeof specifications === 'object' && specifications !== null && !Array.isArray(specifications)
         ? stripMongoOperators(specifications as Record<string, unknown>)
         : {};
+    // The verified badge is granted by an admin only. A seller can ask for it
+    // (older clients sent `specifications.verifiedListing: true` for that).
+    const wantsVerification = requestVerification === true || rawSpec.verifiedListing === true;
+    const spec = stripTrustFields(rawSpec);
     if (spec.animalType && !ANIMAL_TYPES.includes(String(spec.animalType).toLowerCase() as AnimalType)) {
       return NextResponse.json({ success: false, error: 'Invalid animalType' }, { status: 400 });
     }
@@ -212,6 +218,7 @@ export async function POST(request: NextRequest) {
       featured: false,
       tags: Array.isArray(tags) ? tags.map(String).slice(0, 20) : [],
       specifications: spec,
+      verificationStatus: wantsVerification ? 'requested' : 'none',
       viewsCount: 0
     });
 

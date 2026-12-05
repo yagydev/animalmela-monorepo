@@ -15,8 +15,38 @@ type Listing = {
   location: string;
   specifications?: unknown;
   viewsCount?: number;
-  sellerId: { _id: string; name: string; phone: string; location: string; rating: number; verifiedSeller?: boolean };
+  sellerId: {
+    _id: string;
+    name: string;
+    phone: string;
+    location: string;
+    /** Average of real buyer reviews; null when nobody has rated the seller yet. */
+    rating: number | null;
+    ratingCount: number;
+    verifiedSeller?: boolean;
+  };
 };
+
+type Review = { rating: number; comment: string; buyerName: string; createdAt: string };
+
+const REPORT_REASONS: { value: string; label: string }[] = [
+  { value: 'fraud', label: 'Looks like a scam / asks for advance payment' },
+  { value: 'wrong_info', label: 'Wrong details (breed, age, milk yield, photos)' },
+  { value: 'animal_welfare', label: 'Animal welfare concern' },
+  { value: 'already_sold', label: 'Already sold' },
+  { value: 'duplicate', label: 'Duplicate listing' },
+  { value: 'other', label: 'Something else' },
+];
+
+function Stars({ value }: { value: number }) {
+  const full = Math.round(value);
+  return (
+    <span aria-label={`${value} out of 5 stars`} className="text-amber-500">
+      {'★'.repeat(full)}
+      <span className="text-gray-300">{'★'.repeat(5 - full)}</span>
+    </span>
+  );
+}
 
 function money(n: number) {
   return `₹${Number(n).toLocaleString('en-IN')}`;
@@ -25,9 +55,14 @@ function money(n: number) {
 export default function LivestockDetailPage() {
   const params = useParams();
   const id = params?.id as string;
-  const [data, setData] = useState<{ listing: Listing; relatedListings: LivestockListingCard[]; viewsTodayHint: number } | null>(
+  const [data, setData] = useState<{ listing: Listing; relatedListings: LivestockListingCard[]; reviews?: Review[] } | null>(
     null
   );
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportMsg, setReportMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [reporting, setReporting] = useState(false);
   const [insight, setInsight] = useState<{ label: string; tone: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [imgIdx, setImgIdx] = useState(0);
@@ -100,12 +135,10 @@ export default function LivestockDetailPage() {
     }
     setSaving(true);
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers.Authorization = `Bearer ${token}`;
+      // Session cookies are sent automatically on same-origin requests.
       const res = await fetch('/api/marketplace/livestock/leads', {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           listingId: id,
           buyerName: leadName.trim(),
@@ -126,6 +159,37 @@ export default function LivestockDetailPage() {
       setLeadErr('Failed to send');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const submitReport = async () => {
+    setReportMsg(null);
+    if (!reportReason) {
+      setReportMsg({ ok: false, text: 'Choose a reason.' });
+      return;
+    }
+    setReporting(true);
+    try {
+      const res = await fetch(`/api/marketplace/livestock/${id}/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reportReason, details: reportDetails.trim() || undefined }),
+      });
+      if (res.status === 401) {
+        setReportMsg({ ok: false, text: 'Please log in to report a listing.' });
+        return;
+      }
+      const j = await res.json();
+      if (j.success) {
+        setReportMsg({ ok: true, text: j.message || 'Thanks — our team will review this listing.' });
+        setReportDetails('');
+      } else {
+        setReportMsg({ ok: false, text: j.error || 'Could not send the report.' });
+      }
+    } catch {
+      setReportMsg({ ok: false, text: 'Could not send the report.' });
+    } finally {
+      setReporting(false);
     }
   };
 
@@ -190,7 +254,11 @@ export default function LivestockDetailPage() {
             </div>
             <div className="text-right text-sm text-gray-500">
               <p>📍 {L.location}</p>
-              <p className="mt-1">{data.viewsTodayHint}+ views recently</p>
+              {(L.viewsCount ?? 0) > 0 && (
+                <p className="mt-1">
+                  {L.viewsCount} view{L.viewsCount === 1 ? '' : 's'}
+                </p>
+              )}
             </div>
           </div>
 
@@ -226,10 +294,24 @@ export default function LivestockDetailPage() {
             <section className="rounded-xl border border-gray-100 bg-gray-50 p-4">
               <h2 className="font-semibold text-gray-900">Seller</h2>
               <p className="mt-2 font-medium text-gray-800">{L.sellerId.name}</p>
-              <p className="text-sm text-gray-600">★ {L.sellerId.rating} · {L.sellerId.location}</p>
+              <p className="text-sm text-gray-600">
+                {L.sellerId.rating != null && L.sellerId.ratingCount > 0 ? (
+                  <>
+                    <Stars value={L.sellerId.rating} /> {L.sellerId.rating.toFixed(1)} ({L.sellerId.ratingCount} buyer
+                    {L.sellerId.ratingCount === 1 ? '' : 's'})
+                  </>
+                ) : (
+                  <span className="text-gray-500">No ratings yet</span>
+                )}
+                {' · '}
+                {L.sellerId.location}
+              </p>
               {L.sellerId.verifiedSeller && (
-                <span className="mt-2 inline-block rounded-full bg-green-600 px-2 py-0.5 text-xs font-semibold text-white">
-                  Verified listing
+                <span
+                  className="mt-2 inline-block rounded-full bg-green-600 px-2 py-0.5 text-xs font-semibold text-white"
+                  title="Details and photos checked by the KisaanMela team"
+                >
+                  ✓ Verified by KisaanMela
                 </span>
               )}
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -266,6 +348,26 @@ export default function LivestockDetailPage() {
               >
                 Open video link
               </a>
+            </section>
+          )}
+
+          {data.reviews && data.reviews.length > 0 && (
+            <section className="mt-8">
+              <h2 className="font-semibold text-gray-900">What buyers say about {L.sellerId.name}</h2>
+              <p className="text-xs text-gray-500">Only buyers who enquired and heard back from the seller can rate.</p>
+              <ul className="mt-3 space-y-3">
+                {data.reviews.map((r, i) => (
+                  <li key={i} className="rounded-lg border border-gray-100 bg-white p-3 text-sm">
+                    <div className="flex items-center justify-between">
+                      <Stars value={r.rating} />
+                      <span className="text-xs text-gray-500">
+                        {r.buyerName} · {new Date(r.createdAt).toLocaleDateString('en-IN')}
+                      </span>
+                    </div>
+                    {r.comment && <p className="mt-1 text-gray-700">{r.comment}</p>}
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
@@ -327,6 +429,70 @@ export default function LivestockDetailPage() {
           </section>
 
           <p className="mt-8 whitespace-pre-wrap text-sm text-gray-700">{L.description}</p>
+
+          <section className="mt-8 border-t border-gray-100 pt-4 text-sm">
+            {!reportOpen ? (
+              <button
+                type="button"
+                onClick={() => setReportOpen(true)}
+                className="text-gray-500 underline hover:text-red-700"
+              >
+                ⚑ Report this listing
+              </button>
+            ) : (
+              <div className="rounded-xl border border-red-100 bg-red-50/40 p-4">
+                <h2 className="font-semibold text-gray-900">Report this listing</h2>
+                <p className="mt-1 text-xs text-gray-600">
+                  Reports are private. Never pay an advance before seeing the animal.
+                </p>
+                <div className="mt-3 space-y-2">
+                  {REPORT_REASONS.map((r) => (
+                    <label key={r.value} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="report-reason"
+                        value={r.value}
+                        checked={reportReason === r.value}
+                        onChange={() => setReportReason(r.value)}
+                      />
+                      <span>{r.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <textarea
+                  value={reportDetails}
+                  onChange={(e) => setReportDetails(e.target.value)}
+                  maxLength={1000}
+                  rows={2}
+                  placeholder="Details (optional)"
+                  className="mt-3 w-full rounded-lg border px-3 py-2"
+                />
+                {reportMsg && (
+                  <p className={`mt-2 ${reportMsg.ok ? 'text-green-700' : 'text-red-600'}`}>
+                    {reportMsg.text}{' '}
+                    {!reportMsg.ok && reportMsg.text.startsWith('Please log in') && (
+                      <Link href={`/login?redirect=/marketplace/livestock/${id}`} className="underline">
+                        Log in
+                      </Link>
+                    )}
+                  </p>
+                )}
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={reporting || reportMsg?.ok}
+                    onClick={submitReport}
+                    className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white disabled:opacity-50"
+                  >
+                    {reporting ? 'Sending…' : 'Send report'}
+                  </button>
+                  <button type="button" onClick={() => setReportOpen(false)} className="rounded-lg border px-4 py-2">
+                    Close
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
         </div>
       </div>
 

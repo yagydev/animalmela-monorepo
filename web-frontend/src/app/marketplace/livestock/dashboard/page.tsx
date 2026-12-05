@@ -18,6 +18,9 @@ type SellerListing = {
   images?: string[];
   location: string;
   createdAt: string;
+  verificationStatus?: 'none' | 'requested' | 'verified' | 'rejected';
+  verificationNote?: string;
+  moderationNote?: string;
 };
 
 type SellerLead = {
@@ -34,7 +37,12 @@ type SellerLead = {
 type BuyerLead = {
   _id: string;
   listingId: string;
+  sellerId: string;
   status: LeadStatus;
+  /** The rating this buyer already gave the seller, if any. */
+  myRating?: number | null;
+  /** True once the seller has responded (contacted/closed). */
+  canRate?: boolean;
   buyerMessage?: string;
   createdAt: string;
   listing: {
@@ -47,7 +55,11 @@ type BuyerLead = {
   } | null;
 };
 
-type SellerData = { listings: SellerListing[]; leads: SellerLead[] };
+type SellerData = {
+  listings: SellerListing[];
+  leads: SellerLead[];
+  rating?: { average: number | null; count: number };
+};
 type BuyerData = { leads: BuyerLead[] };
 
 const STATUS_BADGE: Record<ListingStatus, string> = {
@@ -82,6 +94,12 @@ export default function LivestockDashboardPage() {
   const [patchingLead, setPatchingLead] = useState<string | null>(null);
   const [boostingId, setBoostingId] = useState<string | null>(null);
   const [boostMsg, setBoostMsg] = useState<Record<string, string>>({});
+  const [verifyMsg, setVerifyMsg] = useState<Record<string, string>>({});
+  const [ratingLead, setRatingLead] = useState<string | null>(null);
+  const [ratingValue, setRatingValue] = useState(0);
+  const [ratingComment, setRatingComment] = useState('');
+  const [ratingMsg, setRatingMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const [ratingBusy, setRatingBusy] = useState(false);
 
   const load = useCallback(async () => {
     // The API identifies you from your signed-in session, not from a typed number.
@@ -158,6 +176,66 @@ export default function LivestockDashboardPage() {
       setBoostMsg((prev) => ({ ...prev, [listingId]: 'Boost failed' }));
     } finally {
       setBoostingId(null);
+    }
+  };
+
+  const requestVerification = async (listingId: string) => {
+    try {
+      const res = await fetch(`/api/marketplace/livestock/${listingId}/verification`, { method: 'POST' });
+      const j = await res.json();
+      setVerifyMsg((prev) => ({ ...prev, [listingId]: j.success ? 'Verification requested' : j.error || 'Request failed' }));
+      if (j.success) {
+        setSellerData((prev) =>
+          prev
+            ? {
+                ...prev,
+                listings: prev.listings.map((l) =>
+                  l._id === listingId ? { ...l, verificationStatus: 'requested' } : l
+                ),
+              }
+            : prev
+        );
+      }
+    } catch {
+      setVerifyMsg((prev) => ({ ...prev, [listingId]: 'Request failed' }));
+    }
+  };
+
+  const openRating = (lead: BuyerLead) => {
+    setRatingLead(lead._id);
+    setRatingValue(lead.myRating ?? 0);
+    setRatingComment('');
+  };
+
+  const submitRating = async (lead: BuyerLead) => {
+    if (ratingValue < 1) {
+      setRatingMsg((prev) => ({ ...prev, [lead._id]: { ok: false, text: 'Pick 1 to 5 stars.' } }));
+      return;
+    }
+    setRatingBusy(true);
+    try {
+      const res = await fetch('/api/marketplace/livestock/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ leadId: lead._id, rating: ratingValue, comment: ratingComment.trim() || undefined }),
+      });
+      const j = await res.json();
+      if (j.success) {
+        setRatingMsg((prev) => ({ ...prev, [lead._id]: { ok: true, text: 'Thanks for rating this seller.' } }));
+        // One rating per seller: reflect it on every enquiry with the same seller.
+        setBuyerData((prev) =>
+          prev
+            ? { leads: prev.leads.map((l) => (l.sellerId === lead.sellerId ? { ...l, myRating: ratingValue } : l)) }
+            : prev
+        );
+        setRatingLead(null);
+      } else {
+        setRatingMsg((prev) => ({ ...prev, [lead._id]: { ok: false, text: j.error || 'Could not save rating.' } }));
+      }
+    } catch {
+      setRatingMsg((prev) => ({ ...prev, [lead._id]: { ok: false, text: 'Could not save rating.' } }));
+    } finally {
+      setRatingBusy(false);
     }
   };
 
@@ -243,9 +321,16 @@ export default function LivestockDashboardPage() {
             {/* My Listings */}
             <section>
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900">
-                  My Listings ({sellerData.listings.length})
-                </h2>
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    My Listings ({sellerData.listings.length})
+                  </h2>
+                  <p className="text-sm text-gray-500">
+                    {sellerData.rating && sellerData.rating.count > 0 && sellerData.rating.average != null
+                      ? `Your rating: ★ ${sellerData.rating.average.toFixed(1)} from ${sellerData.rating.count} buyer${sellerData.rating.count === 1 ? '' : 's'}`
+                      : 'No buyer ratings yet. Buyers can rate you after you mark their enquiry contacted or closed.'}
+                  </p>
+                </div>
                 <Link
                   href="/marketplace/livestock/sell"
                   className="inline-flex items-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
@@ -315,6 +400,32 @@ export default function LivestockDashboardPage() {
                                 ★ Featured
                               </span>
                             )}
+                            <div className="mt-1 text-xs">
+                              {item.verificationStatus === 'verified' ? (
+                                <span className="font-semibold text-green-700">✓ Verified</span>
+                              ) : item.verificationStatus === 'requested' ? (
+                                <span className="text-gray-500">Verification under review</span>
+                              ) : (
+                                <>
+                                  {item.verificationStatus === 'rejected' && (
+                                    <span className="block text-red-700">
+                                      Verification declined{item.verificationNote ? `: ${item.verificationNote}` : ''}
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => requestVerification(item._id)}
+                                    className="text-green-700 underline hover:text-green-900"
+                                  >
+                                    {item.verificationStatus === 'rejected' ? 'Request again' : 'Request verification'}
+                                  </button>
+                                </>
+                              )}
+                              {verifyMsg[item._id] && <span className="block text-gray-500">{verifyMsg[item._id]}</span>}
+                              {item.status === 'rejected' && item.moderationNote && (
+                                <span className="block text-red-700">Rejected: {item.moderationNote}</span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3">
                             <p className="text-xs text-gray-600">
@@ -496,6 +607,64 @@ export default function LivestockDashboardPage() {
                         <p className="mt-1 text-sm text-gray-500 italic">"{lead.buyerMessage}"</p>
                       )}
                       <p className="mt-1 text-xs text-gray-400">{shortDate(lead.createdAt)}</p>
+                      {lead.canRate && ratingLead !== lead._id && (
+                        <button
+                          type="button"
+                          onClick={() => openRating(lead)}
+                          className="mt-2 text-sm font-medium text-amber-700 hover:underline"
+                        >
+                          {lead.myRating ? `★ You rated ${lead.myRating}/5 · Edit` : '★ Rate this seller'}
+                        </button>
+                      )}
+                      {ratingLead === lead._id && (
+                        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                          <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <button
+                                key={n}
+                                type="button"
+                                role="radio"
+                                aria-checked={ratingValue === n}
+                                aria-label={`${n} star${n === 1 ? '' : 's'}`}
+                                onClick={() => setRatingValue(n)}
+                                className={`text-2xl ${n <= ratingValue ? 'text-amber-500' : 'text-gray-300'}`}
+                              >
+                                ★
+                              </button>
+                            ))}
+                          </div>
+                          <textarea
+                            value={ratingComment}
+                            onChange={(e) => setRatingComment(e.target.value)}
+                            maxLength={1000}
+                            rows={2}
+                            placeholder="How was the seller? Was the animal as described? (optional)"
+                            className="mt-2 w-full rounded-lg border px-3 py-2 text-sm"
+                          />
+                          <div className="mt-2 flex gap-2">
+                            <button
+                              type="button"
+                              disabled={ratingBusy}
+                              onClick={() => submitRating(lead)}
+                              className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+                            >
+                              {ratingBusy ? 'Saving…' : 'Submit rating'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRatingLead(null)}
+                              className="rounded-lg border px-3 py-1.5 text-sm"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {ratingMsg[lead._id] && (
+                        <p className={`mt-1 text-xs ${ratingMsg[lead._id].ok ? 'text-green-700' : 'text-red-600'}`}>
+                          {ratingMsg[lead._id].text}
+                        </p>
+                      )}
                     </div>
                     <div className="flex items-center gap-3">
                       <span

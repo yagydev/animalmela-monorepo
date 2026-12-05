@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import LivestockLead from '@/lib/models/LivestockLead';
+import SellerReview from '@/lib/models/SellerReview';
+import { getSellerRating, withTrustedBadge } from '@/lib/marketplace/trust';
 import { phoneKey, requireUser } from '@/lib/auth/guard';
 import { escapeRegex } from '@/lib/security/input';
 
@@ -33,7 +35,7 @@ export async function GET(request: NextRequest) {
         MarketplaceListing.find({ category: 'livestock', ...owner('sellerId', 'sellerPhone') })
           .sort({ createdAt: -1 })
           .limit(50)
-          .select('_id name price status featured viewsCount boostedUntil images location specifications createdAt')
+          .select('_id name price status featured viewsCount boostedUntil images location specifications createdAt verificationStatus verificationNote moderationNote')
           .lean(),
         LivestockLead.find(owner('sellerId', 'sellerPhone')).sort({ createdAt: -1 }).limit(200).lean(),
       ]);
@@ -48,10 +50,15 @@ export async function GET(request: NextRequest) {
         leadCountByListing[lid] = (leadCountByListing[lid] || 0) + 1;
       });
 
+      const myRating = await getSellerRating(auth.user.id);
       return NextResponse.json({
         success: true,
         data: {
-          listings: listings.map((lst) => ({ ...lst, leadCount: leadCountByListing[String(lst._id)] || 0 })),
+          rating: myRating,
+          listings: listings.map((lst) => ({
+            ...withTrustedBadge(lst as { verificationStatus?: string; specifications?: Record<string, unknown> }),
+            leadCount: leadCountByListing[String(lst._id)] || 0,
+          })),
           leads: leads.map((l) => ({ ...l, listingTitle: titleById[l.listingId.toString()] || 'Listing' })),
         },
       });
@@ -65,9 +72,29 @@ export async function GET(request: NextRequest) {
       .lean();
     const listingById = Object.fromEntries(listings.map((l) => [String(l._id), l]));
 
+    // Ratings: a buyer may rate a seller once the seller has responded (contacted/closed),
+    // only for enquiries that are really theirs (see POST /api/marketplace/livestock/reviews).
+    const sellerIds = Array.from(new Set(leads.map((l) => String(l.sellerId))));
+    const myReviews = await SellerReview.find({ buyerId: auth.user.id, sellerId: { $in: sellerIds } })
+      .select('sellerId rating')
+      .lean<{ sellerId: string; rating: number }[]>();
+    const ratedBySeller = Object.fromEntries(myReviews.map((r) => [String(r.sellerId), r.rating]));
+    const isMine = (l: { buyerId?: string; buyerPhone?: string }) =>
+      l.buyerId ? l.buyerId === auth.user.id : phone.length === 10 && phoneKey(l.buyerPhone) === phone;
+
     return NextResponse.json({
       success: true,
-      data: { leads: leads.map((l) => ({ ...l, listing: listingById[l.listingId.toString()] || null })) },
+      data: {
+        leads: leads.map((l) => ({
+          ...l,
+          listing: listingById[l.listingId.toString()] || null,
+          myRating: ratedBySeller[String(l.sellerId)] ?? null,
+          canRate:
+            ['contacted', 'closed'].includes(String(l.status)) &&
+            String(l.sellerId) !== auth.user.id &&
+            isMine(l as { buyerId?: string; buyerPhone?: string }),
+        })),
+      },
     });
   } catch (error) {
     console.error('Livestock dashboard error:', error);

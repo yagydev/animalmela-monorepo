@@ -4,6 +4,7 @@ import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import mongoose from 'mongoose';
 import { requireUser, ownsOrAdmin } from '@/lib/auth/guard';
 import { parseListingInput } from '@/lib/marketplace/listingInput';
+import { getSellerRating, withTrustedBadge } from '@/lib/marketplace/trust';
 
 // GET /api/marketplace/[category]/[id] - Get single listing
 export async function GET(
@@ -45,13 +46,15 @@ export async function GET(
       );
     }
 
-    // Create seller object from listing data
+    // Rating comes from real buyer reviews; null when there are none yet.
+    const rating = await getSellerRating(String(listing.sellerId));
     const seller = {
       _id: listing.sellerId,
       name: listing.sellerName || 'Seller',
       phone: listing.sellerPhone || '',
       location: listing.location,
-      rating: 4.5, // Default rating, can be fetched from separate seller collection
+      rating: rating.average,
+      ratingCount: rating.count,
       profileImage: undefined
     };
 
@@ -69,7 +72,7 @@ export async function GET(
       success: true,
       data: {
         listing: {
-          ...listing,
+          ...withTrustedBadge(listing as { verificationStatus?: string; specifications?: Record<string, unknown> }),
           sellerId: seller
         },
         relatedListings
@@ -137,14 +140,15 @@ export async function PUT(
       return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
     }
 
-    // Update only seller-editable fields
+    // Update only seller-editable fields. Any edit sends the listing back to
+    // review, and an edited listing loses its verified badge until re-checked.
+    const update: Record<string, unknown> = { ...parsed.data, status: 'pending' };
+    if (listing.verificationStatus === 'verified') update.verificationStatus = 'requested';
+    if (!update.specifications) update['specifications.verifiedListing'] = false;
     const updatedListing = await MarketplaceListing.findByIdAndUpdate(
       id,
       {
-        $set: {
-          ...parsed.data,
-          status: 'pending', // Reset to pending after update for review
-        },
+        $set: update,
       },
       { new: true, runValidators: true }
     );
