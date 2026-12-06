@@ -52,6 +52,33 @@ function shouldUseStaticMelaFallback(): boolean {
   return process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
 }
 
+/**
+ * One published event by slug, from the same sources as the listings: the database first,
+ * then the static mela list. Without the fallback, every card shown from the static list
+ * linked to a 404 detail page.
+ */
+export async function fetchPublishedEventBySlug(slug: string): Promise<CmsEventListItem | null> {
+  try {
+    const dbConnect = (await import('@/lib/dbConnect')).default;
+    const { Event } = await import('@/lib/models/CMSModels');
+    await dbConnect();
+    const doc = await Event.findOne({ slug, status: 'published' }).lean();
+    if (doc) return JSON.parse(JSON.stringify(doc)) as CmsEventListItem;
+  } catch (error) {
+    console.error('Event DB lookup failed:', error);
+  }
+
+  if (shouldUseStaticMelaFallback()) {
+    try {
+      return getStaticMelaEventsForListing().find((e) => e.slug === slug) ?? null;
+    } catch (e) {
+      console.error('Static mela fallback failed:', e);
+    }
+  }
+
+  return null;
+}
+
 export async function fetchPublishedEvents(): Promise<CmsEventListItem[]> {
   try {
     const fromDb = await fetchPublishedEventsFromDatabase();

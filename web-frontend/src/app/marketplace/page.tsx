@@ -299,7 +299,11 @@ function MarketplacePageContent() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
           <div className="flex items-center space-x-4">
             <span className="text-sm text-gray-600">
-              {pagination ? t('market.found', { n: pagination.totalCount }) : t('pages.loading')}
+              {pagination
+                ? t('market.found', { n: pagination.totalCount })
+                : loading
+                  ? t('pages.loading')
+                  : ''}
             </span>
           </div>
           
