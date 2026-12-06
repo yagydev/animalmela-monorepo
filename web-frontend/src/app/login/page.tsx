@@ -224,9 +224,18 @@ function LoginForm() {
               <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-5 w-5" />
               {t('auth.rememberMe')}
             </label>
-            <Link href="/forgot-password" className="text-green-800 hover:underline">
+            {/* /forgot-password only redirects back here; recovery is signing in with a one-time code. */}
+            <button
+              type="button"
+              onClick={() => {
+                setStep('identify');
+                setPassword('');
+                setError('');
+              }}
+              className="text-green-800 hover:underline"
+            >
               {t('auth.forgotPassword')}
-            </Link>
+            </button>
           </div>
           <button type="submit" disabled={loading} className={primaryBtn}>
             {loading ? t('auth.signingIn') : t('auth.signIn')}
