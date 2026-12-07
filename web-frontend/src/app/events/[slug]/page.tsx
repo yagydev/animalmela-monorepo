@@ -1,27 +1,13 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import dbConnect from '@/lib/dbConnect';
-import { Event } from '@/lib/models/CMSModels';
+import { fetchPublishedEventBySlug } from '@/lib/cmsEvents';
 
-type Props = { params: { slug: string } };
-
-type LeanPublishedEvent = {
-  title?: string;
-  description?: string;
-  content?: string;
-  date?: Date;
-  endDate?: Date;
-  location?: unknown;
-  image?: unknown;
-  melaMeta?: unknown;
-};
+type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  await dbConnect();
-  const doc = (await Event.findOne({ slug: params.slug, status: 'published' }).lean()) as
-    | LeanPublishedEvent
-    | null;
+  const { slug } = await params;
+  const doc = await fetchPublishedEventBySlug(slug);
   if (!doc) {
     return { title: 'Event | Kisan Mela' };
   }
@@ -32,19 +18,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function EventDetailPage({ params }: Props) {
-  await dbConnect();
-  const doc = (await Event.findOne({ slug: params.slug, status: 'published' }).lean()) as
-    | LeanPublishedEvent
-    | null;
+  const { slug } = await params;
+  const doc = await fetchPublishedEventBySlug(slug);
   if (!doc) {
     notFound();
   }
 
   const title = doc.title as string;
   const description = doc.description as string;
-  const content = doc.content as string;
-  const date = doc.date ? new Date(doc.date as Date).toLocaleDateString('en-IN') : '';
-  const endDate = doc.endDate ? new Date(doc.endDate as Date).toLocaleDateString('en-IN') : '';
+  const content = (doc.content as string | undefined) ?? '';
+  const date = doc.date ? new Date(doc.date).toLocaleDateString('en-IN') : '';
+  const endDate = doc.endDate ? new Date(doc.endDate).toLocaleDateString('en-IN') : '';
   const loc = doc.location as {
     name?: string;
     address?: string;
@@ -118,10 +102,12 @@ export default async function EventDetailPage({ params }: Props) {
           </div>
         </div>
 
+        {content && (
         <div
           className="prose prose-sm max-w-none text-gray-800 bg-white rounded-xl border border-gray-200 p-6"
           dangerouslySetInnerHTML={{ __html: content }}
         />
+        )}
       </div>
     </div>
   );
