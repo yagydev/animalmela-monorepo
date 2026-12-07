@@ -26,6 +26,22 @@ function configured(): SmsProvider | null {
   return null;
 }
 
+/**
+ * The provider's own error code and message, for the server log only (never sent to the client).
+ * Fast2SMS answers e.g. `{ return: false, status_code: 996, message: "Before using OTP SMS API, complete KYC." }`
+ * with HTTP 200 or 400, so the HTTP status alone does not say what is wrong. The mobile number and
+ * code are masked in case a provider echoes them back.
+ */
+export function providerReason(body: unknown, mobile: string, otp: string): string {
+  const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  const code = b.status_code ?? b.code;
+  const raw = Array.isArray(b.message) ? b.message.join('; ') : b.message;
+  let msg = typeof raw === 'string' ? raw : raw != null ? JSON.stringify(raw) : '';
+  for (const secret of [mobile, otp]) if (secret) msg = msg.split(secret).join('***');
+  msg = msg.slice(0, 200);
+  return [code != null ? `code ${String(code)}` : '', msg].filter(Boolean).join(': ') || 'no details in response';
+}
+
 async function viaFast2sms(mobile: string, otp: string) {
   const key = process.env.FAST2SMS_API_KEY || process.env.SMS_SERVICE_AUTHORIZATION_KEY || '';
   const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
@@ -36,7 +52,9 @@ async function viaFast2sms(mobile: string, otp: string) {
   });
   const j = (await res.json().catch(() => ({}))) as { return?: boolean; message?: unknown };
   if (!res.ok || j.return !== true) {
-    throw new OtpDeliveryError(`Fast2SMS rejected the request (${res.status})`);
+    // Common codes: 412 bad key, 432 key IP-restricted, 416 low balance, 996 KYC pending,
+    // 999 first ₹100 recharge missing, 990 old API (see docs.fast2sms.com/reference/error-code-list).
+    throw new OtpDeliveryError(`Fast2SMS rejected the request (HTTP ${res.status}, ${providerReason(j, mobile, otp)})`);
   }
 }
 
@@ -57,7 +75,7 @@ async function viaMsg91(mobile: string, otp: string) {
   });
   const j = (await res.json().catch(() => ({}))) as { type?: string };
   if (!res.ok || j.type !== 'success') {
-    throw new OtpDeliveryError(`MSG91 rejected the request (${res.status})`);
+    throw new OtpDeliveryError(`MSG91 rejected the request (HTTP ${res.status}, ${providerReason(j, mobile, otp)})`);
   }
 }
 
