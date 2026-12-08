@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 
 export const metadata = {
   title: 'Subsidy Guidance - Kisaanmela',
@@ -93,9 +94,7 @@ export default function SubsidiesPage() {
                 <p className="text-sm text-gray-600 mb-4">
                   Direct income support of ₹6,000 per year in three equal installments to all farmer families.
                 </p>
-                <button className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors font-medium">
-                  Apply Now
-                </button>
+                <Link href="/schemes" className="block w-full text-center bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors font-medium">Apply Now</Link>
               </div>
             </div>
 
@@ -137,9 +136,7 @@ export default function SubsidiesPage() {
                 <p className="text-sm text-gray-600 mb-4">
                   Comprehensive crop insurance scheme with premium subsidy for farmers.
                 </p>
-                <button className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors font-medium">
-                  Apply Now
-                </button>
+                <Link href="/schemes" className="block w-full text-center bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors font-medium">Apply Now</Link>
               </div>
             </div>
 
@@ -181,9 +178,7 @@ export default function SubsidiesPage() {
                 <p className="text-sm text-gray-600 mb-4">
                   Credit card for farmers with interest subvention and flexible repayment options.
                 </p>
-                <button className="w-full bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 transition-colors font-medium">
-                  Apply Now
-                </button>
+                <Link href="/schemes" className="block w-full text-center bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 transition-colors font-medium">Apply Now</Link>
               </div>
             </div>
           </div>
@@ -264,7 +259,7 @@ export default function SubsidiesPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button className="text-green-600 hover:text-green-900">Apply</button>
+                      <Link href="/schemes" className="text-green-600 hover:text-green-900 font-medium">Apply →</Link>
                     </td>
                   </tr>
                   <tr>
@@ -284,7 +279,7 @@ export default function SubsidiesPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button className="text-green-600 hover:text-green-900">Apply</button>
+                      <Link href="/schemes" className="text-green-600 hover:text-green-900 font-medium">Apply →</Link>
                     </td>
                   </tr>
                   <tr>
@@ -304,7 +299,7 @@ export default function SubsidiesPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button className="text-green-600 hover:text-green-900">Apply</button>
+                      <Link href="/schemes" className="text-green-600 hover:text-green-900 font-medium">Apply →</Link>
                     </td>
                   </tr>
                   <tr>
@@ -324,7 +319,7 @@ export default function SubsidiesPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button className="text-green-600 hover:text-green-900">Apply</button>
+                      <Link href="/schemes" className="text-green-600 hover:text-green-900 font-medium">Apply →</Link>
                     </td>
                   </tr>
                 </tbody>
@@ -366,9 +361,9 @@ export default function SubsidiesPage() {
             </div>
           </div>
           <div className="text-center mt-6">
-            <button className="bg-green-600 text-white px-6 py-3 rounded-md hover:bg-green-700 transition-colors font-medium">
+            <Link href="/contact" className="inline-block bg-green-600 text-white px-6 py-3 rounded-md hover:bg-green-700 transition-colors font-medium">
               Contact Support Team
-            </button>
+            </Link>
           </div>
         </div>
       </div>
