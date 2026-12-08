@@ -294,6 +294,14 @@ export default function AdvancedLivestockMarketplacePage() {
               className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-green-300">
               🌾 Feed Calc
             </Link>
+            <Link href="/marketplace/livestock/guide"
+              className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-green-300 hover:bg-green-50">
+              📖 How to Buy/Sell
+            </Link>
+            <Link href="/marketplace/livestock/price-guide"
+              className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-green-300 hover:bg-green-50">
+              💰 Price Guide
+            </Link>
             <Link href="/marketplace" className="inline-flex items-center self-center text-sm font-medium text-green-800 underline">
               All categories
             </Link>
