@@ -264,7 +264,7 @@ export default function GovernmentSchemesPage() {
     });
   }, [selectedCategory, searchQuery]);
 
-  const t = (en: string, hi: string) => (isHindi ? hi : en);
+  const bi = (en: string, hi: string) => (isHindi ? hi : en);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -272,31 +272,28 @@ export default function GovernmentSchemesPage() {
       <div className="bg-gradient-to-br from-green-800 via-green-700 to-green-900 text-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <p className="text-sm font-medium uppercase tracking-wide text-green-100">
-            {t('Government of India', 'भारत सरकार')}
+            {bi('Government of India', 'भारत सरकार')}
           </p>
           <h1 className="mt-2 text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
-            {t('Government Schemes for Farmers', 'किसानों के लिए सरकारी योजनाएँ')}
+            {bi('Government Schemes for Farmers', 'किसानों के लिए सरकारी योजनाएँ')}
           </h1>
           <p className="mt-4 max-w-2xl text-base text-green-100 sm:text-lg">
-            {t(
-              'Find subsidies, insurance, loans and support programmes you are entitled to.',
-              'वे सब्सिडी, बीमा, ऋण और सहायता कार्यक्रम खोजें जिनके आप हकदार हैं।'
-            )}
+            {bi('Find subsidies, insurance, loans and support programmes you are entitled to.', 'वे सब्सिडी, बीमा, ऋण और सहायता कार्यक्रम खोजें जिनके आप हकदार हैं।')}
           </p>
 
           {/* Stats */}
           <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-white/20 pt-6">
             <div>
               <dd className="text-2xl font-bold">{SCHEMES.length}+</dd>
-              <dt className="text-sm text-green-200">{t('Schemes listed', 'योजनाएँ')}</dt>
+              <dt className="text-sm text-green-200">{bi('Schemes listed', 'योजनाएँ')}</dt>
             </div>
             <div>
               <dd className="text-2xl font-bold">₹6,000+</dd>
-              <dt className="text-sm text-green-200">{t('Annual benefit (PM-KISAN)', 'वार्षिक लाभ')}</dt>
+              <dt className="text-sm text-green-200">{bi('Annual benefit (PM-KISAN)', 'वार्षिक लाभ')}</dt>
             </div>
             <div>
               <dd className="text-2xl font-bold">28+</dd>
-              <dt className="text-sm text-green-200">{t('States covered', 'राज्य')}</dt>
+              <dt className="text-sm text-green-200">{bi('States covered', 'राज्य')}</dt>
             </div>
           </dl>
         </div>
@@ -308,7 +305,7 @@ export default function GovernmentSchemesPage() {
           <div className="relative flex-1">
             <input
               type="search"
-              placeholder={t('Search schemes…', 'योजना खोजें…')}
+              placeholder={bi('Search schemes…', 'योजना खोजें…')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 pl-10 text-sm shadow-sm focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500"
@@ -346,7 +343,7 @@ export default function GovernmentSchemesPage() {
         </div>
 
         <p className="mb-5 text-sm text-gray-500">
-          {filtered.length} {t('schemes found', 'योजनाएँ मिलीं')}
+          {filtered.length} {bi('schemes found', 'योजनाएँ मिलीं')}
         </p>
 
         {/* Grid */}
@@ -354,13 +351,13 @@ export default function GovernmentSchemesPage() {
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
             <div className="text-5xl">📋</div>
             <p className="mt-3 font-semibold text-gray-900">
-              {t('No schemes match your search', 'कोई योजना नहीं मिली')}
+              {bi('No schemes match your search', 'कोई योजना नहीं मिली')}
             </p>
             <button
               onClick={() => { setSelectedCategory(''); setSearchQuery(''); }}
               className="mt-3 text-sm text-green-700 underline"
             >
-              {t('Clear filters', 'फ़िल्टर हटाएँ')}
+              {bi('Clear filters', 'फ़िल्टर हटाएँ')}
             </button>
           </div>
         ) : (
@@ -407,7 +404,7 @@ export default function GovernmentSchemesPage() {
                     {/* Benefits */}
                     <div className="px-5 pb-3">
                       <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                        {t('Benefits', 'लाभ')}
+                        {bi('Benefits', 'लाभ')}
                       </p>
                       <ul className="space-y-1">
                         {(isHindi ? scheme.benefitsHi : scheme.benefits).slice(0, 3).map((b, i) => (
@@ -422,7 +419,7 @@ export default function GovernmentSchemesPage() {
                     {/* Eligibility */}
                     <div className="border-t border-gray-100 px-5 py-3">
                       <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">
-                        {t('Eligibility', 'पात्रता')}
+                        {bi('Eligibility', 'पात्रता')}
                       </p>
                       <p className="text-sm text-gray-600 leading-snug line-clamp-2">
                         {isHindi ? scheme.eligibilityHi : scheme.eligibility}
@@ -437,7 +434,7 @@ export default function GovernmentSchemesPage() {
                         rel="noopener noreferrer"
                         className="flex-1 rounded-xl bg-green-700 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-green-800 transition-colors"
                       >
-                        {t('Apply Now', 'आवेदन करें')}
+                        {bi('Apply Now', 'आवेदन करें')}
                       </a>
                       <a
                         href={scheme.website}
@@ -445,7 +442,7 @@ export default function GovernmentSchemesPage() {
                         rel="noopener noreferrer"
                         className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
                       >
-                        {t('Details', 'विवरण')}
+                        {bi('Details', 'विवरण')}
                       </a>
                     </div>
                   </article>
@@ -458,11 +455,8 @@ export default function GovernmentSchemesPage() {
         {/* Disclaimer */}
         <div className="mt-10 rounded-2xl border border-amber-200 bg-amber-50 p-5">
           <p className="text-sm text-amber-800">
-            <strong>⚠️ {t('Disclaimer:', 'अस्वीकरण:')}</strong>{' '}
-            {t(
-              'Information is for guidance only. Eligibility criteria and benefit amounts may change. Always verify with the official government portal before applying.',
-              'यह जानकारी केवल मार्गदर्शन के लिए है। पात्रता और लाभ राशि बदल सकती है। आवेदन से पहले आधिकारिक सरकारी पोर्टल पर सत्यापित करें।'
-            )}
+            <strong>⚠️ {bi('Disclaimer:', 'अस्वीकरण:')}</strong>{' '}
+            {bi('Information is for guidance only. Eligibility criteria and benefit amounts may change. Always verify with the official government portal before applying.', 'यह जानकारी केवल मार्गदर्शन के लिए है। पात्रता और लाभ राशि बदल सकती है। आवेदन से पहले आधिकारिक सरकारी पोर्टल पर सत्यापित करें।')}
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
             <a href="https://agricoop.gov.in" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-green-700 underline">
