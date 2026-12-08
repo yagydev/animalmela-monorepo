@@ -329,6 +329,10 @@ const en = {
     all: 'All',
     category: 'Category',
     readMore: 'Read more',
+    clearFilters: 'Clear filters',
+    noProducts: 'No items found',
+    minPrice: 'Min price',
+    maxPrice: 'Max price',
   },
 
   footer: {
