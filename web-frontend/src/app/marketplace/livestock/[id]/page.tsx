@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { parseLivestockSpec } from '@/lib/livestock/livestockSpecifications';
 import { LivestockAnimalCard, PashuGyanChat, type LivestockListingCard } from '@/components/marketplace/livestock';
-import { ImageGallery, SaveButton, LeadForm, ReportSection, ReviewsList } from './ListingDetailClient';
+import { ImageGallery, SaveButton, LeadForm, ReportSection, ReviewsList, ChatButton } from './ListingDetailClient';
 
 /* ── Types ──────────────────────────────────────────────────── */
 type Seller = {
@@ -185,6 +185,10 @@ export default async function LivestockDetailPage(
                 </a>
                 {/* Save button — client component (needs localStorage) */}
                 <SaveButton id={id} />
+              </div>
+              {/* Chat — client component */}
+              <div className="mt-2">
+                <ChatButton listingId={id} listingTitle={L.name} sellerName={L.sellerId.name} />
               </div>
               {/* WhatsApp share */}
               <a href={`https://wa.me/?text=${encodeURIComponent(`KisaanMela pe dekho yeh ${L.name} — ${money(L.price)}, ${L.location}: https://www.kisaanmela.com/marketplace/livestock/${id}`)}`}

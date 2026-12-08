@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { ChatWindow } from '@/components/marketplace/ChatWindow';
 
 export type SpecData = Record<string, unknown>;
 
@@ -187,6 +188,74 @@ export function ReportSection({ listingId }: { listingId: string }) {
         <button type="button" onClick={() => setOpen(false)} className="rounded-lg border px-4 py-2 text-sm">Close</button>
       </div>
     </div>
+  );
+}
+
+/* ── Chat with Seller ───────────────────────────────────────── */
+interface ChatButtonProps {
+  listingId: string;
+  listingTitle: string;
+  sellerName: string;
+}
+
+export function ChatButton({ listingId, listingTitle, sellerName }: ChatButtonProps) {
+  const [open, setOpen] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [userName, setUserName] = useState('');
+  const [authChecked, setAuthChecked] = useState(false);
+
+  useEffect(() => {
+    // Read user from localStorage (set by AuthProvider on login)
+    try {
+      const raw = localStorage.getItem('user') || sessionStorage.getItem('user');
+      if (raw) {
+        const u = JSON.parse(raw);
+        if (u?.id || u?._id) {
+          setUserId(u.id || u._id);
+          setUserName(u.name || 'You');
+        }
+      }
+    } catch { /* ignore */ }
+    setAuthChecked(true);
+  }, []);
+
+  // Auto-open if ?chat=open in URL
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('chat=open') && userId) {
+      setOpen(true);
+    }
+  }, [userId]);
+
+  if (!authChecked) return null;
+
+  if (!userId) {
+    return (
+      <Link href={`/login?next=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '')}`}
+        className="inline-flex items-center gap-2 rounded-xl border-2 border-blue-300 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100 transition">
+        💬 Chat with Seller
+      </Link>
+    );
+  }
+
+  const conversationId = `${listingId}_${userId}`;
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen((o) => !o)}
+        className="inline-flex items-center gap-2 rounded-xl border-2 border-blue-300 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-100 transition">
+        💬 Chat with Seller
+      </button>
+      {open && (
+        <ChatWindow
+          conversationId={conversationId}
+          myUserId={userId}
+          myName={userName}
+          sellerName={sellerName}
+          listingTitle={listingTitle}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
   );
 }
 
