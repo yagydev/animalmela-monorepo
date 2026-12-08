@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import {
   LivestockAnimalCard,
@@ -158,10 +159,29 @@ const defaultFilters: LivestockFilterState = {
   sortBy: 'createdAt'
 };
 
+function filtersFromParams(sp: URLSearchParams): LivestockFilterState {
+  return {
+    q: sp.get('q') || '',
+    animalType: sp.get('animalType') || '',
+    breed: sp.get('breed') || '',
+    minPrice: sp.get('minPrice') || '',
+    maxPrice: sp.get('maxPrice') || '',
+    location: sp.get('location') || '',
+    state: sp.get('state') || '',
+    district: sp.get('district') || '',
+    verifiedOnly: sp.get('verifiedOnly') === '1',
+    minMilk: sp.get('minMilk') || '',
+    sortBy: sp.get('sortBy') || 'createdAt',
+  };
+}
+
 export default function AdvancedLivestockMarketplacePage() {
   const { t } = useTranslation();
-  const [filters, setFilters] = useState<LivestockFilterState>(defaultFilters);
-  const [searchInput, setSearchInput] = useState('');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [filters, setFilters] = useState<LivestockFilterState>(() => filtersFromParams(searchParams));
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('q') || '');
+  const [nearMeLoading, setNearMeLoading] = useState(false);
   const [listings, setListings] = useState<LivestockListingCard[]>([]);
   const [pagination, setPagination] = useState<{
     totalCount: number; totalPages: number; currentPage: number;
@@ -172,6 +192,7 @@ export default function AdvancedLivestockMarketplacePage() {
   const [breedSuggestions, setBreedSuggestions] = useState<string[]>([]);
   const [filterSheet, setFilterSheet] = useState(false);
   const [page, setPage] = useState(1);
+  const initialLoadDone = useRef(false);
 
   // Compare state
   const [compareItems, setCompareItems] = useState<CompareItem[]>([]);
@@ -230,16 +251,71 @@ export default function AdvancedLivestockMarketplacePage() {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { doFetch(1, defaultFilters); }, [doFetch]);
+  // Initial load — read from URL params
+  useEffect(() => {
+    if (initialLoadDone.current) return;
+    initialLoadDone.current = true;
+    const f = filtersFromParams(searchParams);
+    setFilters(f);
+    doFetch(1, f);
+  }, [doFetch, searchParams]);
+
+  // Push filters to URL so the page is shareable / bookmarkable
+  const pushUrl = useCallback((f: LivestockFilterState, p = 1) => {
+    const params = new URLSearchParams();
+    if (f.q) params.set('q', f.q);
+    if (f.animalType) params.set('animalType', f.animalType);
+    if (f.breed) params.set('breed', f.breed);
+    if (f.minPrice) params.set('minPrice', f.minPrice);
+    if (f.maxPrice) params.set('maxPrice', f.maxPrice);
+    if (f.location) params.set('location', f.location);
+    if (f.state) params.set('state', f.state);
+    if (f.district) params.set('district', f.district);
+    if (f.verifiedOnly) params.set('verifiedOnly', '1');
+    if (f.minMilk) params.set('minMilk', f.minMilk);
+    if (f.sortBy && f.sortBy !== 'createdAt') params.set('sortBy', f.sortBy);
+    if (p > 1) params.set('page', String(p));
+    const qs = params.toString();
+    router.replace(`/marketplace/livestock${qs ? '?' + qs : ''}`, { scroll: false });
+  }, [router]);
+
+  const applyFilters = useCallback((f: LivestockFilterState, p = 1) => {
+    setFilters(f);
+    doFetch(p, f);
+    pushUrl(f, p);
+  }, [doFetch, pushUrl]);
+
+  // "Near Me" — browser geolocation → Nominatim reverse geocode → state
+  const handleNearMe = useCallback(async () => {
+    if (!navigator.geolocation) return;
+    setNearMeLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const url = `https://nominatim.openstreetmap.org/reverse?lat=${coords.latitude}&lon=${coords.longitude}&format=json&addressdetails=1`;
+          const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+          const j = await res.json();
+          const stateRaw: string = j.address?.state || '';
+          // Normalise "Uttar Pradesh" etc. to match INDIA_STATES list
+          if (stateRaw) {
+            const next = { ...filters, state: stateRaw, district: '' };
+            applyFilters(next);
+          }
+        } catch { /* ignore */ }
+        finally { setNearMeLoading(false); }
+      },
+      () => setNearMeLoading(false)
+    );
+  }, [filters, applyFilters]);
 
   const applySearch = () => {
     const next = { ...filters, q: searchInput.trim() };
-    setFilters(next); doFetch(1, next);
+    applyFilters(next);
   };
 
   const chipSetType = (id: string) => {
     const next = { ...filters, animalType: filters.animalType === id ? '' : id, breed: '' };
-    setFilters(next); doFetch(1, next);
+    applyFilters(next);
   };
 
   // Compare handlers
@@ -337,8 +413,8 @@ export default function AdvancedLivestockMarketplacePage() {
             </button>
           </div>
 
-          {/* Category chips */}
-          <div className="mt-4 flex flex-wrap gap-2">
+          {/* Category chips + Near Me */}
+          <div className="mt-4 flex flex-wrap gap-2 items-center">
             {ANIMAL_TYPES.filter((t) => t.id !== 'other').map((t) => (
               <button key={t.id} type="button" onClick={() => chipSetType(t.id)}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition ${
@@ -349,7 +425,65 @@ export default function AdvancedLivestockMarketplacePage() {
                 {t.emoji} {t.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={handleNearMe}
+              disabled={nearMeLoading}
+              className="ml-auto rounded-full bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100 disabled:opacity-50 transition"
+            >
+              {nearMeLoading ? '📍 Detecting…' : '📍 Near me'}
+            </button>
           </div>
+
+          {/* Active filter chips */}
+          {(filters.state || filters.district || filters.breed || filters.minPrice || filters.maxPrice || filters.minMilk || filters.verifiedOnly) && (
+            <div className="mt-3 flex flex-wrap gap-2 items-center">
+              <span className="text-xs text-gray-500 font-medium">Active:</span>
+              {filters.state && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-800">
+                  📍 {filters.state}
+                  <button type="button" onClick={() => applyFilters({ ...filters, state: '', district: '' })} className="ml-1 hover:text-red-600">✕</button>
+                </span>
+              )}
+              {filters.district && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-800">
+                  🏘 {filters.district}
+                  <button type="button" onClick={() => applyFilters({ ...filters, district: '' })} className="ml-1 hover:text-red-600">✕</button>
+                </span>
+              )}
+              {filters.breed && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
+                  🐄 {filters.breed}
+                  <button type="button" onClick={() => applyFilters({ ...filters, breed: '' })} className="ml-1 hover:text-red-600">✕</button>
+                </span>
+              )}
+              {(filters.minPrice || filters.maxPrice) && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-3 py-1 text-xs font-medium text-purple-800">
+                  ₹{filters.minPrice || '0'} – {filters.maxPrice || '∞'}
+                  <button type="button" onClick={() => applyFilters({ ...filters, minPrice: '', maxPrice: '' })} className="ml-1 hover:text-red-600">✕</button>
+                </span>
+              )}
+              {filters.minMilk && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-800">
+                  🥛 ≥{filters.minMilk} L/day
+                  <button type="button" onClick={() => applyFilters({ ...filters, minMilk: '' })} className="ml-1 hover:text-red-600">✕</button>
+                </span>
+              )}
+              {filters.verifiedOnly && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-800">
+                  ✓ Verified only
+                  <button type="button" onClick={() => applyFilters({ ...filters, verifiedOnly: false })} className="ml-1 hover:text-red-600">✕</button>
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => applyFilters({ ...defaultFilters })}
+                className="text-xs text-red-600 hover:underline ml-1"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -358,7 +492,7 @@ export default function AdvancedLivestockMarketplacePage() {
         <LivestockFilters
           value={filters}
           onChange={setFilters}
-          onApply={() => { doFetch(1, filters); setFilterSheet(false); }}
+          onApply={() => { applyFilters(filters); setFilterSheet(false); }}
           breedSuggestions={breedSuggestions}
           showSheet={filterSheet}
           onCloseSheet={() => setFilterSheet(false)}
@@ -421,7 +555,7 @@ export default function AdvancedLivestockMarketplacePage() {
               {pagination && pagination.totalPages > 1 && (
                 <div className="mt-8 flex justify-center gap-2">
                   <button type="button" disabled={!pagination.hasPrevPage}
-                    onClick={() => doFetch(page - 1, filters)}
+                    onClick={() => applyFilters(filters, page - 1)}
                     className="rounded-lg border px-4 py-2 text-sm disabled:opacity-40">
                     Previous
                   </button>
@@ -429,7 +563,7 @@ export default function AdvancedLivestockMarketplacePage() {
                     Page {pagination.currentPage} / {pagination.totalPages}
                   </span>
                   <button type="button" disabled={!pagination.hasNextPage}
-                    onClick={() => doFetch(page + 1, filters)}
+                    onClick={() => applyFilters(filters, page + 1)}
                     className="rounded-lg border px-4 py-2 text-sm disabled:opacity-40">
                     Next
                   </button>
