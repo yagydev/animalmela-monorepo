@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth/guard';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { uploadToR2, isR2Configured } from '@/lib/storage/r2';
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_SIZE = 5 * 1024 * 1024;
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+type AllowedMime = (typeof ALLOWED_TYPES)[number];
+const EXT: Record<AllowedMime, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
 
-/** Check the file's magic bytes instead of trusting the client-declared MIME type. */
-function sniffImage(buf: Uint8Array): string | null {
+/** Verify file magic bytes instead of trusting the client-declared MIME type. */
+function sniffImage(buf: Uint8Array): AllowedMime | null {
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
   if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
   if (
@@ -17,8 +20,9 @@ function sniffImage(buf: Uint8Array): string | null {
 }
 
 /**
- * POST /api/upload — validates an image from a signed-in user.
- * Storage is not wired up yet: the response carries a placeholder URL (as before).
+ * POST /api/upload — validates + uploads an image.
+ * Uploads to Cloudflare R2 when env vars are set, otherwise returns a placeholder
+ * (useful during local dev without R2 credentials).
  */
 export async function POST(request: NextRequest) {
   const limited = checkRateLimit(request, { limit: 30, windowMs: 60 * 60 * 1000, prefix: 'upload' });
@@ -30,7 +34,7 @@ export async function POST(request: NextRequest) {
 
     const len = Number(request.headers.get('content-length') || 0);
     if (len > MAX_SIZE + 64 * 1024) {
-      return NextResponse.json({ error: 'File too large' }, { status: 413 });
+      return NextResponse.json({ error: 'File too large (max 5 MB)' }, { status: 413 });
     }
 
     const formData = await request.formData();
@@ -39,21 +43,41 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No image provided' }, { status: 400 });
     }
     if (image.size > MAX_SIZE) {
-      return NextResponse.json({ error: 'File too large' }, { status: 413 });
-    }
-    const head = new Uint8Array(await image.slice(0, 16).arrayBuffer());
-    const sniffed = sniffImage(head);
-    if (!sniffed || !ALLOWED_TYPES.includes(image.type) || sniffed !== image.type) {
-      return NextResponse.json({ error: 'Invalid file type' }, { status: 400 });
+      return NextResponse.json({ error: 'File too large (max 5 MB)' }, { status: 413 });
     }
 
-    const placeholderUrl = `https://images.unsplash.com/photo-${crypto.randomUUID().slice(0, 9)}?w=800&h=600&fit=crop`;
+    const rawBuffer = await image.arrayBuffer();
+    const head = new Uint8Array(rawBuffer.slice(0, 16));
+    const sniffed = sniffImage(head);
+    if (!sniffed || !ALLOWED_TYPES.includes(image.type as AllowedMime) || sniffed !== image.type) {
+      return NextResponse.json({ error: 'Invalid file type. Use JPEG, PNG or WebP.' }, { status: 400 });
+    }
+
+    // Build a stable key: listings/{userId}/{timestamp}-{random}.{ext}
+    const ext = EXT[sniffed];
+    const key = `listings/${auth.user.id}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+
+    if (isR2Configured()) {
+      const result = await uploadToR2(Buffer.from(rawBuffer), sniffed, key);
+      return NextResponse.json({
+        success: true,
+        url: result.url,
+        key: result.key,
+        size: image.size,
+        type: sniffed,
+        storage: 'r2',
+      });
+    }
+
+    // Local dev fallback — no real storage
+    const placeholderUrl = `https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=800&h=600&fit=crop`;
     return NextResponse.json({
       success: true,
       url: placeholderUrl,
-      filename: image.name.replace(/[^\w.\-]/g, '_').slice(0, 100),
+      key,
       size: image.size,
       type: sniffed,
+      storage: 'placeholder',
     });
   } catch (error) {
     console.error('Upload error:', error);
