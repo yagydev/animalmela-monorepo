@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { saveListing, simulateReview, newId, type LocalListing } from '@/lib/localListings';
+import { ImageUploader } from '@/components/marketplace/ImageUploader';
 
 const EQUIPMENT_TYPES = ['Tractor', 'Harvester / Combine', 'Rotavator', 'Cultivator', 'Plough', 'Seed Drill', 'Sprayer', 'Water Pump', 'Generator', 'Other'];
 const BRANDS = ['Mahindra', 'Swaraj', 'John Deere', 'Sonalika', 'Eicher', 'Massey Ferguson', 'New Holland', 'Kubota', 'Force', 'Indo Farm', 'Other'];
@@ -33,6 +34,7 @@ const INIT: FormData = {
 export default function EquipmentSellPage() {
   const router = useRouter();
   const [form, setForm] = useState<FormData>(INIT);
+  const [images, setImages] = useState<string[]>([]);
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -73,7 +75,7 @@ export default function EquipmentSellPage() {
       price: Number(form.price),
       location: form.location,
       state: form.state,
-      images: [],
+      images,
       sellerName: form.sellerName,
       sellerPhone: form.sellerPhone,
       condition: form.condition,
@@ -195,6 +197,13 @@ export default function EquipmentSellPage() {
                 className={`${inputCls(errors.description)} resize-none`} />
               <p className="mt-1 text-xs text-gray-400">{form.description.length} / min 20 characters</p>
             </F>
+          </div>
+
+          {/* Photos */}
+          <div className="rounded-2xl bg-white border border-gray-200 p-6 space-y-4">
+            <h2 className="font-bold text-gray-900 text-lg">Photos</h2>
+            <ImageUploader images={images} onChange={setImages} maxImages={8} />
+            <p className="text-xs text-gray-400">Upload up to 8 photos. Equipment listings with photos sell 2× faster.</p>
           </div>
 
           {/* Location */}

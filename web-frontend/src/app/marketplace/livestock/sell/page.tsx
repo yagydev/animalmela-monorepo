@@ -8,6 +8,7 @@ import { ANIMAL_TYPES, BREEDS_BY_TYPE } from '@/lib/livestock/livestockSpecifica
 import { INDIA_STATES, DISTRICTS_BY_STATE } from '@/lib/livestock/indiaGeoData';
 import { useTranslation } from '@/lib/useTranslation';
 import { saveListing, simulateReview, newId } from '@/lib/localListings';
+import { ImageUploader } from '@/components/marketplace/ImageUploader';
 
 export default function LivestockSellPage() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function LivestockSellPage() {
   const [sellerName, setSellerName] = useState('');
   const [sellerPhone, setSellerPhone] = useState('');
   const [sellerType, setSellerType] = useState<'farmer' | 'trader' | 'vet'>('farmer');
-  const [images, setImages] = useState('https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?w=800');
+  const [images, setImages] = useState<string[]>([]);
   const [videoUrl, setVideoUrl] = useState('');
   const [ageYears, setAgeYears] = useState('');
   const [ageMonths, setAgeMonths] = useState('');
@@ -104,10 +105,7 @@ export default function LivestockSellPage() {
     setMsg(null);
     setLoading(true);
     try {
-      const imgList = images
-        .split(/[\n,]/)
-        .map((s) => s.trim())
-        .filter(Boolean);
+      const imgList = images;
 
       // Compose full location string from state + district + freetext
       const locationStr = [district, state, location].filter(Boolean).join(', ') || location;
@@ -443,14 +441,9 @@ export default function LivestockSellPage() {
             </div>
 
             <div>
-              <label className="text-sm font-medium text-gray-700">Photo URLs (comma or newline)</label>
-              <textarea
-                value={images}
-                onChange={(e) => setImages(e.target.value)}
-                rows={2}
-                placeholder="https://..."
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-green-500 focus:outline-none"
-              />
+              <label className="text-sm font-medium text-gray-700 block mb-2">Photos (up to 6)</label>
+              <ImageUploader images={images} onChange={setImages} maxImages={6} />
+              <p className="mt-1 text-xs text-gray-500">Listings with photos get 3× more buyer calls.</p>
             </div>
           </div>
 
