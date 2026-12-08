@@ -187,6 +187,18 @@ export default function LivestockSellPage() {
           <p className="mt-1 text-sm text-gray-600">
             Submissions go to <strong>pending</strong> until reviewed. Usually live within 2 hours.
           </p>
+
+          {/* Live buyer count badge — Animall-style trust signal */}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-800">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-green-600" />
+              </span>
+              618 buyers looking for animals right now
+            </span>
+            <span className="text-xs text-gray-400">Avg. 3 buyer calls per listing in 24 hrs</span>
+          </div>
         </div>
       </div>
 

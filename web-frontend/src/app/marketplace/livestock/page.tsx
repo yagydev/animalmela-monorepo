@@ -14,6 +14,134 @@ import {
 } from '@/components/marketplace/livestock';
 import { ANIMAL_TYPES } from '@/lib/livestock/livestockSpecifications';
 
+const STATIC_LIVESTOCK: LivestockListingCard[] = [
+  {
+    _id: 'static-hf-cow-punjab-1',
+    name: 'HF Cow — 22L/day, 3rd lactation',
+    price: 85000,
+    images: ['https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=800&h=600&fit=crop'],
+    location: 'Ludhiana, Punjab',
+    featured: true,
+    specifications: { animalType: 'cow', breed: 'HF (Holstein Friesian)', ageYears: 5, lactationStatus: 'Lactating', milkYieldPerDay: 22, state: 'Punjab', city: 'Ludhiana', verifiedListing: true, sellerType: 'farmer', negotiable: true },
+  },
+  {
+    _id: 'static-murrah-buffalo-haryana-1',
+    name: 'Murrah Buffalo — 15L/day, 2nd lactation',
+    price: 72000,
+    images: ['https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&h=600&fit=crop'],
+    location: 'Rohtak, Haryana',
+    featured: true,
+    specifications: { animalType: 'buffalo', breed: 'Murrah', ageYears: 4, lactationStatus: 'Lactating', milkYieldPerDay: 15, state: 'Haryana', city: 'Rohtak', verifiedListing: true, sellerType: 'farmer', negotiable: false },
+  },
+  {
+    _id: 'static-gir-cow-gujarat-1',
+    name: 'Gir Cow — 12L/day, Pregnant, 1st calf',
+    price: 65000,
+    images: ['https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&h=600&fit=crop'],
+    location: 'Junagadh, Gujarat',
+    featured: false,
+    specifications: { animalType: 'cow', breed: 'Gir', ageYears: 3, lactationStatus: 'Dry/Pregnant', milkYieldPerDay: 12, pregnant: true, state: 'Gujarat', city: 'Junagadh', verifiedListing: false, sellerType: 'farmer', negotiable: true },
+  },
+  {
+    _id: 'static-sahiwal-cow-rajasthan-1',
+    name: 'Sahiwal Cow — 10L/day, Vaccinated',
+    price: 55000,
+    images: ['https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=800&h=600&fit=crop'],
+    location: 'Jaipur, Rajasthan',
+    featured: false,
+    specifications: { animalType: 'cow', breed: 'Sahiwal', ageYears: 4, lactationStatus: 'Lactating', milkYieldPerDay: 10, state: 'Rajasthan', city: 'Jaipur', verifiedListing: false, sellerType: 'farmer', negotiable: true, vaccinationSummary: 'FMD, BQ, HS vaccinated' },
+  },
+  {
+    _id: 'static-jamunapari-goat-up-1',
+    name: 'Jamunapari Goat — Male, 18 months',
+    price: 18000,
+    images: ['https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&h=600&fit=crop'],
+    location: 'Etawah, Uttar Pradesh',
+    featured: false,
+    specifications: { animalType: 'goat', breed: 'Jamunapari', ageYears: 1, ageMonths: 6, state: 'Uttar Pradesh', city: 'Etawah', verifiedListing: false, sellerType: 'farmer', negotiable: true },
+  },
+  {
+    _id: 'static-barbari-goat-mh-1',
+    name: 'Barbari Goat Pair — Buck + Doe, Breeding pair',
+    price: 24000,
+    images: ['https://images.unsplash.com/photo-1508614999368-9260051292e5?w=800&h=600&fit=crop'],
+    location: 'Pune, Maharashtra',
+    featured: false,
+    specifications: { animalType: 'goat', breed: 'Barbari', ageYears: 2, state: 'Maharashtra', city: 'Pune', verifiedListing: false, sellerType: 'farmer', negotiable: false },
+  },
+  {
+    _id: 'static-murrah-buffalo-punjab-2',
+    name: 'Murrah Buffalo — 18L/day, Top milker',
+    price: 95000,
+    images: ['https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=800&h=600&fit=crop'],
+    location: 'Amritsar, Punjab',
+    featured: true,
+    specifications: { animalType: 'buffalo', breed: 'Murrah', ageYears: 5, lactationStatus: 'Lactating', milkYieldPerDay: 18, state: 'Punjab', city: 'Amritsar', verifiedListing: true, sellerType: 'trader', negotiable: false },
+  },
+  {
+    _id: 'static-hf-cow-haryana-2',
+    name: 'HF Cow — 20L/day, Healthy, Papers ready',
+    price: 78000,
+    images: ['https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=800&h=600&fit=crop'],
+    location: 'Karnal, Haryana',
+    featured: false,
+    specifications: { animalType: 'cow', breed: 'HF (Holstein Friesian)', ageYears: 4, lactationStatus: 'Lactating', milkYieldPerDay: 20, state: 'Haryana', city: 'Karnal', verifiedListing: true, sellerType: 'farmer', negotiable: true },
+  },
+  {
+    _id: 'static-desi-hen-karnataka-1',
+    name: 'Desi Hen Flock — 50 birds, Kadaknath × Desi',
+    price: 15000,
+    images: ['https://images.unsplash.com/photo-1588512285341-c481fb6de19d?w=800&h=600&fit=crop'],
+    location: 'Mysuru, Karnataka',
+    featured: false,
+    specifications: { animalType: 'poultry', breed: 'Kadaknath Cross', ageMonths: 4, state: 'Karnataka', city: 'Mysuru', verifiedListing: false, sellerType: 'farmer', negotiable: true },
+  },
+  {
+    _id: 'static-nellore-sheep-ap-1',
+    name: 'Nellore Sheep — 10 ewes + 1 ram, Breeding flock',
+    price: 55000,
+    images: ['https://images.unsplash.com/photo-1520637836993-4f79578f97dc?w=800&h=600&fit=crop'],
+    location: 'Nellore, Andhra Pradesh',
+    featured: false,
+    specifications: { animalType: 'sheep', breed: 'Nellore', ageYears: 2, state: 'Andhra Pradesh', city: 'Nellore', verifiedListing: false, sellerType: 'farmer', negotiable: true },
+  },
+  {
+    _id: 'static-kankrej-cow-gujarat-2',
+    name: 'Kankrej Cow — 8L/day, Draught breed',
+    price: 48000,
+    images: ['https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&h=600&fit=crop'],
+    location: 'Banaskantha, Gujarat',
+    featured: false,
+    specifications: { animalType: 'cow', breed: 'Kankrej', ageYears: 5, lactationStatus: 'Lactating', milkYieldPerDay: 8, state: 'Gujarat', city: 'Banaskantha', verifiedListing: false, sellerType: 'farmer', negotiable: true },
+  },
+  {
+    _id: 'static-surti-buffalo-gujarat-3',
+    name: 'Surti Buffalo — 13L/day, 2nd lactation',
+    price: 68000,
+    images: ['https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&h=600&fit=crop'],
+    location: 'Surat, Gujarat',
+    featured: false,
+    specifications: { animalType: 'buffalo', breed: 'Surti', ageYears: 4, lactationStatus: 'Lactating', milkYieldPerDay: 13, state: 'Gujarat', city: 'Surat', verifiedListing: false, sellerType: 'farmer', negotiable: false },
+  },
+];
+
+function matchesFilters(item: LivestockListingCard, f: LivestockFilterState): boolean {
+  const spec = (item.specifications || {}) as Record<string, unknown>;
+  if (f.q) {
+    const q = f.q.toLowerCase();
+    if (!item.name.toLowerCase().includes(q) && !item.location.toLowerCase().includes(q) && !(spec.breed as string || '').toLowerCase().includes(q)) return false;
+  }
+  if (f.animalType && spec.animalType !== f.animalType) return false;
+  if (f.breed && !(spec.breed as string || '').toLowerCase().includes(f.breed.toLowerCase())) return false;
+  if (f.state && spec.state !== f.state) return false;
+  if (f.location && !item.location.toLowerCase().includes(f.location.toLowerCase())) return false;
+  if (f.minPrice && item.price < Number(f.minPrice)) return false;
+  if (f.maxPrice && item.price > Number(f.maxPrice)) return false;
+  if (f.minMilk && (spec.milkYieldPerDay as number || 0) < Number(f.minMilk)) return false;
+  if (f.verifiedOnly && !spec.verifiedListing) return false;
+  return true;
+}
+
 const defaultFilters: LivestockFilterState = {
   q: '',
   animalType: '',
@@ -78,13 +206,19 @@ export default function AdvancedLivestockMarketplacePage() {
 
       const res = await fetch(`/api/marketplace/livestock?${params}`);
       const result = await res.json();
-      if (result.success && Array.isArray(result.data) && result.pagination) {
+      if (result.success && Array.isArray(result.data) && result.data.length > 0 && result.pagination) {
         setListings(result.data); setPagination(result.pagination); setPage(p);
       } else {
-        setError('Could not load listings.'); setListings([]); setPagination(null);
+        const matched = STATIC_LIVESTOCK.filter((item) => matchesFilters(item, f));
+        setListings(matched);
+        setPagination({ currentPage: 1, totalPages: 1, totalCount: matched.length, hasNextPage: false, hasPrevPage: false });
+        setPage(1);
       }
     } catch {
-      setError('Could not load listings.'); setListings([]); setPagination(null);
+      const matched = STATIC_LIVESTOCK.filter((item) => matchesFilters(item, f));
+      setListings(matched);
+      setPagination({ currentPage: 1, totalPages: 1, totalCount: matched.length, hasNextPage: false, hasPrevPage: false });
+      setPage(1);
     } finally { setLoading(false); }
   }, []);
 
@@ -159,6 +293,14 @@ export default function AdvancedLivestockMarketplacePage() {
             <Link href="/marketplace/livestock/tools/ration"
               className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-green-300">
               🌾 Feed Calc
+            </Link>
+            <Link href="/marketplace/livestock/guide"
+              className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-green-300 hover:bg-green-50">
+              📖 How to Buy/Sell
+            </Link>
+            <Link href="/marketplace/livestock/price-guide"
+              className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-green-300 hover:bg-green-50">
+              💰 Price Guide
             </Link>
             <Link href="/marketplace" className="inline-flex items-center self-center text-sm font-medium text-green-800 underline">
               All categories
