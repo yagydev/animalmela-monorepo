@@ -331,6 +331,10 @@ const hi: Messages = {
     all: 'सभी',
     category: 'श्रेणी',
     readMore: 'और पढ़ें',
+    clearFilters: 'फ़िल्टर हटाएँ',
+    noProducts: 'कोई उत्पाद नहीं मिला',
+    minPrice: 'न्यूनतम मूल्य',
+    maxPrice: 'अधिकतम मूल्य',
   },
 
   footer: {
