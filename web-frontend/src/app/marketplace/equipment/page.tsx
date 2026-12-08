@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
+import { getListings, type LocalListing } from '@/lib/localListings';
 
 /* ─── Data ─────────────────────────────────────────────────────── */
 
@@ -91,6 +92,11 @@ export default function EquipmentPage() {
   const [brand, setBrand] = useState('');
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'new' | 'used' | 'implements'>('new');
+  const [localListings, setLocalListings] = useState<LocalListing[]>([]);
+
+  useEffect(() => {
+    setLocalListings(getListings().filter((l) => l.type === 'equipment' && l.status === 'approved'));
+  }, []);
 
   const filtered = useMemo(() => {
     const hp = HP_TABS[hpTab];
@@ -216,6 +222,27 @@ export default function EquipmentPage() {
               </button>
             ))}
           </div>
+
+          {/* ── Approved local listings ── */}
+          {localListings.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-sm font-bold text-green-700 mb-3">✅ Your Live Listings</h3>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {localListings.map((item) => (
+                  <Link key={item.id} href={`/marketplace/equipment/${item.id}`}
+                    className="rounded-2xl border-2 border-green-200 bg-white overflow-hidden hover:border-green-400 transition group">
+                    <div className="h-32 bg-green-50 flex items-center justify-center text-4xl">🚜</div>
+                    <div className="p-4">
+                      <span className="text-xs rounded-full bg-green-100 text-green-700 px-2 py-0.5 font-semibold">Live ✓</span>
+                      <p className="mt-2 font-bold text-gray-900 truncate">{item.name}</p>
+                      <p className="text-sm text-green-700 font-semibold">₹{(item.price / 100000).toFixed(2)} L</p>
+                      <p className="text-xs text-gray-500">{item.location}, {item.state} · {item.condition}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* ── New Tractors ── */}
           {tab === 'new' && (

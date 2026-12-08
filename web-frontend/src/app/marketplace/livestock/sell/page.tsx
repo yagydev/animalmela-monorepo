@@ -7,6 +7,7 @@ import { useAuth } from '@/components/providers/AuthProvider';
 import { ANIMAL_TYPES, BREEDS_BY_TYPE } from '@/lib/livestock/livestockSpecifications';
 import { INDIA_STATES, DISTRICTS_BY_STATE } from '@/lib/livestock/indiaGeoData';
 import { useTranslation } from '@/lib/useTranslation';
+import { saveListing, simulateReview, newId } from '@/lib/localListings';
 
 export default function LivestockSellPage() {
   const router = useRouter();
@@ -147,6 +148,33 @@ export default function LivestockSellPage() {
       });
       const j = await res.json();
       if (j.success) {
+        // Mirror to localStorage for the approval dashboard
+        const localId = newId();
+        saveListing({
+          id: localId,
+          type: 'livestock',
+          status: 'pending',
+          submittedAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          name: name || `${breed || animalType} listing`,
+          description,
+          price: Number(price),
+          location: [district, state, location].filter(Boolean).join(', ') || location,
+          state: state || '',
+          images: imgList,
+          sellerName: sellerName || '',
+          sellerPhone: sellerPhone || '',
+          condition: 'used',
+          animalType,
+          breed: breed || undefined,
+          ageYears: ageYears ? Number(ageYears) : undefined,
+          milkYield: milkYield ? Number(milkYield) : undefined,
+          lactationStatus: lactationStatus || undefined,
+          pregnant,
+          negotiable,
+          verifiedListing: requestVerification,
+        });
+        simulateReview(localId);
         setMsg(j.message || 'Submitted! Your listing will go live after review (usually within 2 hours).');
         setName('');
         setDescription('');

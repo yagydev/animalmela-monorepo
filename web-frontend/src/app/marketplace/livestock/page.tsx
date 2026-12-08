@@ -14,6 +14,7 @@ import {
 } from '@/components/marketplace/livestock';
 import { ANIMAL_TYPES } from '@/lib/livestock/livestockSpecifications';
 import { useTranslation } from '@/lib/useTranslation';
+import { getListings, type LocalListing } from '@/lib/localListings';
 
 const STATIC_LIVESTOCK: LivestockListingCard[] = [
   {
@@ -176,6 +177,11 @@ export default function AdvancedLivestockMarketplacePage() {
   const [compareItems, setCompareItems] = useState<CompareItem[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
   const [compareListings, setCompareListings] = useState<LivestockListingCard[]>([]);
+
+  const [localListings, setLocalListings] = useState<LocalListing[]>([]);
+  useEffect(() => {
+    setLocalListings(getListings().filter((l) => l.type === 'livestock' && l.status === 'approved'));
+  }, []);
 
   const loadBreeds = useCallback(async (animalType: string) => {
     const t = animalType || 'cow';
@@ -362,6 +368,26 @@ export default function AdvancedLivestockMarketplacePage() {
           {error && (
             <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>
           )}
+          {localListings.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-sm font-bold text-green-700 mb-3">✅ Your Live Listings</h3>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {localListings.map((item) => (
+                  <Link key={item.id} href={`/marketplace/livestock/${item.id}`}
+                    className="rounded-2xl border-2 border-green-200 bg-white overflow-hidden hover:border-green-400 transition">
+                    <div className="h-32 bg-green-50 flex items-center justify-center text-4xl">🐄</div>
+                    <div className="p-4">
+                      <span className="text-xs rounded-full bg-green-100 text-green-700 px-2 py-0.5 font-semibold">Live ✓</span>
+                      <p className="mt-2 font-bold text-gray-900 truncate">{item.name}</p>
+                      <p className="text-sm text-green-700 font-semibold">₹{(item.price / 100000).toFixed(2)} L</p>
+                      <p className="text-xs text-gray-500">{item.location}, {item.state}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
           {loading ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {[1,2,3,4,5,6].map((i) => (
