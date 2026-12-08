@@ -1,0 +1,647 @@
+openapi: 3.1.0
+info:
+  title: KisaanMela API
+  version: 1.0.0
+  description: |
+    REST API for the KisaanMela livestock & agricultural marketplace.
+
+    **Auth:** All protected endpoints require `Authorization: Bearer <access_token>`.
+    Access tokens are JWT (HS256), issued by `/api/auth/token` after OTP verification.
+    Tokens expire in 15 minutes; refresh via `/api/auth/refresh`.
+  contact:
+    name: KisaanMela Support
+    url: https://kisaanmela.com/contact
+  license:
+    name: Private
+
+servers:
+  - url: https://www.kisaanmela.com
+    description: Production
+  - url: http://localhost:3000
+    description: Local development
+
+tags:
+  - name: auth
+    description: OTP-based authentication and JWT management
+  - name: marketplace-livestock
+    description: Livestock listings (CRUD)
+  - name: marketplace-equipment
+    description: Equipment listings (CRUD)
+  - name: state-rules
+    description: State-level cattle compliance rules
+  - name: leads
+    description: Buyer enquiry leads
+  - name: users
+    description: User profile
+
+paths:
+
+  # ── Auth ──────────────────────────────────────────────────────────────────
+
+  /api/auth/send-otp:
+    post:
+      tags: [auth]
+      summary: Send OTP to mobile or email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/SendOtpMobile'
+                - $ref: '#/components/schemas/SendOtpEmail'
+      responses:
+        '200':
+          description: OTP sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: 'OTP sent' }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/auth/verify-otp:
+    post:
+      tags: [auth]
+      summary: Verify OTP and issue JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyOtp'
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokens'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/auth/refresh:
+    post:
+      tags: [auth]
+      summary: Refresh access token using refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: New access token issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokens'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoke refresh token
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logged out
+
+  # ── Livestock ─────────────────────────────────────────────────────────────
+
+  /api/marketplace/livestock:
+    get:
+      tags: [marketplace-livestock]
+      summary: List approved livestock listings
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: state
+          in: query
+          schema: { type: string, example: 'Punjab' }
+        - name: animalType
+          in: query
+          schema: { type: string, enum: [cow, buffalo, goat, bull, sheep, other] }
+        - name: minPrice
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: maxPrice
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: q
+          in: query
+          description: Full-text search query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Paginated listings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedListings'
+
+    post:
+      tags: [marketplace-livestock]
+      summary: Create a new livestock listing
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateListingBody'
+      responses:
+        '201':
+          description: Listing created (pending review)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/marketplace/livestock/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    get:
+      tags: [marketplace-livestock]
+      summary: Get a single listing
+      responses:
+        '200':
+          description: Listing detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [marketplace-livestock]
+      summary: Update a listing (owner only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateListingBody'
+      responses:
+        '200':
+          description: Updated listing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [marketplace-livestock]
+      summary: Delete a listing (owner or admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/marketplace/livestock/{id}/report:
+    parameters:
+      - $ref: '#/components/parameters/IdParam'
+    post:
+      tags: [marketplace-livestock]
+      summary: Report a listing
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  enum: [misleading, fraud, animal_welfare, duplicate, other]
+                details: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Report submitted
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/marketplace/livestock/leads:
+    post:
+      tags: [leads]
+      summary: Submit a buyer lead for a listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLeadBody'
+      responses:
+        '201':
+          description: Lead recorded
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  # ── Equipment ─────────────────────────────────────────────────────────────
+
+  /api/marketplace/equipment:
+    get:
+      tags: [marketplace-equipment]
+      summary: List approved equipment listings
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [tractor, harvester, pump, sprayer, thresher, rotavator, other]
+        - name: minPrice
+          in: query
+          schema: { type: integer }
+        - name: maxPrice
+          in: query
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Paginated equipment listings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedListings'
+
+    post:
+      tags: [marketplace-equipment]
+      summary: Create an equipment listing
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEquipmentBody'
+      responses:
+        '201':
+          description: Listing created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ── State Rules ───────────────────────────────────────────────────────────
+
+  /api/state-rules:
+    get:
+      tags: [state-rules]
+      summary: Get active compliance rules for a state
+      parameters:
+        - name: state
+          in: query
+          required: true
+          schema: { type: string, example: 'Haryana' }
+        - name: animalType
+          in: query
+          schema: { type: string, enum: [cow, buffalo, goat, bull, sheep, all] }
+      responses:
+        '200':
+          description: Active rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StateRule'
+
+    post:
+      tags: [state-rules]
+      summary: Create a compliance rule (admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StateRuleBody'
+      responses:
+        '201':
+          description: Rule created
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ── Users ─────────────────────────────────────────────────────────────────
+
+  /api/users/me:
+    get:
+      tags: [users]
+      summary: Get current user profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags: [users]
+      summary: Update profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileBody'
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-f0-9]{24}$'
+        description: MongoDB ObjectId
+    PageParam:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    LimitParam:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+    SendOtpMobile:
+      type: object
+      required: [mobile]
+      properties:
+        mobile: { type: string, pattern: '^[6-9]\d{9}$', example: '9876543210' }
+
+    SendOtpEmail:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+
+    VerifyOtp:
+      type: object
+      required: [otp]
+      properties:
+        mobile: { type: string }
+        email: { type: string }
+        otp: { type: string, pattern: '^\d{6}$' }
+
+    AuthTokens:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn: { type: integer, description: 'Seconds until access token expires', example: 900 }
+        user:
+          $ref: '#/components/schemas/UserProfile'
+
+    UserProfile:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string }
+        mobile: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [farmer, buyer, seller, service, admin] }
+        state: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        name: { type: string, maxLength: 100 }
+        state: { type: string }
+        district: { type: string }
+        profilePhoto: { type: string, format: uri }
+
+    Listing:
+      type: object
+      properties:
+        _id: { type: string }
+        listingType: { type: string, enum: [livestock, equipment] }
+        title: { type: string }
+        description: { type: string }
+        price: { type: integer, minimum: 0 }
+        priceNegotiable: { type: boolean }
+        location:
+          type: object
+          properties:
+            state: { type: string }
+            district: { type: string }
+            village: { type: string }
+        images: { type: array, items: { type: string, format: uri } }
+        status: { type: string, enum: [draft, pending, under_review, approved, rejected] }
+        seller:
+          type: object
+          properties:
+            name: { type: string }
+            phone: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    CreateListingBody:
+      type: object
+      required: [title, price, animalType, location]
+      properties:
+        title: { type: string, minLength: 5, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        animalType: { type: string, enum: [cow, buffalo, goat, bull, sheep, other] }
+        breed: { type: string }
+        age: { type: integer, minimum: 0 }
+        weight: { type: number, minimum: 0 }
+        price: { type: integer, minimum: 0 }
+        priceNegotiable: { type: boolean, default: true }
+        location:
+          type: object
+          required: [state, district]
+          properties:
+            state: { type: string }
+            district: { type: string }
+            village: { type: string }
+        images: { type: array, items: { type: string, format: uri }, maxItems: 10 }
+        contactPhone: { type: string }
+
+    CreateEquipmentBody:
+      type: object
+      required: [title, equipmentType, price]
+      properties:
+        title: { type: string, minLength: 5, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        equipmentType:
+          type: string
+          enum: [tractor, harvester, pump, sprayer, thresher, rotavator, other]
+        brand: { type: string }
+        model: { type: string }
+        year: { type: integer, minimum: 1980 }
+        hp: { type: integer, minimum: 0 }
+        condition: { type: string, enum: [new, excellent, good, fair, poor] }
+        price: { type: integer, minimum: 0 }
+        priceNegotiable: { type: boolean }
+        location:
+          type: object
+          properties:
+            state: { type: string }
+            district: { type: string }
+        images: { type: array, items: { type: string, format: uri }, maxItems: 10 }
+        contactPhone: { type: string }
+
+    PaginatedListings:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Listing' } }
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+        totalPages: { type: integer }
+
+    CreateLeadBody:
+      type: object
+      required: [listingId, name, phone]
+      properties:
+        listingId: { type: string }
+        name: { type: string, maxLength: 100 }
+        phone: { type: string, pattern: '^[6-9]\d{9}$' }
+        message: { type: string, maxLength: 500 }
+        buyWithin: { type: string, enum: ['1_week', '1_month', '3_months', 'flexible'] }
+
+    StateRule:
+      type: object
+      properties:
+        _id: { type: string }
+        state: { type: string }
+        animalType: { type: string, nullable: true }
+        rule:
+          type: string
+          enum: [block_interstate_export, require_purpose_declaration, require_permit, info_only]
+        message: { type: string }
+        messageHi: { type: string }
+        active: { type: boolean }
+
+    StateRuleBody:
+      type: object
+      required: [state, rule, message]
+      properties:
+        state: { type: string }
+        animalType: { type: string, nullable: true }
+        rule:
+          type: string
+          enum: [block_interstate_export, require_purpose_declaration, require_permit, info_only]
+        message: { type: string }
+        messageHi: { type: string }
+
+    ErrorResponse:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+        details: {}
+
+  responses:
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: VALIDATION_ERROR
+            message: 'price must be a positive integer'
+
+    Unauthorized:
+      description: Missing or invalid JWT
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: UNAUTHORIZED
+            message: 'Authentication required'
+
+    Forbidden:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: FORBIDDEN
+            message: 'Insufficient permissions'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: NOT_FOUND
+            message: 'Listing not found'
+
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Seconds until the client may retry
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: RATE_LIMITED
+            message: 'Too many requests'

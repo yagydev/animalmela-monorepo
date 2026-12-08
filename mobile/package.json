@@ -16,7 +16,9 @@
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "type-check": "tsc --noEmit",
     "clean": "expo r -c",
-    "reset-cache": "expo start --clear"
+    "reset-cache": "expo start --clear",
+    "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json}\""
   },
   "dependencies": {
     "@expo/vector-icons": "^13.0.0",

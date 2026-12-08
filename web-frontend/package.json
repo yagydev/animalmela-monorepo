@@ -16,7 +16,9 @@
     "seed:melas": "node scripts/seedMelaEvents.js",
     "seed:listings": "node scripts/seedMarketplaceListings.js",
     "seed:all": "node scripts/seedDatabase.js && node scripts/seedMelaEvents.js && node scripts/seedMarketplaceListings.js",
-    "db:mongo:status": "node scripts/mongoListCollections.js"
+    "db:mongo:status": "node scripts/mongoListCollections.js",
+    "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,css}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,css}\""
   },
   "dependencies": {
     "@heroicons/react": "2.0.18",

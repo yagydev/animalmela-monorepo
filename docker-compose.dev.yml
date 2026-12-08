@@ -12,7 +12,8 @@ version: '3.9'
 services:
 
   postgres:
-    image: postgres:16-alpine
+    # postgis/postgis gives PostGIS extension for future geo-radius search
+    image: postgis/postgis:16-3.4-alpine
     container_name: animalmela_postgres
     restart: unless-stopped
     environment:
