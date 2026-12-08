@@ -6,10 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { ANIMAL_TYPES, BREEDS_BY_TYPE } from '@/lib/livestock/livestockSpecifications';
 import { INDIA_STATES, DISTRICTS_BY_STATE } from '@/lib/livestock/indiaGeoData';
+import { useTranslation } from '@/lib/useTranslation';
 
 export default function LivestockSellPage() {
   const router = useRouter();
   const { user, isLoading, isAuthenticated } = useAuth();
+  const { t } = useTranslation();
 
   const [animalType, setAnimalType] = useState('buffalo');
   const [breed, setBreed] = useState('');
@@ -195,9 +197,9 @@ export default function LivestockSellPage() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75" />
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-green-600" />
               </span>
-              618 buyers looking for animals right now
+              {t('livestock.sell.buyersLooking')}
             </span>
-            <span className="text-xs text-gray-400">Avg. 3 buyer calls per listing in 24 hrs</span>
+            <span className="text-xs text-gray-400">{t('livestock.sell.avgCalls')}</span>
           </div>
         </div>
       </div>

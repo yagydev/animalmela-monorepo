@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { parseLivestockSpec } from '@/lib/livestock/livestockSpecifications';
+import { useTranslation } from '@/lib/useTranslation';
 
 export type LivestockListingCard = {
   _id: string;
@@ -63,6 +64,7 @@ export function LivestockAnimalCard({
   onAddToCompare?: (item: LivestockListingCard) => void;
   isInCompare?: boolean;
 }) {
+  const { t } = useTranslation();
   const spec = parseLivestockSpec(item.specifications);
   const hasImage = item.images?.length > 0 && item.images[0] && !item.images[0].includes('placeholder');
   const img = hasImage ? item.images[0] : null;
@@ -87,7 +89,7 @@ export function LivestockAnimalCard({
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2 bg-gray-50">
               <span className="text-4xl opacity-40">🐄</span>
-              <span className="text-xs text-gray-400">No photo uploaded</span>
+              <span className="text-xs text-gray-400">{t('livestock.card.noPhoto')}</span>
               <a
                 href={whatsappUrl}
                 target="_blank"
@@ -95,7 +97,7 @@ export function LivestockAnimalCard({
                 onClick={(e) => e.stopPropagation()}
                 className="rounded-full bg-green-500 px-3 py-1 text-xs font-semibold text-white hover:bg-green-600"
               >
-                📸 Request Photo
+                {t('livestock.card.requestPhoto')}
               </a>
             </div>
           )}
@@ -103,12 +105,12 @@ export function LivestockAnimalCard({
           {/* Badges */}
           {item.featured && (
             <span className="absolute left-2 top-2 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white shadow">
-              ⚡ Featured
+              {t('livestock.card.featured')}
             </span>
           )}
           {spec.verifiedListing && (
             <span className="absolute left-2 bottom-2 rounded-full bg-green-600 px-2 py-0.5 text-xs font-semibold text-white shadow">
-              ✓ Verified
+              {t('livestock.card.verified')}
             </span>
           )}
 
@@ -117,7 +119,7 @@ export function LivestockAnimalCard({
             <button
               type="button"
               onClick={toggleSave}
-              title={saved ? 'Unsave' : 'Save'}
+              title={saved ? t('livestock.card.unsave') : t('livestock.card.save')}
               className={`flex h-7 w-7 items-center justify-center rounded-full text-sm shadow backdrop-blur transition ${
                 saved ? 'bg-rose-500 text-white' : 'bg-white/80 text-gray-500 hover:bg-rose-50 hover:text-rose-500'
               }`}
@@ -127,7 +129,7 @@ export function LivestockAnimalCard({
             <button
               type="button"
               onClick={share}
-              title={copied ? 'Link copied!' : 'Share listing'}
+              title={copied ? t('livestock.card.copied') : t('livestock.card.share')}
               className="flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-xs text-gray-500 shadow backdrop-blur hover:bg-blue-50 hover:text-blue-600 transition"
             >
               {copied ? '✓' : '⬆'}
@@ -150,11 +152,27 @@ export function LivestockAnimalCard({
               <span className="font-medium text-green-700">🥛 {spec.milkYieldPerDay} L/day</span>
             )}
             {spec.ageYears != null && <span>📅 {spec.ageYears} yr</span>}
-            {spec.pregnant === true && <span className="font-medium text-rose-600">🤰 Pregnant</span>}
+            {spec.pregnant === true && (
+              <span className="font-medium text-rose-600">{t('livestock.card.pregnant')}</span>
+            )}
           </div>
           <p className="mt-3 text-xl font-bold text-green-800">{money(item.price)}</p>
-          {spec.negotiable && <p className="text-xs text-gray-400">Negotiable</p>}
+          {spec.negotiable && (
+            <p className="text-xs text-gray-400">{t('livestock.card.negotiable')}</p>
+          )}
           <p className="mt-1 truncate text-sm text-gray-500">📍 {item.location}</p>
+        </div>
+
+        {/* Inline price guide prompt (Animall-style) */}
+        <div className="mx-4 mb-3 flex items-center justify-between rounded-xl bg-amber-50 px-3 py-2 ring-1 ring-amber-200">
+          <span className="text-xs text-amber-800">{t('livestock.card.knowPrice')}</span>
+          <Link
+            href="/marketplace/livestock/price-guide"
+            onClick={(e) => e.stopPropagation()}
+            className="text-xs font-semibold text-amber-700 hover:underline whitespace-nowrap"
+          >
+            {t('livestock.card.knowPriceBtn')}
+          </Link>
         </div>
       </Link>
 
@@ -165,26 +183,26 @@ export function LivestockAnimalCard({
           rel="noopener noreferrer"
           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#25D366] py-2 text-sm font-semibold text-white hover:bg-[#1ebe5d] transition"
         >
-          💬 WhatsApp
+          {t('livestock.card.whatsapp')}
         </a>
         <Link
           href={`/marketplace/livestock/${item._id}#interested`}
           className="inline-flex items-center justify-center rounded-lg border border-green-700 px-3 py-2 text-sm font-semibold text-green-800 hover:bg-green-50"
         >
-          Contact
+          {t('livestock.card.contact')}
         </Link>
         {onAddToCompare && (
           <button
             type="button"
             onClick={() => onAddToCompare(item)}
-            title={isInCompare ? 'In compare list' : 'Add to compare'}
+            title={isInCompare ? t('livestock.card.inCompare') : t('livestock.card.addCompare')}
             className={`inline-flex items-center justify-center rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
               isInCompare
                 ? 'border-blue-400 bg-blue-50 text-blue-700'
                 : 'border-gray-300 text-gray-500 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600'
             }`}
           >
-            {isInCompare ? '✓' : '⇄'}
+            {isInCompare ? t('livestock.card.inCompare') : t('livestock.card.addCompare')}
           </button>
         )}
       </div>

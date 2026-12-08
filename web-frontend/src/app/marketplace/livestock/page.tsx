@@ -13,6 +13,7 @@ import {
   type CompareItem,
 } from '@/components/marketplace/livestock';
 import { ANIMAL_TYPES } from '@/lib/livestock/livestockSpecifications';
+import { useTranslation } from '@/lib/useTranslation';
 
 const STATIC_LIVESTOCK: LivestockListingCard[] = [
   {
@@ -157,6 +158,7 @@ const defaultFilters: LivestockFilterState = {
 };
 
 export default function AdvancedLivestockMarketplacePage() {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState<LivestockFilterState>(defaultFilters);
   const [searchInput, setSearchInput] = useState('');
   const [listings, setListings] = useState<LivestockListingCard[]>([]);
@@ -296,11 +298,11 @@ export default function AdvancedLivestockMarketplacePage() {
             </Link>
             <Link href="/marketplace/livestock/guide"
               className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-green-300 hover:bg-green-50">
-              📖 How to Buy/Sell
+              {t('livestock.page.howToGuide')}
             </Link>
             <Link href="/marketplace/livestock/price-guide"
               className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-green-300 hover:bg-green-50">
-              💰 Price Guide
+              {t('livestock.page.priceGuide')}
             </Link>
             <Link href="/marketplace" className="inline-flex items-center self-center text-sm font-medium text-green-800 underline">
               All categories
