@@ -3,23 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from '@/lib/useTranslation';
-
-interface NewsArticle {
-  _id?: string;
-  id?: string;
-  slug?: string;
-  title: string;
-  excerpt: string;
-  author: string | { name: string };
-  publishedAt: string;
-  category: string;
-  image: string | { url: string };
-  readTime: string;
-  featured: boolean;
-  tags: string[];
-  source?: string;
-  views?: number;
-}
+import { STATIC_NEWS_ARTICLES, type NewsArticle } from '@/data/staticNews';
 
 const CATEGORIES = [
   { id: 'all',            name: 'All News',       emoji: '📰', dbCat: null },
@@ -65,113 +49,6 @@ const CAT_COLORS: Record<string, string> = {
   events: 'bg-violet-100 text-violet-800',
 };
 
-const STATIC_ARTICLES: NewsArticle[] = [
-  {
-    id: 'pm-kisan-update-2026',
-    slug: 'pm-kisan-update-2026',
-    title: 'PM-KISAN 19th Instalment: ₹2,000 credited to 9 crore farmers',
-    excerpt: 'The government released the 19th instalment of PM-KISAN, transferring ₹2,000 directly into the bank accounts of over 9 crore eligible farmers across India.',
-    author: 'KisaanMela Desk',
-    publishedAt: '2026-11-20T08:00:00Z',
-    category: 'policy',
-    image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&h=500&fit=crop',
-    readTime: '3 min read',
-    featured: true,
-    tags: ['PM-KISAN', 'Direct Benefit Transfer', 'Farmer Income'],
-  },
-  {
-    id: 'rabi-sowing-2026',
-    slug: 'rabi-sowing-2026',
-    title: 'Rabi sowing 2026-27: Wheat area up 8% over last year',
-    excerpt: 'Early data from state agriculture departments shows wheat sowing has covered 24.5 million hectares, buoyed by good soil moisture and timely rainfall in Punjab and Haryana.',
-    author: 'Agri Bureau',
-    publishedAt: '2026-11-15T09:30:00Z',
-    category: 'agriculture',
-    image: 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&h=500&fit=crop',
-    readTime: '4 min read',
-    featured: true,
-    tags: ['Rabi', 'Wheat', 'Sowing Season'],
-  },
-  {
-    id: 'msp-wheat-mustard-2026',
-    slug: 'msp-wheat-mustard-2026',
-    title: 'Government raises MSP for wheat by ₹150, mustard by ₹300',
-    excerpt: 'The Cabinet Committee on Economic Affairs approved higher Minimum Support Prices for key rabi crops, boosting farmer returns ahead of the 2026-27 harvest season.',
-    author: 'Policy Desk',
-    publishedAt: '2026-10-28T10:00:00Z',
-    category: 'policy',
-    image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=800&h=500&fit=crop',
-    readTime: '3 min read',
-    featured: false,
-    tags: ['MSP', 'Wheat', 'Mustard', 'Price Support'],
-  },
-  {
-    id: 'drone-spraying-subsidy',
-    slug: 'drone-spraying-subsidy',
-    title: '50% subsidy on agricultural drones: how to apply',
-    excerpt: 'Under the RKVY scheme, farmers can now claim up to 50% subsidy on drone purchases for pesticide and fertiliser spraying. Here\'s the step-by-step guide.',
-    author: 'Tech Desk',
-    publishedAt: '2026-10-10T07:00:00Z',
-    category: 'technology',
-    image: 'https://images.unsplash.com/photo-1508614999368-9260051292e5?w=800&h=500&fit=crop',
-    readTime: '5 min read',
-    featured: false,
-    tags: ['Drone', 'Subsidy', 'RKVY', 'Technology'],
-  },
-  {
-    id: 'mandi-prices-oct-2026',
-    slug: 'mandi-prices-oct-2026',
-    title: 'Onion prices stabilise at ₹18-22/kg after government intervention',
-    excerpt: 'After weeks of volatility, onion mandi prices have settled following NCCF procurement and relaxed export norms, providing relief to both farmers and consumers.',
-    author: 'Markets Desk',
-    publishedAt: '2026-10-05T11:00:00Z',
-    category: 'market',
-    image: 'https://images.unsplash.com/photo-1588512285341-c481fb6de19d?w=800&h=500&fit=crop',
-    readTime: '3 min read',
-    featured: false,
-    tags: ['Onion', 'Mandi', 'Price Stabilisation'],
-  },
-  {
-    id: 'farmer-story-rajasthan-drip',
-    slug: 'farmer-story-rajasthan-drip',
-    title: 'How drip irrigation helped a Rajasthan farmer triple his tomato yield',
-    excerpt: 'Suresh Patel from Sikar district switched to drip irrigation two seasons ago. His water use fell 40% while his tomato yield jumped from 8 tonnes to 24 tonnes per acre.',
-    author: 'Field Reporter',
-    publishedAt: '2026-09-18T08:00:00Z',
-    category: 'farmer-stories',
-    image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=800&h=500&fit=crop',
-    readTime: '6 min read',
-    featured: true,
-    tags: ['Drip Irrigation', 'Tomato', 'Success Story', 'Rajasthan'],
-  },
-  {
-    id: 'organic-export-growth',
-    slug: 'organic-export-growth',
-    title: 'India\'s organic produce exports cross $1.5 billion — highest ever',
-    excerpt: 'APEDA data shows organic product exports from India reached a record $1.57 billion in FY 2025-26, with spices, oilseeds and processed foods leading the surge.',
-    author: 'Trade Desk',
-    publishedAt: '2026-09-05T10:30:00Z',
-    category: 'export',
-    image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&h=500&fit=crop',
-    readTime: '4 min read',
-    featured: false,
-    tags: ['Organic', 'Export', 'APEDA', 'Spices'],
-  },
-  {
-    id: 'kisan-credit-card-expansion',
-    slug: 'kisan-credit-card-expansion',
-    title: 'KCC loan limit raised to ₹5 lakh; animal husbandry farmers included',
-    excerpt: 'The Union Budget extended the Kisan Credit Card scheme to cover fishermen and animal husbandry farmers, raising the collateral-free loan ceiling to ₹5 lakh.',
-    author: 'Finance Desk',
-    publishedAt: '2026-08-25T09:00:00Z',
-    category: 'policy',
-    image: 'https://images.unsplash.com/photo-1520637836993-4f79578f97dc?w=800&h=500&fit=crop',
-    readTime: '4 min read',
-    featured: false,
-    tags: ['KCC', 'Loan', 'Animal Husbandry', 'Fisheries'],
-  },
-];
-
 function CategoryBadge({ category }: { category: string }) {
   const cat = CATEGORIES.find((c) => c.dbCat === category || c.id === category);
   return (
@@ -198,10 +75,10 @@ export default function NewsPage() {
         if (j.success && j.data?.articles?.length > 0) {
           setArticles(j.data.articles);
         } else {
-          setArticles(STATIC_ARTICLES);
+          setArticles(STATIC_NEWS_ARTICLES);
         }
       } catch {
-        setArticles(STATIC_ARTICLES);
+        setArticles(STATIC_NEWS_ARTICLES);
       } finally {
         setLoading(false);
       }

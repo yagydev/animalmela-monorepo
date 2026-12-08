@@ -1,0 +1,148 @@
+export interface NewsArticle {
+  _id?: string;
+  id?: string;
+  slug?: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  author: string | { name: string };
+  publishedAt: string;
+  category: string;
+  image: string | { url: string };
+  readTime: string;
+  featured: boolean;
+  tags: string[];
+  source?: string;
+  views?: number;
+}
+
+export const STATIC_NEWS_ARTICLES: NewsArticle[] = [
+  {
+    id: 'pm-kisan-update-2026',
+    slug: 'pm-kisan-update-2026',
+    title: 'PM-KISAN 19th Instalment: ₹2,000 credited to 9 crore farmers',
+    excerpt: 'The government released the 19th instalment of PM-KISAN, transferring ₹2,000 directly into the bank accounts of over 9 crore eligible farmers across India.',
+    content: `The Central Government released the 19th instalment of the Pradhan Mantri Kisan Samman Nidhi (PM-KISAN) scheme in November 2026, crediting ₹2,000 directly into the bank accounts of over 9 crore eligible farmers.\n\n## Who is eligible?\n\nFarmers with up to 2 hectares of cultivable land and whose family income is below the prescribed threshold are eligible. The annual benefit under PM-KISAN is ₹6,000, paid in three equal instalments of ₹2,000 each.\n\n## How to check your payment status\n\n1. Visit **pmkisan.gov.in**\n2. Click on "Know Your Status"\n3. Enter your Aadhaar or bank account number\n4. View your instalment history\n\n## Common reasons for missed payments\n\n- eKYC not completed\n- Bank account not linked with Aadhaar\n- Land records not updated\n- Name mismatch between Aadhaar and land records\n\nFor assistance, contact your nearest Common Service Centre (CSC) or call the PM-KISAN helpline at **155261**.`,
+    author: 'KisaanMela Desk',
+    publishedAt: '2026-11-20T08:00:00Z',
+    category: 'policy',
+    image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1200&h=600&fit=crop',
+    readTime: '3 min read',
+    featured: true,
+    tags: ['PM-KISAN', 'Direct Benefit Transfer', 'Farmer Income'],
+    source: 'Ministry of Agriculture',
+    views: 42500,
+  },
+  {
+    id: 'rabi-sowing-2026',
+    slug: 'rabi-sowing-2026',
+    title: 'Rabi sowing 2026-27: Wheat area up 8% over last year',
+    excerpt: 'Early data from state agriculture departments shows wheat sowing has covered 24.5 million hectares, buoyed by good soil moisture and timely rainfall in Punjab and Haryana.',
+    content: `Early crop progress data from the Ministry of Agriculture shows that wheat sowing during Rabi 2026-27 has covered **24.5 million hectares** as of late November 2026, up 8% from the same period last year.\n\n## State-wise progress\n\n- **Punjab**: 3.5 million hectares, up 5%\n- **Haryana**: 2.4 million hectares, up 7%\n- **Uttar Pradesh**: 9.8 million hectares, up 10%\n- **Madhya Pradesh**: 5.2 million hectares, up 8%\n\n## Why sowing is higher\n\nAgricultural scientists attribute the increase to favourable pre-sowing rains in October, good soil moisture retention after the kharif season, and higher MSP announced by the government (₹2,425/quintal for wheat in 2026-27).\n\n## Tips for good wheat yield\n\n1. Sow HD-2967 or WH-1105 varieties for best results\n2. Apply recommended doses of urea (120 kg/ha)\n3. Ensure timely first irrigation at the crown root stage (21 days after sowing)\n4. Watch for yellow rust — spray Propiconazole if spotted early`,
+    author: 'Agri Bureau',
+    publishedAt: '2026-11-15T09:30:00Z',
+    category: 'agriculture',
+    image: 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=1200&h=600&fit=crop',
+    readTime: '4 min read',
+    featured: true,
+    tags: ['Rabi', 'Wheat', 'Sowing Season'],
+    source: 'Ministry of Agriculture',
+    views: 18200,
+  },
+  {
+    id: 'msp-wheat-mustard-2026',
+    slug: 'msp-wheat-mustard-2026',
+    title: 'Government raises MSP for wheat by ₹150, mustard by ₹300',
+    excerpt: 'The Cabinet Committee on Economic Affairs approved higher Minimum Support Prices for key rabi crops, boosting farmer returns ahead of the 2026-27 harvest season.',
+    content: `The Cabinet Committee on Economic Affairs (CCEA) approved significantly higher Minimum Support Prices (MSP) for key rabi crops for the 2026-27 marketing season.\n\n## New MSP rates\n\n| Crop | MSP 2026-27 | MSP 2025-26 | Increase |\n|------|------------|------------|----------|\n| Wheat | ₹2,425/quintal | ₹2,275/quintal | +₹150 |\n| Mustard/Rapeseed | ₹5,650/quintal | ₹5,350/quintal | +₹300 |\n| Gram (Chana) | ₹5,850/quintal | ₹5,440/quintal | +₹410 |\n| Lentil (Masur) | ₹6,900/quintal | ₹6,425/quintal | +₹475 |\n\n## What is MSP?\n\nMSP is the minimum price at which the government guarantees to purchase crops from farmers, protecting them from price crashes after a good harvest. For wheat, government procurement happens through the Food Corporation of India (FCI) and state agencies.\n\n## How to sell at MSP\n\n1. Register on your state's e-procurement portal\n2. Bring produce to a designated mandi on the announced procurement date\n3. Ensure moisture level is within prescribed limits (12% for wheat)\n4. Carry your land records and Aadhaar for verification`,
+    author: 'Policy Desk',
+    publishedAt: '2026-10-28T10:00:00Z',
+    category: 'policy',
+    image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1200&h=600&fit=crop',
+    readTime: '3 min read',
+    featured: false,
+    tags: ['MSP', 'Wheat', 'Mustard', 'Price Support'],
+    source: 'Ministry of Agriculture',
+    views: 31400,
+  },
+  {
+    id: 'drone-spraying-subsidy',
+    slug: 'drone-spraying-subsidy',
+    title: '50% subsidy on agricultural drones: how to apply',
+    excerpt: "Under the RKVY scheme, farmers can now claim up to 50% subsidy on drone purchases for pesticide and fertiliser spraying. Here's the step-by-step guide.",
+    content: `The government has announced a 50% subsidy on agricultural drones under the Rashtriya Krishi Vikas Yojana (RKVY), making precision drone technology accessible to small and medium farmers.\n\n## Subsidy details\n\n- **Small farmers** (< 1 ha land): 50% subsidy, up to ₹2.5 lakh\n- **Other farmers**: 40% subsidy, up to ₹2 lakh\n- **FPO members**: Additional 10% if purchased through a registered FPO\n\n## Eligible drones\n\nOnly DGCA-type-certified agricultural drones qualify. Popular approved models include:\n- Throttle Aerospace Systems AG-365\n- IdeaForge RYNO\n- Garuda Aerospace Droni Pro\n\n## How to apply\n\n1. Visit your state's agriculture department portal\n2. Submit land ownership documents and Aadhaar\n3. Get a quotation from a DGCA-certified dealer\n4. Apply online via DBT Agriculture portal (dbtbharat.gov.in)\n5. After approval, purchase the drone and submit bills for reimbursement\n\n## Benefits of drone spraying\n\n- 40% reduction in pesticide consumption\n- 10x faster than manual spraying\n- Uniform coverage, especially on hilly terrain\n- Reduced operator exposure to chemicals`,
+    author: 'Tech Desk',
+    publishedAt: '2026-10-10T07:00:00Z',
+    category: 'technology',
+    image: 'https://images.unsplash.com/photo-1508614999368-9260051292e5?w=1200&h=600&fit=crop',
+    readTime: '5 min read',
+    featured: false,
+    tags: ['Drone', 'Subsidy', 'RKVY', 'Technology'],
+    source: 'Ministry of Agriculture',
+    views: 26800,
+  },
+  {
+    id: 'mandi-prices-oct-2026',
+    slug: 'mandi-prices-oct-2026',
+    title: 'Onion prices stabilise at ₹18-22/kg after government intervention',
+    excerpt: 'After weeks of volatility, onion mandi prices have settled following NCCF procurement and relaxed export norms, providing relief to both farmers and consumers.',
+    content: `Onion prices at major mandis across India have stabilised in the ₹18-22/kg range after weeks of price swings, following a series of government interventions.\n\n## What happened?\n\nHeavy rains damaged the late kharif onion crop in Nashik and Solapur districts of Maharashtra, the country's largest onion-producing belt, in September 2026. This pushed retail onion prices to ₹60-80/kg in metros.\n\n## Government actions\n\n- **NCCF procurement**: The National Cooperative Exports Limited (NCEL) and NCCF purchased 5 lakh tonnes of onions from farmers at ₹28-35/kg\n- **Export controls**: The government capped onion exports at 50,000 tonnes/month temporarily\n- **Buffer stock release**: 2 lakh tonnes from buffer stock were released to major wholesale markets\n\n## Current mandi prices (Nov 2026)\n\n| Market | Variety | Wholesale (₹/quintal) |\n|--------|---------|---------------------|\n| Lasalgaon (Nashik) | Medium | 1,850-2,200 |\n| Pune Phulgaon | Medium | 1,900-2,100 |\n| Delhi Azadpur | Nasik | 2,000-2,400 |\n| Kolkata Mechua | Mixed | 2,100-2,500 |\n\nFarmers are advised to check the **Agmarknet portal** (agmarknet.gov.in) for daily mandi prices before selling.`,
+    author: 'Markets Desk',
+    publishedAt: '2026-10-05T11:00:00Z',
+    category: 'market',
+    image: 'https://images.unsplash.com/photo-1588512285341-c481fb6de19d?w=1200&h=600&fit=crop',
+    readTime: '3 min read',
+    featured: false,
+    tags: ['Onion', 'Mandi', 'Price Stabilisation'],
+    source: 'Agmarknet',
+    views: 55200,
+  },
+  {
+    id: 'farmer-story-rajasthan-drip',
+    slug: 'farmer-story-rajasthan-drip',
+    title: 'How drip irrigation helped a Rajasthan farmer triple his tomato yield',
+    excerpt: 'Suresh Patel from Sikar district switched to drip irrigation two seasons ago. His water use fell 40% while his tomato yield jumped from 8 tonnes to 24 tonnes per acre.',
+    content: `Suresh Patel, a 42-year-old farmer from Fatehpur tehsil in Sikar district, Rajasthan, was struggling with an erratic water table and rising fertiliser costs. Two growing seasons ago, he decided to install a drip irrigation system with the help of a PMKSY subsidy.\n\n## The transformation\n\nBefore drip irrigation, Suresh irrigated his 3-acre tomato field using flood irrigation. He used 45 lakh litres of water per season, and his tomato yield averaged 8 tonnes per acre.\n\nAfter installing the drip system:\n- Water consumption dropped to 27 lakh litres (40% reduction)\n- Fertiliser use dropped by 30% (through fertigation — adding nutrients via the drip lines)\n- Tomato yield jumped to **24 tonnes per acre** — a 3x increase\n- Net profit improved from ₹40,000/acre to ₹1.8 lakh/acre\n\n## How he got the subsidy\n\nSuresh applied for the PM Krishi Sinchayee Yojana (PMKSY) subsidy through the Rajasthan agriculture department portal. As a small farmer (< 2 ha), he received a **55% subsidy** on the drip system cost.\n\n> "The first season was scary — I was not sure the drip system would give the same results. But the tomatoes came out more uniform in size, and the buyer from Jaipur paid a premium because of the quality." — Suresh Patel\n\n## Advice for other farmers\n\n1. Contact your block agriculture officer for PMKSY application\n2. Install pressure gauges at each sub-main to monitor flow\n3. Flush drip lines weekly to prevent clogging\n4. Combine with mulching for best water savings`,
+    author: 'Field Reporter',
+    publishedAt: '2026-09-18T08:00:00Z',
+    category: 'farmer-stories',
+    image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1200&h=600&fit=crop',
+    readTime: '6 min read',
+    featured: true,
+    tags: ['Drip Irrigation', 'Tomato', 'Success Story', 'Rajasthan'],
+    source: 'KisaanMela Field Report',
+    views: 38900,
+  },
+  {
+    id: 'organic-export-growth',
+    slug: 'organic-export-growth',
+    title: "India's organic produce exports cross $1.5 billion — highest ever",
+    excerpt: "APEDA data shows organic product exports from India reached a record $1.57 billion in FY 2025-26, with spices, oilseeds and processed foods leading the surge.",
+    content: `India's organic product exports reached a record **$1.57 billion** in FY 2025-26, the highest ever, according to data released by the Agricultural and Processed Food Products Export Development Authority (APEDA).\n\n## What's driving the growth\n\n- Rising global demand for certified organic food, especially in EU, USA, and Japan\n- More Indian farmers getting organic certification under PGS-India and NPOP\n- Government export incentives under RoDTEP (Remission of Duties and Taxes on Exported Products)\n- Better cold chain infrastructure at major export hubs\n\n## Top exported organic products\n\n| Product | Export Value (FY26) | Growth YoY |\n|---------|--------------------|-----------|\n| Spices (turmeric, pepper, cardamom) | $420M | +18% |\n| Oilseeds (sesame, flax) | $310M | +24% |\n| Processed food (cereals, pulses) | $280M | +15% |\n| Fresh produce (mango, grapes) | $195M | +31% |\n| Tea & coffee | $180M | +11% |\n\n## How to get organic certified\n\nFarmers interested in organic certification can apply under:\n- **NPOP** (National Programme for Organic Production) — for export\n- **PGS-India** (Participatory Guarantee System) — for domestic markets, free of charge\n\nContact your nearest Krishi Vigyan Kendra (KVK) for guidance on starting the 3-year conversion period.`,
+    author: 'Trade Desk',
+    publishedAt: '2026-09-05T10:30:00Z',
+    category: 'export',
+    image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1200&h=600&fit=crop',
+    readTime: '4 min read',
+    featured: false,
+    tags: ['Organic', 'Export', 'APEDA', 'Spices'],
+    source: 'APEDA',
+    views: 22100,
+  },
+  {
+    id: 'kisan-credit-card-expansion',
+    slug: 'kisan-credit-card-expansion',
+    title: 'KCC loan limit raised to ₹5 lakh; animal husbandry farmers included',
+    excerpt: 'The Union Budget extended the Kisan Credit Card scheme to cover fishermen and animal husbandry farmers, raising the collateral-free loan ceiling to ₹5 lakh.',
+    content: `The Union Budget 2026-27 brought significant relief to India's farming community by enhancing the Kisan Credit Card (KCC) scheme. Two major changes have been announced:\n\n## 1. Increased loan limit\n\nThe collateral-free KCC loan ceiling has been raised from **₹1.6 lakh to ₹5 lakh**. Farmers with good repayment history can avail loans up to ₹5 lakh without pledging land or other assets as security.\n\n## 2. Expanded coverage\n\nThe scheme now covers:\n- **Fishermen** — for boats, nets, and working capital\n- **Animal husbandry farmers** — for cattle, poultry, and goat rearing\n- **Allied activity farmers** — for bee-keeping, sericulture, etc.\n\n## Interest rates\n\nKCC loans up to ₹3 lakh carry a concessional interest rate of **4% per annum** (after 3% interest subvention from the government). Above ₹3 lakh, the rate is 7-9% depending on the bank.\n\n## How to apply\n\n1. Visit your nearest branch of a commercial bank, cooperative bank, or RRB\n2. Carry land records / fisherman registration / animal husbandry registration\n3. Submit Aadhaar, PAN, and 2 passport photos\n4. The bank issues the KCC within 14 working days after verification\n\n## Renewing your KCC\n\nKCC is valid for 5 years and can be renewed by clearing outstanding dues and submitting updated land/activity records.`,
+    author: 'Finance Desk',
+    publishedAt: '2026-08-25T09:00:00Z',
+    category: 'policy',
+    image: 'https://images.unsplash.com/photo-1520637836993-4f79578f97dc?w=1200&h=600&fit=crop',
+    readTime: '4 min read',
+    featured: false,
+    tags: ['KCC', 'Loan', 'Animal Husbandry', 'Fisheries'],
+    source: 'Ministry of Finance',
+    views: 29700,
+  },
+];

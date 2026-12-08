@@ -3,23 +3,7 @@
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-
-interface NewsArticle {
-  _id?: string;
-  slug?: string;
-  title: string;
-  excerpt: string;
-  content: string;
-  author: string | { name: string };
-  publishedAt: string;
-  category: string;
-  image: string | { url: string };
-  readTime: string;
-  featured: boolean;
-  tags: string[];
-  source?: string;
-  views?: number;
-}
+import { STATIC_NEWS_ARTICLES, type NewsArticle } from '@/data/staticNews';
 
 const CAT_META: Record<string, { name: string; emoji: string; color: string }> = {
   policy:           { name: 'Govt Schemes',   emoji: '🏛️', color: 'bg-blue-100 text-blue-800' },
@@ -62,10 +46,29 @@ export default function NewsDetailPage() {
           setArticle(j.data.article);
           setRelated(j.data.related || []);
         } else {
+          // fall back to static articles if the DB has no matching entry
+          const staticMatch = STATIC_NEWS_ARTICLES.find(
+            (a) => a.slug === id || a.id === id
+          );
+          if (staticMatch) {
+            setArticle(staticMatch);
+            setRelated(STATIC_NEWS_ARTICLES.filter((a) => a.slug !== id && a.category === staticMatch.category).slice(0, 3));
+          } else {
+            setNotFound(true);
+          }
+        }
+      })
+      .catch(() => {
+        const staticMatch = STATIC_NEWS_ARTICLES.find(
+          (a) => a.slug === id || a.id === id
+        );
+        if (staticMatch) {
+          setArticle(staticMatch);
+          setRelated(STATIC_NEWS_ARTICLES.filter((a) => a.slug !== id && a.category === staticMatch.category).slice(0, 3));
+        } else {
           setNotFound(true);
         }
       })
-      .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -148,10 +151,45 @@ export default function NewsDetailPage() {
               {article.excerpt}
             </p>
 
-            <div className="mt-8 space-y-5 text-gray-700 leading-relaxed">
-              {article.content.split('\n\n').map((para, i) => (
-                <p key={i}>{para}</p>
-              ))}
+            <div className="mt-8 space-y-4 text-gray-700 leading-relaxed">
+              {article.content.split('\n\n').map((para, i) => {
+                if (para.startsWith('## ')) {
+                  return <h2 key={i} className="mt-6 text-xl font-bold text-gray-900">{para.slice(3)}</h2>;
+                }
+                if (para.startsWith('# ')) {
+                  return <h1 key={i} className="mt-6 text-2xl font-bold text-gray-900">{para.slice(2)}</h1>;
+                }
+                if (para.startsWith('> ')) {
+                  return <blockquote key={i} className="border-l-4 border-green-400 pl-4 italic text-gray-600">{para.slice(2)}</blockquote>;
+                }
+                if (para.includes('|') && para.trim().startsWith('|')) {
+                  const rows = para.trim().split('\n').filter((r) => !r.match(/^\|[-| ]+\|$/));
+                  return (
+                    <div key={i} className="overflow-x-auto">
+                      <table className="min-w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
+                        <tbody>
+                          {rows.map((row, ri) => (
+                            <tr key={ri} className={ri === 0 ? 'bg-green-50 font-semibold' : 'even:bg-gray-50'}>
+                              {row.split('|').filter((_, ci) => ci > 0 && ci < row.split('|').length - 1).map((cell, ci) => (
+                                <td key={ci} className="px-3 py-2 border-b border-gray-200">{cell.trim()}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                }
+                if (para.startsWith('- ') || para.startsWith('1. ')) {
+                  const items = para.split('\n');
+                  return (
+                    <ul key={i} className="list-disc pl-6 space-y-1">
+                      {items.map((item, ii) => <li key={ii}>{item.replace(/^[-\d]+[.)]\s*/, '').replace(/\*\*(.*?)\*\*/g, '$1')}</li>)}
+                    </ul>
+                  );
+                }
+                return <p key={i}>{para.replace(/\*\*(.*?)\*\*/g, '$1')}</p>;
+              })}
             </div>
 
             <div className="mt-8 flex flex-wrap gap-2">
