@@ -2,5 +2,5 @@
   "version": 2,
   "framework": "nextjs",
   "regions": ["bom1"],
-  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ../package.json ../package-lock.json"
+  "ignoreCommand": "if git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ../package.json ../package-lock.json; then exit 0; else exit 1; fi"
 }
