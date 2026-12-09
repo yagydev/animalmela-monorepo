@@ -99,3 +99,65 @@ export async function submitLead(payload: LeadPayload) {
     auth: false,
   });
 }
+
+// ── Seller / dashboard ────────────────────────────────────────
+
+export type SellerLead = {
+  _id: string;
+  listingId: string;
+  listingTitle?: string;
+  buyerName: string;
+  buyerPhone: string;
+  buyerMessage?: string;
+  status: 'new' | 'contacted' | 'closed' | 'spam';
+  createdAt: string;
+};
+
+type DashboardResponse = {
+  success: boolean;
+  data: {
+    listings?: LivestockListing[];
+    leads?: SellerLead[];
+    rating?: { avg: number | null; count: number };
+  };
+};
+
+export async function fetchSellerDashboard() {
+  return apiRequest<DashboardResponse>('/api/marketplace/livestock/dashboard?role=seller');
+}
+
+export async function fetchMyListings() {
+  return apiRequest<{ success: boolean; data: LivestockListing[] }>('/api/marketplace/livestock/mine');
+}
+
+export async function updateLeadStatus(leadId: string, status: SellerLead['status']) {
+  return apiRequest<{ success: boolean }>(`/api/marketplace/livestock/leads/${encodeURIComponent(leadId)}`, {
+    method: 'PATCH',
+    body: { status },
+  });
+}
+
+export type CreateListingPayload = {
+  name: string;
+  description: string;
+  price: number;
+  location: string;
+  images: string[];
+  sellerName?: string;
+  sellerPhone?: string;
+  specifications?: {
+    animalType?: string;
+    breed?: string;
+    milkYieldPerDay?: number;
+    age?: number;
+    ageUnit?: string;
+    weight?: number;
+  };
+};
+
+export async function createListing(payload: CreateListingPayload) {
+  return apiRequest<{ success: boolean; data?: { _id: string }; error?: string }>(
+    '/api/marketplace/livestock',
+    { method: 'POST', body: payload }
+  );
+}

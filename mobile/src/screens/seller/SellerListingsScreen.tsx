@@ -1,276 +1,157 @@
-// src/screens/seller/SellerListingsScreen.tsx
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
+  ActivityIndicator,
+  FlatList,
+  Image,
   RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialIcons';
+import { fetchMyListings, LivestockListing } from '@/api/livestock';
 
-const SellerListingsScreen: React.FC = () => {
+function money(n: number) {
+  return `₹${Number(n).toLocaleString('en-IN')}`;
+}
+
+const STATUS_LABEL: Record<string, { label: string; color: string; bg: string }> = {
+  approved: { label: 'Live', color: '#15803d', bg: '#dcfce7' },
+  pending: { label: 'Pending', color: '#92400e', bg: '#fef3c7' },
+  rejected: { label: 'Rejected', color: '#991b1b', bg: '#fee2e2' },
+};
+
+function StatusPill({ status }: { status: string }) {
+  const s = STATUS_LABEL[status] ?? { label: status, color: '#374151', bg: '#f3f4f6' };
+  return (
+    <View style={[styles.pill, { backgroundColor: s.bg }]}>
+      <Text style={[styles.pillText, { color: s.color }]}>{s.label}</Text>
+    </View>
+  );
+}
+
+function ListingRow({ item }: { item: LivestockListing }) {
+  const thumb = item.images?.[0];
+  const spec = item.specifications || {};
+  return (
+    <View style={styles.row}>
+      {thumb ? (
+        <Image source={{ uri: thumb }} style={styles.thumb} resizeMode="cover" />
+      ) : (
+        <View style={[styles.thumb, styles.thumbPlaceholder]}>
+          <Text style={{ fontSize: 24 }}>🐄</Text>
+        </View>
+      )}
+      <View style={styles.rowBody}>
+        <View style={styles.rowTop}>
+          <Text style={styles.rowName} numberOfLines={1}>{item.name}</Text>
+          <StatusPill status={item.status || 'pending'} />
+        </View>
+        <Text style={styles.rowPrice}>{money(item.price)}</Text>
+        <Text style={styles.rowMeta} numberOfLines={1}>
+          {[spec.animalType, spec.breed, item.location].filter(Boolean).join(' · ')}
+        </Text>
+        {(item.status === 'rejected') && (
+          <Text style={styles.rejectedNote}>Rejected — please re-submit with correct details.</Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+export default function SellerListingsScreen() {
+  const [listings, setListings] = useState<LivestockListing[]>([]);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const onRefresh = React.useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => {
-      setRefreshing(false);
-    }, 2000);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError(null);
+    const result = await fetchMyListings();
+    if (result.ok) {
+      setListings(result.data.data ?? []);
+    } else {
+      setError(result.status === 401 ? 'Please sign in to see your listings.' : 'Could not load listings.');
+    }
+    setLoading(false);
+    setRefreshing(false);
   }, []);
 
-  // Mock listings data
-  const listings = [
-    {
-      id: '1',
-      title: 'High Quality Cattle #1',
-      category: 'Cattle',
-      price: 60000,
-      status: 'active',
-      views: 45,
-      inquiries: 3,
-      image: 'pets',
-    },
-    {
-      id: '2',
-      title: 'Premium Goat #2',
-      category: 'Goat',
-      price: 25000,
-      status: 'paused',
-      views: 23,
-      inquiries: 1,
-      image: 'pets',
-    },
-    {
-      id: '3',
-      title: 'Healthy Sheep #3',
-      category: 'Sheep',
-      price: 18000,
-      status: 'sold',
-      views: 67,
-      inquiries: 5,
-      image: 'pets',
-    },
-  ];
+  useEffect(() => { load(); }, [load]);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'active':
-        return '#10b981';
-      case 'paused':
-        return '#f59e0b';
-      case 'sold':
-        return '#6b7280';
-      default:
-        return '#6b7280';
-    }
-  };
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    load(true);
+  }, [load]);
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#16a34a" />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Listings</Text>
-        <TouchableOpacity style={styles.addButton}>
-          <Icon name="add" size={24} color="#ffffff" />
-        </TouchableOpacity>
+        <Text style={styles.headerSub}>{listings.length} listing{listings.length !== 1 ? 's' : ''}</Text>
       </View>
 
-      <ScrollView
-        style={styles.content}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        {listings.map((listing) => (
-          <View key={listing.id} style={styles.listingCard}>
-            <View style={styles.listingImage}>
-              <Icon name={listing.image} size={32} color="#9ca3af" />
+      {error ? (
+        <View style={styles.center}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => load()}>
+            <Text style={styles.retryBtnText}>Try again</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <FlatList
+          data={listings}
+          keyExtractor={(item) => item._id}
+          contentContainerStyle={styles.list}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#16a34a" />}
+          renderItem={({ item }) => <ListingRow item={item} />}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Text style={styles.emptyEmoji}>🐾</Text>
+              <Text style={styles.emptyText}>No listings yet.</Text>
+              <Text style={styles.emptyHint}>Use the Create tab to add your first listing.</Text>
             </View>
-            
-            <View style={styles.listingContent}>
-              <Text style={styles.listingTitle}>{listing.title}</Text>
-              <Text style={styles.listingCategory}>{listing.category}</Text>
-              <Text style={styles.listingPrice}>₹{listing.price.toLocaleString()}</Text>
-              
-              <View style={styles.listingStats}>
-                <View style={styles.statItem}>
-                  <Icon name="visibility" size={16} color="#6b7280" />
-                  <Text style={styles.statText}>{listing.views}</Text>
-                </View>
-                <View style={styles.statItem}>
-                  <Icon name="chat" size={16} color="#6b7280" />
-                  <Text style={styles.statText}>{listing.inquiries}</Text>
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.listingActions}>
-              <View style={[styles.statusBadge, { backgroundColor: getStatusColor(listing.status) + '20' }]}>
-                <Text style={[styles.statusText, { color: getStatusColor(listing.status) }]}>
-                  {listing.status.charAt(0).toUpperCase() + listing.status.slice(1)}
-                </Text>
-              </View>
-              
-              <TouchableOpacity style={styles.actionButton}>
-                <Icon name="more-vert" size={20} color="#6b7280" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        ))}
-
-        {listings.length === 0 && (
-          <View style={styles.emptyState}>
-            <Icon name="pets" size={64} color="#d1d5db" />
-            <Text style={styles.emptyTitle}>No Listings Yet</Text>
-            <Text style={styles.emptySubtitle}>
-              Create your first livestock listing to start selling
-            </Text>
-            <TouchableOpacity style={styles.createButton}>
-              <Text style={styles.createButtonText}>Create Listing</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </ScrollView>
+          }
+        />
+      )}
     </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f9fafb',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1f2937',
-  },
-  addButton: {
-    backgroundColor: '#0ea5e9',
-    borderRadius: 20,
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-  },
-  listingCard: {
-    flexDirection: 'row',
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  listingImage: {
-    width: 60,
-    height: 60,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 16,
-  },
-  listingContent: {
-    flex: 1,
-  },
-  listingTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 4,
-  },
-  listingCategory: {
-    fontSize: 14,
-    color: '#6b7280',
-    marginBottom: 4,
-  },
-  listingPrice: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#059669',
-    marginBottom: 8,
-  },
-  listingStats: {
-    flexDirection: 'row',
-    gap: 16,
-  },
-  statItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  statText: {
-    fontSize: 12,
-    color: '#6b7280',
-    marginLeft: 4,
-  },
-  listingActions: {
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-  },
-  statusBadge: {
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    marginBottom: 8,
-  },
-  statusText: {
-    fontSize: 10,
-    fontWeight: '500',
-  },
-  actionButton: {
-    padding: 4,
-  },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#6b7280',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: '#9ca3af',
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 24,
-  },
-  createButton: {
-    backgroundColor: '#0ea5e9',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  createButtonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
+  container: { flex: 1, backgroundColor: '#f9fafb' },
+  header: { backgroundColor: '#15803d', paddingTop: 56, paddingHorizontal: 16, paddingBottom: 14 },
+  headerTitle: { fontSize: 22, fontWeight: '800', color: '#fff' },
+  headerSub: { fontSize: 13, color: '#bbf7d0', marginTop: 2 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  errorText: { color: '#dc2626', fontSize: 14, textAlign: 'center', marginBottom: 12 },
+  retryBtn: { backgroundColor: '#16a34a', borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10 },
+  retryBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  list: { padding: 12, paddingBottom: 32 },
+  separator: { height: 1, backgroundColor: '#f3f4f6' },
+  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 12, gap: 12 },
+  thumb: { width: 72, height: 72, borderRadius: 10 },
+  thumbPlaceholder: { backgroundColor: '#f0fdf4', justifyContent: 'center', alignItems: 'center' },
+  rowBody: { flex: 1 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowName: { fontSize: 14, fontWeight: '700', color: '#111827', flex: 1, marginRight: 6 },
+  rowPrice: { fontSize: 15, fontWeight: '800', color: '#15803d', marginTop: 2 },
+  rowMeta: { fontSize: 12, color: '#6b7280', marginTop: 2 },
+  rejectedNote: { fontSize: 11, color: '#dc2626', marginTop: 4 },
+  pill: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  pillText: { fontSize: 11, fontWeight: '700' },
+  empty: { alignItems: 'center', paddingTop: 60 },
+  emptyEmoji: { fontSize: 48, marginBottom: 12 },
+  emptyText: { fontSize: 16, fontWeight: '700', color: '#374151' },
+  emptyHint: { fontSize: 13, color: '#9ca3af', marginTop: 6 },
 });
-
-export default SellerListingsScreen;
