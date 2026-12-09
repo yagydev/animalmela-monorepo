@@ -1,26 +1,293 @@
-// src/screens/ListingDetailScreen.tsx
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { RootStackParamList } from '@/navigation/AppNavigator';
+import { fetchListingById, submitLead, LivestockListing } from '@/api/livestock';
 
-const ListingDetailScreen: React.FC = () => {
+type DetailRoute = RouteProp<RootStackParamList, 'ListingDetail'>;
+
+function money(n: number) {
+  return `₹${Number(n).toLocaleString('en-IN')}`;
+}
+
+function Stars({ value }: { value: number }) {
+  const full = Math.round(value);
   return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Listing Detail Screen - Coming Soon</Text>
+    <Text style={{ color: '#f59e0b', fontSize: 14, letterSpacing: 1 }}>
+      {'★'.repeat(full)}
+      <Text style={{ color: '#d1d5db' }}>{'★'.repeat(5 - full)}</Text>
+    </Text>
+  );
+}
+
+function SpecRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.specRow}>
+      <Text style={styles.specLabel}>{label}</Text>
+      <Text style={styles.specValue}>{value}</Text>
     </View>
   );
-};
+}
+
+export default function ListingDetailScreen() {
+  const route = useRoute<DetailRoute>();
+  const navigation = useNavigation();
+  const { listingId } = route.params;
+
+  const [listing, setListing] = useState<LivestockListing | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [imageIdx, setImageIdx] = useState(0);
+
+  // Enquiry form
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [msg, setMsg] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const result = await fetchListingById(listingId);
+    if (result.ok) {
+      setListing(result.data.data?.listing ?? null);
+    } else {
+      setError('Could not load listing.');
+    }
+    setLoading(false);
+  }, [listingId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const submitEnquiry = async () => {
+    if (!name.trim() || !phone.trim()) {
+      Alert.alert('Missing info', 'Please enter your name and phone number.');
+      return;
+    }
+    setSending(true);
+    const result = await submitLead({
+      listingId,
+      buyerName: name.trim(),
+      buyerPhone: phone.trim(),
+      buyerMessage: msg.trim() || undefined,
+      source: 'mobile',
+    });
+    setSending(false);
+    if (result.ok && result.data.success) {
+      setSent(true);
+      Alert.alert('Sent!', result.data.message || 'Seller will contact you soon.');
+    } else {
+      Alert.alert('Error', (result.ok ? result.data.error : result.error) || 'Could not send enquiry.');
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#16a34a" />
+      </View>
+    );
+  }
+
+  if (error || !listing) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.errorText}>{error || 'Listing not found.'}</Text>
+        <TouchableOpacity style={styles.btn} onPress={load}>
+          <Text style={styles.btnText}>Try again</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const spec = listing.specifications || {};
+  const images = listing.images?.length ? listing.images : [];
+  const seller = listing.sellerId;
+
+  return (
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      {/* Image */}
+      {images.length > 0 ? (
+        <View>
+          <Image source={{ uri: images[imageIdx] }} style={styles.hero} resizeMode="cover" />
+          {images.length > 1 && (
+            <View style={styles.dots}>
+              {images.map((_, i) => (
+                <TouchableOpacity key={i} onPress={() => setImageIdx(i)}>
+                  <View style={[styles.dot, i === imageIdx && styles.dotActive]} />
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </View>
+      ) : (
+        <View style={[styles.hero, styles.heroPlaceholder]}>
+          <Text style={{ fontSize: 56 }}>🐄</Text>
+        </View>
+      )}
+
+      <View style={styles.body}>
+        {/* Title + Price */}
+        <View style={styles.titleRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>{listing.name}</Text>
+            {spec.verifiedListing && (
+              <View style={styles.verifiedPill}>
+                <Text style={styles.verifiedText}>✓ Verified by KisaanMela</Text>
+              </View>
+            )}
+          </View>
+          <Text style={styles.price}>{money(listing.price)}</Text>
+        </View>
+        <Text style={styles.location}>📍 {listing.location}</Text>
+
+        {/* Specs */}
+        {(spec.animalType || spec.breed || spec.milkYieldPerDay != null || spec.age != null || spec.weight != null) && (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Details</Text>
+            {spec.animalType && <SpecRow label="Type" value={spec.animalType} />}
+            {spec.breed && <SpecRow label="Breed" value={spec.breed} />}
+            {spec.milkYieldPerDay != null && <SpecRow label="Milk yield" value={`${spec.milkYieldPerDay} L/day`} />}
+            {spec.age != null && <SpecRow label="Age" value={`${spec.age} ${spec.ageUnit || 'months'}`} />}
+            {spec.weight != null && <SpecRow label="Weight" value={`${spec.weight} kg`} />}
+          </View>
+        )}
+
+        {/* Description */}
+        {listing.description && (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>About this animal</Text>
+            <Text style={styles.description}>{listing.description}</Text>
+          </View>
+        )}
+
+        {/* Seller */}
+        {seller && (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Seller</Text>
+            <Text style={styles.sellerName}>{seller.name}</Text>
+            {seller.rating != null && seller.ratingCount != null && seller.ratingCount > 0 && (
+              <View style={styles.ratingRow}>
+                <Stars value={seller.rating} />
+                <Text style={styles.ratingCount}> ({seller.ratingCount})</Text>
+              </View>
+            )}
+            {seller.location && <Text style={styles.sellerLoc}>📍 {seller.location}</Text>}
+          </View>
+        )}
+
+        {/* Enquiry form */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Interested? Contact Seller</Text>
+          {sent ? (
+            <View style={styles.sentBox}>
+              <Text style={styles.sentEmoji}>✅</Text>
+              <Text style={styles.sentText}>Enquiry sent! Seller will call you.</Text>
+            </View>
+          ) : (
+            <>
+              <TextInput
+                style={styles.input}
+                placeholder="Your name"
+                value={name}
+                onChangeText={setName}
+                placeholderTextColor="#9ca3af"
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="Mobile number (10 digits)"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                maxLength={10}
+                placeholderTextColor="#9ca3af"
+              />
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder="Message (optional)"
+                value={msg}
+                onChangeText={setMsg}
+                multiline
+                numberOfLines={3}
+                placeholderTextColor="#9ca3af"
+              />
+              <TouchableOpacity
+                style={[styles.btn, { opacity: sending ? 0.6 : 1 }]}
+                onPress={submitEnquiry}
+                disabled={sending}
+              >
+                <Text style={styles.btnText}>
+                  {sending ? 'Sending…' : '📞 Contact Seller'}
+                </Text>
+              </TouchableOpacity>
+              <Text style={styles.disclaimer}>
+                ⚠️ Never send advance payment without seeing the animal in person.
+              </Text>
+            </>
+          )}
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f9fafb',
+  container: { flex: 1, backgroundColor: '#f9fafb' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  errorText: { color: '#dc2626', fontSize: 14, textAlign: 'center', marginBottom: 12 },
+  hero: { width: '100%', height: 260 },
+  heroPlaceholder: { backgroundColor: '#f0fdf4', justifyContent: 'center', alignItems: 'center' },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingVertical: 8 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#d1d5db' },
+  dotActive: { backgroundColor: '#16a34a' },
+  body: { padding: 16, gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  title: { fontSize: 20, fontWeight: '800', color: '#111827', flex: 1 },
+  price: { fontSize: 20, fontWeight: '800', color: '#15803d' },
+  location: { fontSize: 13, color: '#6b7280', marginTop: -4 },
+  verifiedPill: {
+    alignSelf: 'flex-start', marginTop: 4, backgroundColor: '#16a34a',
+    borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2,
   },
-  text: {
-    fontSize: 18,
-    color: '#6b7280',
+  verifiedText: { color: '#fff', fontSize: 10, fontWeight: '700' },
+  card: {
+    backgroundColor: '#fff', borderRadius: 14, padding: 14,
+    elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05, shadowRadius: 3,
   },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: '#111827', marginBottom: 8 },
+  specRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: '#f3f4f6' },
+  specLabel: { fontSize: 13, color: '#6b7280' },
+  specValue: { fontSize: 13, fontWeight: '600', color: '#111827' },
+  description: { fontSize: 14, color: '#374151', lineHeight: 21 },
+  sellerName: { fontSize: 16, fontWeight: '700', color: '#111827' },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  ratingCount: { fontSize: 13, color: '#6b7280' },
+  sellerLoc: { fontSize: 13, color: '#6b7280', marginTop: 4 },
+  input: {
+    borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 10,
+    paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#111827',
+    marginBottom: 10, backgroundColor: '#fafafa',
+  },
+  textArea: { height: 70, textAlignVertical: 'top' },
+  btn: {
+    backgroundColor: '#16a34a', borderRadius: 12, paddingVertical: 14,
+    alignItems: 'center', marginTop: 4,
+  },
+  btnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  sentBox: { alignItems: 'center', paddingVertical: 12 },
+  sentEmoji: { fontSize: 32 },
+  sentText: { fontSize: 15, fontWeight: '600', color: '#15803d', marginTop: 6, textAlign: 'center' },
+  disclaimer: { fontSize: 11, color: '#9ca3af', marginTop: 10, textAlign: 'center', lineHeight: 16 },
 });
-
-export default ListingDetailScreen;
