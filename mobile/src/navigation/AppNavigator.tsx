@@ -12,6 +12,7 @@ import ListingDetailScreen from '@/screens/ListingDetailScreen';
 import ChatDetailScreen from '@/screens/ChatDetailScreen';
 import PaymentScreen from '@/screens/PaymentScreen';
 import TransportRequestScreen from '@/screens/TransportRequestScreen';
+import SchemesScreen from '@/screens/SchemesScreen';
 
 export type RootStackParamList = {
   Auth: undefined;
@@ -21,6 +22,7 @@ export type RootStackParamList = {
   ChatDetail: { conversationId: string };
   Payment: { orderId: string; amount: number };
   TransportRequest: { orderId: string };
+  Schemes: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -79,6 +81,11 @@ const AppNavigator: React.FC = () => {
                 title: 'Transport Request',
                 headerBackTitle: 'Back',
               }}
+            />
+            <Stack.Screen
+              name="Schemes"
+              component={SchemesScreen}
+              options={{ headerShown: false }}
             />
           </>
         )}

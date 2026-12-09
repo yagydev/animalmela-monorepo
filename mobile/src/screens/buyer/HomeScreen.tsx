@@ -16,6 +16,26 @@ import { RootStackParamList } from '@/navigation/AppNavigator';
 import { useAuth } from '@/context/AuthContext';
 import { fetchListings, LivestockListing } from '@/api/livestock';
 
+function SchemesBanner({ onPress }: { onPress: () => void }) {
+  return (
+    <TouchableOpacity style={schemesBannerStyles.banner} onPress={onPress} activeOpacity={0.85}>
+      <Text style={schemesBannerStyles.icon}>🏛️</Text>
+      <View style={schemesBannerStyles.text}>
+        <Text style={schemesBannerStyles.title}>Government Schemes</Text>
+        <Text style={schemesBannerStyles.sub}>PM-KISAN, KCC, PMFBY & more →</Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+const schemesBannerStyles = StyleSheet.create({
+  banner: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f0fdf4', marginHorizontal: 12, marginBottom: 12, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: '#bbf7d0', gap: 12 },
+  icon: { fontSize: 28 },
+  text: { flex: 1 },
+  title: { fontSize: 14, fontWeight: '700', color: '#15803d' },
+  sub: { fontSize: 12, color: '#16a34a', marginTop: 1 },
+});
+
 type HomeNavProp = StackNavigationProp<RootStackParamList, 'Main'>;
 
 const CATEGORIES = [
@@ -189,6 +209,9 @@ const HomeScreen: React.FC = () => {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#16a34a" />}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.4}
+          ListHeaderComponent={
+            <SchemesBanner onPress={() => navigation.navigate('Schemes')} />
+          }
           renderItem={({ item }) => (
             <ListingCard
               item={item}
