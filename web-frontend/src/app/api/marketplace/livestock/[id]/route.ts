@@ -5,6 +5,7 @@ import SellerReview from '@/lib/models/SellerReview';
 import mongoose from 'mongoose';
 import { parseLivestockSpec } from '@/lib/livestock/livestockSpecifications';
 import { getSellerRating, isAdminVerified, withTrustedBadge } from '@/lib/marketplace/trust';
+import { requireUser, ownsOrAdmin } from '@/lib/auth/guard';
 
 type LeanListing = {
   _id: unknown;
@@ -97,5 +98,81 @@ export async function GET(
   } catch (error) {
     console.error('Livestock detail error:', error);
     return NextResponse.json({ success: false, error: 'Failed to fetch listing' }, { status: 500 });
+  }
+}
+
+const EDITABLE_FIELDS = ['name', 'description', 'price', 'location', 'images', 'specifications', 'tags'] as const;
+
+/** PATCH /api/marketplace/livestock/[id] — seller edits their own listing */
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
+    await dbConnect();
+    const { id } = await params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ success: false, error: 'Invalid listing ID' }, { status: 400 });
+    }
+
+    const listing = await MarketplaceListing.findOne({ _id: id, category: 'livestock' });
+    if (!listing) return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
+
+    if (!ownsOrAdmin(auth.user, listing.sellerId)) {
+      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
+    }
+
+    const body = await request.json();
+    for (const field of EDITABLE_FIELDS) {
+      if (field in body) (listing as Record<string, unknown>)[field] = body[field];
+    }
+
+    // Any edit drops a live listing back to pending for re-review
+    if (listing.status === 'approved') listing.status = 'pending';
+
+    await listing.save();
+    return NextResponse.json({
+      success: true,
+      data: listing,
+      message: 'Listing updated. It will go live again after review.',
+    });
+  } catch (error) {
+    console.error('Livestock PATCH error:', error);
+    return NextResponse.json({ success: false, error: 'Failed to update listing' }, { status: 500 });
+  }
+}
+
+/** DELETE /api/marketplace/livestock/[id] — seller removes their own listing */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const auth = await requireUser(request);
+    if (!auth.ok) return auth.response;
+
+    await dbConnect();
+    const { id } = await params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ success: false, error: 'Invalid listing ID' }, { status: 400 });
+    }
+
+    const listing = await MarketplaceListing.findOne({ _id: id, category: 'livestock' }).select('sellerId');
+    if (!listing) return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
+
+    if (!ownsOrAdmin(auth.user, listing.sellerId)) {
+      return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
+    }
+
+    await listing.deleteOne();
+    return NextResponse.json({ success: true, message: 'Listing deleted' });
+  } catch (error) {
+    console.error('Livestock DELETE error:', error);
+    return NextResponse.json({ success: false, error: 'Failed to delete listing' }, { status: 500 });
   }
 }
