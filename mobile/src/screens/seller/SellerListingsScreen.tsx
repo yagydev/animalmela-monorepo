@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Image,
   RefreshControl,
@@ -9,7 +10,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { fetchMyListings, LivestockListing } from '@/api/livestock';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '@/navigation/AppNavigator';
+import { fetchMyListings, deleteListing, LivestockListing } from '@/api/livestock';
+
+type Nav = StackNavigationProp<RootStackParamList>;
 
 function money(n: number) {
   return `₹${Number(n).toLocaleString('en-IN')}`;
@@ -18,6 +24,7 @@ function money(n: number) {
 const STATUS_LABEL: Record<string, { label: string; color: string; bg: string }> = {
   approved: { label: 'Live', color: '#15803d', bg: '#dcfce7' },
   pending: { label: 'Pending', color: '#92400e', bg: '#fef3c7' },
+  pending_review: { label: 'In Review', color: '#92400e', bg: '#fef3c7' },
   rejected: { label: 'Rejected', color: '#991b1b', bg: '#fee2e2' },
 };
 
@@ -30,11 +37,19 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
-function ListingRow({ item }: { item: LivestockListing }) {
+function ListingRow({
+  item,
+  onDelete,
+  onPress,
+}: {
+  item: LivestockListing;
+  onDelete: (id: string, name: string) => void;
+  onPress: (id: string) => void;
+}) {
   const thumb = item.images?.[0];
   const spec = item.specifications || {};
   return (
-    <View style={styles.row}>
+    <TouchableOpacity style={styles.row} onPress={() => onPress(item._id)} activeOpacity={0.7}>
       {thumb ? (
         <Image source={{ uri: thumb }} style={styles.thumb} resizeMode="cover" />
       ) : (
@@ -51,19 +66,28 @@ function ListingRow({ item }: { item: LivestockListing }) {
         <Text style={styles.rowMeta} numberOfLines={1}>
           {[spec.animalType, spec.breed, item.location].filter(Boolean).join(' · ')}
         </Text>
-        {(item.status === 'rejected') && (
-          <Text style={styles.rejectedNote}>Rejected — please re-submit with correct details.</Text>
+        {item.status === 'rejected' && (
+          <Text style={styles.rejectedNote}>Rejected — please re-submit with updated details.</Text>
         )}
       </View>
-    </View>
+      <TouchableOpacity
+        style={styles.deleteBtn}
+        onPress={() => onDelete(item._id, item.name)}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        <Text style={styles.deleteBtnText}>🗑</Text>
+      </TouchableOpacity>
+    </TouchableOpacity>
   );
 }
 
 export default function SellerListingsScreen() {
+  const navigation = useNavigation<Nav>();
   const [listings, setListings] = useState<LivestockListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -84,6 +108,37 @@ export default function SellerListingsScreen() {
     setRefreshing(true);
     load(true);
   }, [load]);
+
+  const handlePress = (listingId: string) => {
+    navigation.navigate('ListingDetail', { listingId });
+  };
+
+  const handleDelete = (listingId: string, name: string) => {
+    Alert.alert(
+      'Delete Listing',
+      `Remove "${name}" from your listings? This cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(listingId);
+            const result = await deleteListing(listingId);
+            setDeleting(null);
+            if (result.ok && result.data.success) {
+              setListings((prev) => prev.filter((l) => l._id !== listingId));
+            } else {
+              const msg = result.ok
+                ? (result.data as { error?: string }).error
+                : (result as { error?: string }).error;
+              Alert.alert('Error', msg || 'Could not delete listing. Try again.');
+            }
+          },
+        },
+      ]
+    );
+  };
 
   if (loading) {
     return (
@@ -113,7 +168,16 @@ export default function SellerListingsScreen() {
           keyExtractor={(item) => item._id}
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#16a34a" />}
-          renderItem={({ item }) => <ListingRow item={item} />}
+          renderItem={({ item }) => (
+            <View style={deleting === item._id ? styles.rowDeleting : undefined}>
+              {deleting === item._id && (
+                <View style={styles.deletingOverlay}>
+                  <ActivityIndicator size="small" color="#dc2626" />
+                </View>
+              )}
+              <ListingRow item={item} onDelete={handleDelete} onPress={handlePress} />
+            </View>
+          )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           ListEmptyComponent={
             <View style={styles.empty}>
@@ -139,7 +203,24 @@ const styles = StyleSheet.create({
   retryBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   list: { padding: 12, paddingBottom: 32 },
   separator: { height: 1, backgroundColor: '#f3f4f6' },
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 12, gap: 12 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 12,
+    gap: 12,
+  },
+  rowDeleting: { opacity: 0.5 },
+  deletingOverlay: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    zIndex: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.6)',
+  },
   thumb: { width: 72, height: 72, borderRadius: 10 },
   thumbPlaceholder: { backgroundColor: '#f0fdf4', justifyContent: 'center', alignItems: 'center' },
   rowBody: { flex: 1 },
@@ -150,6 +231,8 @@ const styles = StyleSheet.create({
   rejectedNote: { fontSize: 11, color: '#dc2626', marginTop: 4 },
   pill: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   pillText: { fontSize: 11, fontWeight: '700' },
+  deleteBtn: { padding: 6 },
+  deleteBtnText: { fontSize: 20 },
   empty: { alignItems: 'center', paddingTop: 60 },
   emptyEmoji: { fontSize: 48, marginBottom: 12 },
   emptyText: { fontSize: 16, fontWeight: '700', color: '#374151' },
