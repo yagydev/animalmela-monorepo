@@ -1,4 +1,3 @@
-// src/screens/buyer/ProfileScreen.tsx
 import React, { useState } from 'react';
 import {
   View,
@@ -7,290 +6,149 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  SafeAreaView,
+  Linking,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useAuth } from '@/context/AuthContext';
 
+function initials(name?: string | null): string {
+  if (!name) return '?';
+  return name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+}
+
+function roleLabel(role?: string | null): string {
+  if (role === 'seller') return 'Seller';
+  if (role === 'service_partner') return 'Service Partner';
+  return 'Buyer';
+}
+
 const ProfileScreen: React.FC = () => {
   const { user, logout } = useAuth();
-  const [isLoading, setIsLoading] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  const handleLogout = async () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: async () => {
-            setIsLoading(true);
-            await logout();
-            setIsLoading(false);
-          },
+  const handleLogout = () => {
+    Alert.alert('Logout', 'Are you sure you want to logout?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Logout',
+        style: 'destructive',
+        onPress: async () => {
+          setLoggingOut(true);
+          await logout();
+          setLoggingOut(false);
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const menuItems = [
     {
-      id: 'orders',
-      title: 'My Orders',
-      icon: 'shopping-cart',
-      color: '#0ea5e9',
-    },
-    {
-      id: 'wishlist',
-      title: 'Wishlist',
-      icon: 'favorite',
-      color: '#ef4444',
-    },
-    {
-      id: 'notifications',
-      title: 'Notifications',
-      icon: 'notifications',
-      color: '#f59e0b',
-    },
-    {
-      id: 'settings',
-      title: 'Settings',
-      icon: 'settings',
-      color: '#6b7280',
+      id: 'safety',
+      title: 'Safety Tips',
+      subtitle: 'Never pay advance without seeing the animal',
+      icon: 'security',
+      color: '#16a34a',
+      onPress: () => Alert.alert(
+        'Safety Tips',
+        '• Always meet the seller in person before buying\n• Never send advance payment to strangers\n• Verify animal health documents\n• Bring a veterinarian for high-value purchases\n• Use KisaanMela\'s lead system to track your enquiries',
+      ),
     },
     {
       id: 'help',
       title: 'Help & Support',
-      icon: 'help',
+      subtitle: 'Reach our team',
+      icon: 'help-outline',
       color: '#8b5cf6',
+      onPress: () => Linking.openURL('mailto:support@kisaanmela.com'),
     },
     {
       id: 'about',
-      title: 'About',
-      icon: 'info',
-      color: '#10b981',
+      title: 'About KisaanMela',
+      subtitle: 'India\'s livestock marketplace',
+      icon: 'info-outline',
+      color: '#0ea5e9',
+      onPress: () => Alert.alert('About', 'KisaanMela connects livestock buyers and sellers across India.\n\nVersion 1.0.0'),
     },
   ];
 
-  const handleMenuPress = (itemId: string) => {
-    // TODO: Implement navigation to respective screens
-    console.log('Menu item pressed:', itemId);
-  };
-
   return (
-    <View style={styles.container}>
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Profile Header */}
-        <View style={styles.profileHeader}>
-          <View style={styles.avatarContainer}>
-            <View style={styles.avatar}>
-              <Icon name="person" size={40} color="#9ca3af" />
+    <SafeAreaView style={styles.container}>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>My Account</Text>
+        </View>
+
+        {/* Profile card */}
+        <View style={styles.profileCard}>
+          <View style={styles.avatarCircle}>
+            <Text style={styles.avatarText}>{initials(user?.name)}</Text>
+          </View>
+          <View style={styles.profileInfo}>
+            <Text style={styles.name}>{user?.name || '—'}</Text>
+            <Text style={styles.mobile}>{user?.mobile || user?.email || '—'}</Text>
+            <View style={styles.rolePill}>
+              <Text style={styles.rolePillText}>{roleLabel(user?.role)}</Text>
             </View>
-            <TouchableOpacity style={styles.editButton}>
-              <Icon name="edit" size={16} color="#0ea5e9" />
-            </TouchableOpacity>
-          </View>
-          
-          <Text style={styles.userName}>{user?.name || 'User'}</Text>
-          <Text style={styles.userPhone}>{user?.phone || '+91 9876543210'}</Text>
-          <Text style={styles.userRole}>
-            {user?.role === 'buyer' ? 'Buyer' : 
-             user?.role === 'seller' ? 'Seller' : 
-             user?.role === 'service_partner' ? 'Service Partner' : 'User'}
-          </Text>
-        </View>
-
-        {/* Stats */}
-        <View style={styles.statsContainer}>
-          <View style={styles.statItem}>
-            <Text style={styles.statNumber}>12</Text>
-            <Text style={styles.statLabel}>Orders</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <Text style={styles.statNumber}>5</Text>
-            <Text style={styles.statLabel}>Wishlist</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <Text style={styles.statNumber}>4.8</Text>
-            <Text style={styles.statLabel}>Rating</Text>
           </View>
         </View>
 
-        {/* Menu Items */}
-        <View style={styles.menuContainer}>
-          {menuItems.map((item) => (
+        {/* Menu */}
+        <View style={styles.section}>
+          {menuItems.map((item, i) => (
             <TouchableOpacity
               key={item.id}
-              style={styles.menuItem}
-              onPress={() => handleMenuPress(item.id)}
+              style={[styles.menuRow, i < menuItems.length - 1 && styles.menuRowBorder]}
+              onPress={item.onPress}
             >
-              <View style={[styles.menuIcon, { backgroundColor: item.color + '20' }]}>
-                <Icon name={item.icon} size={24} color={item.color} />
+              <View style={[styles.menuIcon, { backgroundColor: item.color + '18' }]}>
+                <Icon name={item.icon} size={22} color={item.color} />
               </View>
-              <Text style={styles.menuTitle}>{item.title}</Text>
+              <View style={styles.menuText}>
+                <Text style={styles.menuTitle}>{item.title}</Text>
+                {item.subtitle ? <Text style={styles.menuSub}>{item.subtitle}</Text> : null}
+              </View>
               <Icon name="chevron-right" size={20} color="#d1d5db" />
             </TouchableOpacity>
           ))}
         </View>
 
-        {/* Logout Button */}
+        {/* Logout */}
         <TouchableOpacity
-          style={[styles.logoutButton, isLoading && styles.logoutButtonDisabled]}
+          style={[styles.logoutBtn, loggingOut && { opacity: 0.6 }]}
           onPress={handleLogout}
-          disabled={isLoading}
+          disabled={loggingOut}
         >
-          <Icon name="logout" size={20} color="#ef4444" style={styles.logoutIcon} />
-          <Text style={styles.logoutText}>
-            {isLoading ? 'Logging out...' : 'Logout'}
-          </Text>
+          <Icon name="logout" size={20} color="#ef4444" />
+          <Text style={styles.logoutText}>{loggingOut ? 'Logging out…' : 'Logout'}</Text>
         </TouchableOpacity>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f9fafb',
-  },
-  content: {
-    flex: 1,
-  },
-  profileHeader: {
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
-    paddingVertical: 32,
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  avatarContainer: {
-    position: 'relative',
-    marginBottom: 16,
-  },
-  avatar: {
-    width: 80,
-    height: 80,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  editButton: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#e5e7eb',
-  },
-  userName: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1f2937',
-    marginBottom: 4,
-  },
-  userPhone: {
-    fontSize: 16,
-    color: '#6b7280',
-    marginBottom: 4,
-  },
-  userRole: {
-    fontSize: 14,
-    color: '#0ea5e9',
-    fontWeight: '500',
-    backgroundColor: '#eff6ff',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statsContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#ffffff',
-    marginTop: 16,
-    paddingVertical: 20,
-  },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  statNumber: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1f2937',
-    marginBottom: 4,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#6b7280',
-  },
-  statDivider: {
-    width: 1,
-    backgroundColor: '#e5e7eb',
-    marginVertical: 8,
-  },
-  menuContainer: {
-    backgroundColor: '#ffffff',
-    marginTop: 16,
-    borderRadius: 12,
-    marginHorizontal: 20,
-    overflow: 'hidden',
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
-  },
-  menuIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 16,
-  },
-  menuTitle: {
-    flex: 1,
-    fontSize: 16,
-    color: '#1f2937',
-    fontWeight: '500',
-  },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#ffffff',
-    marginHorizontal: 20,
-    marginTop: 20,
-    marginBottom: 32,
-    paddingVertical: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#fecaca',
-  },
-  logoutButtonDisabled: {
-    opacity: 0.6,
-  },
-  logoutIcon: {
-    marginRight: 8,
-  },
-  logoutText: {
-    fontSize: 16,
-    color: '#ef4444',
-    fontWeight: '500',
-  },
+  container: { flex: 1, backgroundColor: '#f9fafb' },
+  header: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#f3f4f6' },
+  headerTitle: { fontSize: 22, fontWeight: '700', color: '#111827' },
+  profileCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', padding: 20, marginTop: 12, gap: 16 },
+  avatarCircle: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#16a34a', justifyContent: 'center', alignItems: 'center' },
+  avatarText: { fontSize: 22, fontWeight: '700', color: '#fff' },
+  profileInfo: { flex: 1, gap: 4 },
+  name: { fontSize: 18, fontWeight: '700', color: '#111827' },
+  mobile: { fontSize: 14, color: '#6b7280' },
+  rolePill: { alignSelf: 'flex-start', backgroundColor: '#dcfce7', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, marginTop: 2 },
+  rolePillText: { fontSize: 12, color: '#16a34a', fontWeight: '600' },
+  section: { backgroundColor: '#fff', marginTop: 16, marginHorizontal: 16, borderRadius: 12, overflow: 'hidden' },
+  menuRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
+  menuRowBorder: { borderBottomWidth: 1, borderBottomColor: '#f3f4f6' },
+  menuIcon: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
+  menuText: { flex: 1 },
+  menuTitle: { fontSize: 15, fontWeight: '600', color: '#111827' },
+  menuSub: { fontSize: 12, color: '#9ca3af', marginTop: 1 },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', marginHorizontal: 16, marginTop: 16, marginBottom: 32, paddingVertical: 16, borderRadius: 12, borderWidth: 1, borderColor: '#fecaca', gap: 8 },
+  logoutText: { fontSize: 15, color: '#ef4444', fontWeight: '600' },
 });
 
 export default ProfileScreen;
