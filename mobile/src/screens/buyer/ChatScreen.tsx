@@ -1,309 +1,156 @@
-// src/screens/buyer/ChatScreen.tsx
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
+  FlatList,
   TouchableOpacity,
   TextInput,
   RefreshControl,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '@/navigation/AppNavigator';
+import { fetchConversations, Conversation } from '@/api/chat';
 
-type ChatScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Main'>;
+type Nav = StackNavigationProp<RootStackParamList, 'Main'>;
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
 
 const ChatScreen: React.FC = () => {
+  const navigation = useNavigation<Nav>();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  
-  const navigation = useNavigation<ChatScreenNavigationProp>();
+  const [search, setSearch] = useState('');
+  const [error, setError] = useState('');
 
-  const onRefresh = React.useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => {
-      setRefreshing(false);
-    }, 2000);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    const r = await fetchConversations();
+    if (r.ok) {
+      setConversations(r.data.conversations);
+      setError('');
+    } else {
+      setError(r.error || 'Could not load conversations');
+    }
+    setLoading(false);
+    setRefreshing(false);
   }, []);
 
-  // Mock conversations data
-  const conversations = [
-    {
-      id: '1',
-      participant: {
-        name: 'Rajesh Kumar',
-        avatar: 'person',
-        isOnline: true,
-      },
-      lastMessage: 'The cattle is healthy and ready for sale',
-      timestamp: '2 min ago',
-      unreadCount: 2,
-      listingTitle: 'High Quality Cattle #1',
-    },
-    {
-      id: '2',
-      participant: {
-        name: 'Suresh Patel',
-        avatar: 'person',
-        isOnline: false,
-      },
-      lastMessage: 'Thank you for your interest',
-      timestamp: '1 hour ago',
-      unreadCount: 0,
-      listingTitle: 'Premium Goat #2',
-    },
-    {
-      id: '3',
-      participant: {
-        name: 'Amit Singh',
-        avatar: 'person',
-        isOnline: true,
-      },
-      lastMessage: 'Delivery will be arranged tomorrow',
-      timestamp: '3 hours ago',
-      unreadCount: 1,
-      listingTitle: 'Healthy Sheep #3',
-    },
-  ];
+  useEffect(() => { load(); }, [load]);
 
-  const handleConversationPress = (conversationId: string) => {
-    navigation.navigate('ChatDetail', { conversationId });
-  };
+  const onRefresh = () => { setRefreshing(true); load(true); };
 
-  const filteredConversations = conversations.filter(conversation =>
-    conversation.participant.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    conversation.listingTitle.toLowerCase().includes(searchQuery.toLowerCase())
+  const filtered = conversations.filter(c =>
+    c.listingTitle.toLowerCase().includes(search.toLowerCase()) ||
+    c.sellerName.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const renderItem = ({ item: c }: { item: Conversation }) => (
+    <TouchableOpacity
+      style={styles.row}
+      onPress={() => navigation.navigate('ChatDetail', { conversationId: c.conversationId })}
+    >
+      <View style={styles.avatar}>
+        <Icon name={c.isSeller ? 'store' : 'person'} size={24} color="#fff" />
+      </View>
+      <View style={styles.rowBody}>
+        <View style={styles.rowTop}>
+          <Text style={styles.name} numberOfLines={1}>
+            {c.isSeller ? c.listingTitle : c.sellerName}
+          </Text>
+          {c.latestMessage && (
+            <Text style={styles.time}>{timeAgo(c.latestMessage.createdAt)}</Text>
+          )}
+        </View>
+        <Text style={styles.subtitle} numberOfLines={1}>
+          {c.isSeller ? `Buyer enquiry` : c.listingTitle}
+        </Text>
+        {c.latestMessage && (
+          <Text style={styles.preview} numberOfLines={1}>
+            {c.latestMessage.senderName}: {c.latestMessage.text}
+          </Text>
+        )}
+      </View>
+      <Icon name="chevron-right" size={20} color="#9ca3af" />
+    </TouchableOpacity>
   );
 
   return (
     <View style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Chats</Text>
-        <TouchableOpacity style={styles.newChatButton}>
-          <Icon name="add" size={24} color="#ffffff" />
-        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Messages</Text>
       </View>
 
-      {/* Search Bar */}
-      <View style={styles.searchContainer}>
-        <View style={styles.searchInputContainer}>
-          <Icon name="search" size={20} color="#9ca3af" style={styles.searchIcon} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search conversations..."
-            placeholderTextColor="#9ca3af"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
+      {/* Search */}
+      <View style={styles.searchBar}>
+        <Icon name="search" size={18} color="#9ca3af" />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search conversations…"
+          placeholderTextColor="#9ca3af"
+          value={search}
+          onChangeText={setSearch}
+        />
+      </View>
+
+      {loading ? (
+        <ActivityIndicator style={{ marginTop: 40 }} color="#16a34a" />
+      ) : error ? (
+        <View style={styles.empty}>
+          <Icon name="error-outline" size={40} color="#ef4444" />
+          <Text style={styles.emptyText}>{error}</Text>
         </View>
-      </View>
-
-      <ScrollView
-        style={styles.content}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        {filteredConversations.map((conversation) => (
-          <TouchableOpacity
-            key={conversation.id}
-            style={styles.conversationCard}
-            onPress={() => handleConversationPress(conversation.id)}
-          >
-            <View style={styles.avatarContainer}>
-              <View style={styles.avatar}>
-                <Icon name={conversation.participant.avatar} size={24} color="#9ca3af" />
-              </View>
-              {conversation.participant.isOnline && (
-                <View style={styles.onlineIndicator} />
-              )}
-            </View>
-
-            <View style={styles.conversationContent}>
-              <View style={styles.conversationHeader}>
-                <Text style={styles.participantName}>{conversation.participant.name}</Text>
-                <Text style={styles.timestamp}>{conversation.timestamp}</Text>
-              </View>
-              
-              <Text style={styles.listingTitle}>{conversation.listingTitle}</Text>
-              <Text style={styles.lastMessage} numberOfLines={1}>
-                {conversation.lastMessage}
-              </Text>
-            </View>
-
-            {conversation.unreadCount > 0 && (
-              <View style={styles.unreadBadge}>
-                <Text style={styles.unreadCount}>{conversation.unreadCount}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        ))}
-
-        {filteredConversations.length === 0 && (
-          <View style={styles.emptyState}>
-            <Icon name="chat" size={64} color="#d1d5db" />
-            <Text style={styles.emptyTitle}>No Conversations</Text>
-            <Text style={styles.emptySubtitle}>
-              Start chatting with sellers about livestock listings
-            </Text>
-          </View>
-        )}
-      </ScrollView>
+      ) : filtered.length === 0 ? (
+        <View style={styles.empty}>
+          <Icon name="chat-bubble-outline" size={48} color="#d1d5db" />
+          <Text style={styles.emptyText}>
+            {search ? 'No conversations match your search.' : 'No messages yet.\nEnquire about a listing to start chatting.'}
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={c => c.conversationId}
+          renderItem={renderItem}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#16a34a" />}
+          contentContainerStyle={{ paddingBottom: 20 }}
+        />
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f9fafb',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1f2937',
-  },
-  newChatButton: {
-    backgroundColor: '#0ea5e9',
-    borderRadius: 20,
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchContainer: {
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  searchInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f3f4f6',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  searchIcon: {
-    marginRight: 12,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: '#1f2937',
-  },
-  content: {
-    flex: 1,
-  },
-  conversationCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
-  },
-  avatarContainer: {
-    position: 'relative',
-    marginRight: 16,
-  },
-  avatar: {
-    width: 50,
-    height: 50,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  onlineIndicator: {
-    position: 'absolute',
-    bottom: 2,
-    right: 2,
-    width: 12,
-    height: 12,
-    backgroundColor: '#10b981',
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: '#ffffff',
-  },
-  conversationContent: {
-    flex: 1,
-  },
-  conversationHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  participantName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1f2937',
-  },
-  timestamp: {
-    fontSize: 12,
-    color: '#9ca3af',
-  },
-  listingTitle: {
-    fontSize: 14,
-    color: '#0ea5e9',
-    fontWeight: '500',
-    marginBottom: 4,
-  },
-  lastMessage: {
-    fontSize: 14,
-    color: '#6b7280',
-  },
-  unreadBadge: {
-    backgroundColor: '#0ea5e9',
-    borderRadius: 10,
-    minWidth: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-  unreadCount: {
-    fontSize: 12,
-    color: '#ffffff',
-    fontWeight: '600',
-  },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-    paddingHorizontal: 40,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#6b7280',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: '#9ca3af',
-    textAlign: 'center',
-    lineHeight: 20,
-  },
+  container: { flex: 1, backgroundColor: '#f9fafb' },
+  header: { backgroundColor: '#fff', paddingHorizontal: 16, paddingTop: 56, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#f3f4f6' },
+  headerTitle: { fontSize: 22, fontWeight: '700', color: '#111827' },
+  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', margin: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: '#e5e7eb', gap: 8 },
+  searchInput: { flex: 1, fontSize: 15, color: '#111827' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#fff', gap: 12 },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#16a34a', justifyContent: 'center', alignItems: 'center' },
+  rowBody: { flex: 1 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  name: { fontSize: 15, fontWeight: '600', color: '#111827', flex: 1, marginRight: 8 },
+  time: { fontSize: 12, color: '#9ca3af' },
+  subtitle: { fontSize: 13, color: '#6b7280', marginTop: 1 },
+  preview: { fontSize: 13, color: '#9ca3af', marginTop: 2 },
+  separator: { height: 1, backgroundColor: '#f3f4f6', marginLeft: 74 },
+  empty: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, gap: 12 },
+  emptyText: { fontSize: 15, color: '#9ca3af', textAlign: 'center', lineHeight: 22 },
 });
 
 export default ChatScreen;
