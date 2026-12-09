@@ -49,25 +49,33 @@ export function ImageGallery({ images }: { images: string[] }) {
 
 /* ── Save button ────────────────────────────────────────────── */
 export function SaveButton({ id }: { id: string }) {
-  const [saved, setSaved] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return JSON.parse(localStorage.getItem('livestock_saved') || '[]').includes(id);
-    } catch { return false; }
-  });
+  const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const toggle = () => {
+  useEffect(() => {
+    fetch(`/api/marketplace/livestock/${id}/save`)
+      .then((r) => r.ok ? r.json() : null)
+      .then((j) => { if (j) setSaved(!!j.saved); })
+      .catch(() => {/* unauthenticated — stay unsaved */});
+  }, [id]);
+
+  const toggle = async () => {
+    setLoading(true);
     try {
-      const existing: string[] = JSON.parse(localStorage.getItem('livestock_saved') || '[]');
-      const next = saved ? existing.filter((x) => x !== id) : [...existing, id];
-      localStorage.setItem('livestock_saved', JSON.stringify(next));
-      setSaved(!saved);
+      const res = await fetch(`/api/marketplace/livestock/${id}/save`, { method: 'POST' });
+      if (res.ok) {
+        const j = await res.json();
+        setSaved(!!j.saved);
+      } else if (res.status === 401) {
+        window.location.href = '/auth/login';
+      }
     } catch { /* ignore */ }
+    setLoading(false);
   };
 
   return (
-    <button type="button" onClick={toggle}
-      className={`inline-flex items-center justify-center gap-1 rounded-xl border-2 px-4 py-3 text-sm font-semibold transition ${
+    <button type="button" onClick={toggle} disabled={loading}
+      className={`inline-flex items-center justify-center gap-1 rounded-xl border-2 px-4 py-3 text-sm font-semibold transition disabled:opacity-60 ${
         saved ? 'border-rose-400 bg-rose-50 text-rose-700' : 'border-gray-300 text-gray-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600'
       }`}>
       {saved ? '♥ Saved' : '♡ Save'}

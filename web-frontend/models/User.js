@@ -126,6 +126,10 @@ const userSchema = new mongoose.Schema({
     enum: ['upi', 'bank_transfer', 'cash', 'wallet'],
     default: ['upi', 'cash'],
   },
+  savedListings: {
+    type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'MarketplaceListing' }],
+    default: [],
+  },
   profileComplete: {
     type: Boolean,
     default: false,
