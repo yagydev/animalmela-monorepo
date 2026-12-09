@@ -63,7 +63,7 @@ const OTPScreen = () => {
 
   const handleVerifyOTP = async () => {
     const otpString = otp.join('');
-    
+
     if (otpString.length !== 6) {
       setError('Please enter the complete 6-digit OTP');
       return;
@@ -75,11 +75,13 @@ const OTPScreen = () => {
     }
 
     try {
-      const success = await verifyOTP(phone || '', otpString);
-      
-      if (success) {
-        // Navigate to profile after successful login
-        (navigation as any).navigate('Profile');
+      const result = await verifyOTP(phone || '', otpString);
+      if (result.ok) {
+        // AppNavigator will auto-switch to Main once isAuthenticated becomes true
+      } else if ('needsProfile' in result && result.needsProfile) {
+        (navigation as any).navigate('ProfileSetup', { signupToken: result.signupToken });
+      } else {
+        setError((result as { error?: string }).error || 'Invalid OTP. Please try again.');
       }
     } catch (error) {
       console.error('Verify OTP error:', error);
@@ -90,15 +92,16 @@ const OTPScreen = () => {
   const handleResendOTP = async () => {
     setResendLoading(true);
     setError('');
-    
+
     try {
-      const success = await sendOTP(phone || '');
-      
-      if (success) {
+      const result = await sendOTP(phone || '');
+      if (result.ok) {
         setTimer(60);
         setCanResend(false);
         setOtp(['', '', '', '', '', '']);
         inputRefs.current[0]?.focus();
+      } else {
+        setError(result.error || 'Failed to resend OTP. Please try again.');
       }
     } catch (error) {
       console.error('Resend OTP error:', error);

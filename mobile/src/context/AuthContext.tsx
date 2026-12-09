@@ -1,355 +1,143 @@
-// src/context/AuthContext.tsx
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import Toast from 'react-native-toast-message';
-import AuthAPI from '@/api/auth';
-import { User, AuthResponse } from '@/types';
+import React, { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import * as SecureStore from 'expo-secure-store';
+import { apiSendOtp, apiVerifyOtp, apiRegister, apiGetMe, apiLogout, AuthUser } from '@/api/auth';
+
+const ACCESS_TOKEN_KEY = 'access_token';
+const USER_KEY = 'auth_user';
 
 interface AuthContextType {
-  user: User | null;
+  user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  sendOTP: (phone: string) => Promise<boolean>;
-  verifyOTP: (phone: string, otp: string, name?: string) => Promise<boolean>;
-  googleLogin: () => Promise<boolean>;
-  facebookLogin: () => Promise<boolean>;
-  completeProfile: (profileData: any) => Promise<boolean>;
-  updateProfile: (userData: Partial<User>) => Promise<void>;
+  /** Send OTP to a 10-digit Indian mobile number. Returns { ok, error? }. */
+  sendOTP: (phone: string) => Promise<{ ok: boolean; error?: string }>;
+  /**
+   * Verify OTP. Returns:
+   * - { ok: true } on success (user set, token stored)
+   * - { ok: false, needsProfile: true, signupToken } when new user needs name
+   * - { ok: false, error } on failure
+   */
+  verifyOTP: (phone: string, otp: string) => Promise<
+    | { ok: true }
+    | { ok: false; needsProfile: true; signupToken: string }
+    | { ok: false; needsProfile?: false; error: string }
+  >;
+  /** Complete new-user registration with name + role after verifyOTP returns needsProfile. */
+  register: (signupToken: string, name: string, role?: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-interface AuthProviderProps {
-  children: ReactNode;
+async function storeSession(accessToken: string, user: AuthUser) {
+  await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, accessToken);
+  await SecureStore.setItemAsync(USER_KEY, JSON.stringify(user));
 }
 
-export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+async function clearSession() {
+  await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
+  await SecureStore.deleteItemAsync(USER_KEY);
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const isAuthenticated = !!user;
-
+  // On mount: restore user from SecureStore, then verify token with /api/auth/me
   useEffect(() => {
-    checkAuthState();
+    (async () => {
+      try {
+        const cached = await SecureStore.getItemAsync(USER_KEY);
+        if (cached) {
+          setUser(JSON.parse(cached) as AuthUser);
+          // Background-refresh from server without blocking render
+          const r = await apiGetMe();
+          if (r.ok) {
+            setUser(r.data.user);
+            await SecureStore.setItemAsync(USER_KEY, JSON.stringify(r.data.user));
+          } else {
+            // Token invalid or expired — clear session
+            await clearSession();
+            setUser(null);
+          }
+        }
+      } catch {
+        // SecureStore not available on simulator without keychain — degrade gracefully
+      } finally {
+        setIsLoading(false);
+      }
+    })();
   }, []);
 
-  const checkAuthState = async () => {
-    try {
-      const token = await AsyncStorage.getItem('authToken');
-      const userData = await AsyncStorage.getItem('user');
+  const sendOTP = useCallback(async (phone: string): Promise<{ ok: boolean; error?: string }> => {
+    const r = await apiSendOtp(phone);
+    if (r.ok && r.data.success) return { ok: true };
+    return { ok: false, error: r.ok ? (r.data.message || 'Could not send OTP') : r.error };
+  }, []);
 
-      if (token && userData) {
-        const parsedUser = JSON.parse(userData);
-        setUser(parsedUser);
+  const verifyOTP = useCallback(async (phone: string, otp: string) => {
+    const r = await apiVerifyOtp(phone, otp);
+    if (!r.ok) return { ok: false as const, error: r.error };
+    if (!r.data.success) {
+      // Check for needs_profile (new user)
+      const d = (r.data as { data?: { needsProfile?: boolean; signupToken?: string } }).data;
+      if (d?.needsProfile && d.signupToken) {
+        return { ok: false as const, needsProfile: true as const, signupToken: d.signupToken };
       }
-    } catch (error) {
-      console.error('Error checking auth state:', error);
-    } finally {
-      setIsLoading(false);
+      return { ok: false as const, error: (r.data as { message?: string }).message || 'Verification failed' };
     }
-  };
+    const data = r.data as { accessToken: string; token: string; user: AuthUser };
+    const token = data.accessToken || data.token;
+    await storeSession(token, data.user);
+    setUser(data.user);
+    return { ok: true as const };
+  }, []);
 
-  const sendOTP = async (phone: string): Promise<boolean> => {
-    try {
-      setIsLoading(true);
-      
-      const response = await AuthAPI.sendOTP(phone);
-      
-      if (response.success) {
-        Toast.show({
-          type: 'success',
-          text1: 'OTP Sent',
-          text2: 'Please check your phone for the OTP.',
-        });
-        return true;
-      } else {
-        throw new Error(response.message || 'Failed to send OTP');
-      }
-    } catch (error: any) {
-      console.error('Send OTP error:', error);
-      
-      // Enhanced error handling with specific error messages
-      let errorMessage = 'Please try again.';
-      
-      if (error.message) {
-        if (error.message.includes('Invalid phone') || error.message.includes('invalid')) {
-          errorMessage = 'Please enter a valid mobile number.';
-        } else if (error.message.includes('network') || error.message.includes('timeout')) {
-          errorMessage = 'Network error. Please check your connection and try again.';
-        } else if (error.message.includes('rate limit')) {
-          errorMessage = 'Too many requests. Please wait before trying again.';
-        } else if (error.message.includes('blocked')) {
-          errorMessage = 'This number is temporarily blocked. Please contact support.';
-        } else {
-          errorMessage = error.message;
-        }
-      }
-      
-      Toast.show({
-        type: 'error',
-        text1: 'OTP Failed',
-        text2: errorMessage,
-      });
-      return false;
-    } finally {
-      setIsLoading(false);
+  const register = useCallback(async (signupToken: string, name: string, role = 'buyer') => {
+    const r = await apiRegister(signupToken, name, role);
+    if (!r.ok) return { ok: false, error: r.error };
+    if (!r.data.success) return { ok: false, error: 'Registration failed' };
+    const token = r.data.accessToken || r.data.token;
+    if (token && r.data.user) {
+      await storeSession(token, r.data.user);
+      setUser(r.data.user);
     }
-  };
+    return { ok: true };
+  }, []);
 
-  const verifyOTP = async (phone: string, otp: string, name?: string): Promise<boolean> => {
-    try {
-      setIsLoading(true);
-      
-      const response: AuthResponse = await AuthAPI.verifyOTP(phone, otp, name);
-      
-      if (response.success) {
-        setUser(response.user);
-        await AsyncStorage.setItem('authToken', response.token);
-        await AsyncStorage.setItem('user', JSON.stringify(response.user));
-        
-        Toast.show({
-          type: 'success',
-          text1: 'Welcome!',
-          text2: 'You have successfully logged in.',
-        });
-        
-        return true;
-      } else {
-        throw new Error(response.message || 'Invalid OTP');
-      }
-    } catch (error: any) {
-      console.error('Verify OTP error:', error);
-      
-      // Enhanced error handling with specific error messages
-      let errorMessage = 'Please check your OTP and try again.';
-      
-      if (error.message) {
-        if (error.message.includes('Invalid OTP') || error.message.includes('expired')) {
-          errorMessage = 'Invalid or expired OTP. Please request a new one.';
-        } else if (error.message.includes('network') || error.message.includes('timeout')) {
-          errorMessage = 'Network error. Please check your connection and try again.';
-        } else if (error.message.includes('rate limit')) {
-          errorMessage = 'Too many attempts. Please wait before trying again.';
-        } else {
-          errorMessage = error.message;
-        }
-      }
-      
-      Toast.show({
-        type: 'error',
-        text1: 'Login Failed',
-        text2: errorMessage,
-      });
-      return false;
-    } finally {
-      setIsLoading(false);
+  const logout = useCallback(async () => {
+    try { await apiLogout(); } catch { /* ignore network error */ }
+    await clearSession();
+    setUser(null);
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const r = await apiGetMe();
+    if (r.ok) {
+      setUser(r.data.user);
+      await SecureStore.setItemAsync(USER_KEY, JSON.stringify(r.data.user));
     }
-  };
-
-  const googleLogin = async (): Promise<boolean> => {
-    try {
-      setIsLoading(true);
-      
-      // In a real app, you would use Google Sign-In SDK
-      // For now, we'll simulate the login process
-      const response: AuthResponse = await AuthAPI.googleLogin({
-        googleId: 'mock_google_id',
-        email: 'user@gmail.com',
-        name: 'Google User',
-        profilePic: 'https://via.placeholder.com/150'
-      });
-      
-      if (response.success) {
-        setUser(response.user);
-        await AsyncStorage.setItem('authToken', response.token);
-        await AsyncStorage.setItem('user', JSON.stringify(response.user));
-        
-        Toast.show({
-          type: 'success',
-          text1: 'Welcome!',
-          text2: 'You have successfully logged in with Google.',
-        });
-        
-        return true;
-      } else {
-        throw new Error(response.message || 'Google login failed');
-      }
-    } catch (error: any) {
-      console.error('Google login error:', error);
-      Toast.show({
-        type: 'error',
-        text1: 'Google Login Failed',
-        text2: error.message || 'Please try again.',
-      });
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const facebookLogin = async (): Promise<boolean> => {
-    try {
-      setIsLoading(true);
-      
-      // In a real app, you would use Facebook Login SDK
-      // For now, we'll simulate the login process
-      const response: AuthResponse = await AuthAPI.facebookLogin({
-        facebookId: 'mock_facebook_id',
-        email: 'user@facebook.com',
-        name: 'Facebook User',
-        profilePic: 'https://via.placeholder.com/150'
-      });
-      
-      if (response.success) {
-        setUser(response.user);
-        await AsyncStorage.setItem('authToken', response.token);
-        await AsyncStorage.setItem('user', JSON.stringify(response.user));
-        
-        Toast.show({
-          type: 'success',
-          text1: 'Welcome!',
-          text2: 'You have successfully logged in with Facebook.',
-        });
-        
-        return true;
-      } else {
-        throw new Error(response.message || 'Facebook login failed');
-      }
-    } catch (error: any) {
-      console.error('Facebook login error:', error);
-      Toast.show({
-        type: 'error',
-        text1: 'Facebook Login Failed',
-        text2: error.message || 'Please try again.',
-      });
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const completeProfile = async (profileData: any): Promise<boolean> => {
-    try {
-      setIsLoading(true);
-      
-      const response = await AuthAPI.completeProfile(profileData);
-      
-      if (response.success) {
-        setUser(response.user);
-        
-        Toast.show({
-          type: 'success',
-          text1: 'Profile Complete',
-          text2: 'Your profile has been set up successfully.',
-        });
-        
-        return true;
-      } else {
-        throw new Error('Failed to complete profile');
-      }
-    } catch (error: any) {
-      console.error('Complete profile error:', error);
-      Toast.show({
-        type: 'error',
-        text1: 'Profile Setup Failed',
-        text2: error.message || 'Please try again.',
-      });
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const updateProfile = async (userData: Partial<User>): Promise<void> => {
-    try {
-      if (!user) return;
-
-      const response = await AuthAPI.updateProfile(userData);
-
-      if (response.success) {
-        setUser(response.user);
-        
-        Toast.show({
-          type: 'success',
-          text1: 'Profile Updated',
-          text2: 'Your profile has been updated successfully.',
-        });
-      } else {
-        throw new Error('Failed to update profile');
-      }
-    } catch (error: any) {
-      console.error('Update profile error:', error);
-      Toast.show({
-        type: 'error',
-        text1: 'Update Failed',
-        text2: error.message || 'Please try again.',
-      });
-    }
-  };
-
-  const logout = async (): Promise<void> => {
-    try {
-      setIsLoading(true);
-      
-      await AuthAPI.logout();
-      setUser(null);
-      await AsyncStorage.removeItem('authToken');
-      await AsyncStorage.removeItem('user');
-      
-      Toast.show({
-        type: 'success',
-        text1: 'Logged Out',
-        text2: 'You have been successfully logged out.',
-      });
-    } catch (error: any) {
-      console.error('Logout error:', error);
-      Toast.show({
-        type: 'error',
-        text1: 'Logout Failed',
-        text2: 'Please try again.',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const refreshUser = async (): Promise<void> => {
-    try {
-      const response = await AuthAPI.getCurrentUser();
-      setUser(response);
-      await AsyncStorage.setItem('user', JSON.stringify(response));
-    } catch (error) {
-      console.error('Refresh user error:', error);
-    }
-  };
-
-  const value: AuthContextType = {
-    user,
-    isAuthenticated,
-    isLoading,
-    sendOTP,
-    verifyOTP,
-    googleLogin,
-    facebookLogin,
-    completeProfile,
-    updateProfile,
-    logout,
-    refreshUser,
-  };
+  }, []);
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{
+      user,
+      isAuthenticated: !!user,
+      isLoading,
+      sendOTP,
+      verifyOTP,
+      register,
+      logout,
+      refreshUser,
+    }}>
       {children}
     </AuthContext.Provider>
   );
-};
+}
 
-export const useAuth = (): AuthContextType => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
+export function useAuth(): AuthContextType {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+}

@@ -13,12 +13,13 @@ import {
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useAuth } from '@/context/AuthContext';
 import { AuthStackParamList } from '@/navigation/AuthStack';
 
 type ProfileSetupScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'ProfileSetup'>;
+type ProfileSetupRoute = RouteProp<AuthStackParamList, 'ProfileSetup'>;
 
 const ProfileSetupScreen: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -32,9 +33,11 @@ const ProfileSetupScreen: React.FC = () => {
     },
   });
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const navigation = useNavigation<ProfileSetupScreenNavigationProp>();
-  const { completeProfile } = useAuth();
+  const route = useRoute<ProfileSetupRoute>();
+  const { register } = useAuth();
+  const { signupToken } = route.params;
 
   const handleCompleteProfile = async () => {
     if (!formData.name.trim()) {
@@ -42,31 +45,14 @@ const ProfileSetupScreen: React.FC = () => {
       return;
     }
 
-    if (!formData.location.address.trim()) {
-      Alert.alert('Error', 'Please enter your address');
-      return;
-    }
-
-    if (!formData.location.city.trim()) {
-      Alert.alert('Error', 'Please enter your city');
-      return;
-    }
-
-    if (!formData.location.state.trim()) {
-      Alert.alert('Error', 'Please enter your state');
-      return;
-    }
-
     setIsLoading(true);
-    const success = await completeProfile(formData);
+    const result = await register(signupToken, formData.name.trim(), formData.role);
     setIsLoading(false);
 
-    if (success) {
-      if (formData.role === 'seller') {
-        navigation.navigate('KYC');
-      }
-      // For buyers and service partners, navigation will be handled by AuthContext
+    if (!result.ok) {
+      Alert.alert('Error', result.error || 'Could not complete registration. Please try again.');
     }
+    // On success, AuthContext sets user → AppNavigator auto-navigates to Main
   };
 
   const updateFormData = (field: string, value: any) => {
