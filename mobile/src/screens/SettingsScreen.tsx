@@ -12,8 +12,11 @@ import {
 } from 'react-native';
 import Icon from '@expo/vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/context/AuthContext';
 import Header from '@/components/layout/Header';
+
+const SETTINGS_KEY = 'km_settings';
 
 interface Settings {
   notifications: {
@@ -57,9 +60,16 @@ const SettingsScreen: React.FC = () => {
 
   const loadSettings = async () => {
     try {
-      // TODO: Load settings from API
-      // const response = await SettingsAPI.getSettings();
-      // setSettings(response.settings);
+      const stored = await AsyncStorage.getItem(SETTINGS_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored) as Partial<Settings>;
+        setSettings((prev) => ({
+          notifications: { ...prev.notifications, ...parsed.notifications },
+          language: parsed.language ?? prev.language,
+          privacy: { ...prev.privacy, ...parsed.privacy },
+          theme: parsed.theme ?? prev.theme,
+        }));
+      }
     } catch (error) {
       console.error('Error loading settings:', error);
     }
@@ -69,14 +79,10 @@ const SettingsScreen: React.FC = () => {
     try {
       const updatedSettings = { ...settings, ...newSettings };
       setSettings(updatedSettings);
-      
-      // TODO: Update settings via API
-      // await SettingsAPI.updateSettings(updatedSettings);
-      
-      Alert.alert('Success', 'Settings updated successfully');
+      await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(updatedSettings));
     } catch (error) {
-      console.error('Error updating settings:', error);
-      Alert.alert('Error', 'Failed to update settings');
+      console.error('Error saving settings:', error);
+      Alert.alert('Error', 'Failed to save settings');
     }
   };
 
