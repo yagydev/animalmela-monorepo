@@ -189,3 +189,10 @@ export async function submitSellerReview(leadId: string, rating: number, comment
     { method: 'POST', body: { leadId, rating, comment } }
   );
 }
+
+export async function deleteListing(listingId: string) {
+  return apiRequest<{ success: boolean; message?: string; error?: string }>(
+    `/api/marketplace/livestock/${listingId}`,
+    { method: 'DELETE' }
+  );
+}
