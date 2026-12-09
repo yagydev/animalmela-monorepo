@@ -165,7 +165,12 @@ export default async function LivestockDetailPage(
             {/* Seller card */}
             <section className="rounded-xl border border-gray-100 bg-gray-50 p-4">
               <h2 className="font-semibold text-gray-900">Seller</h2>
-              <p className="mt-2 font-medium text-gray-800">{L.sellerId.name}</p>
+              <Link
+                href={`/marketplace/livestock/seller/${encodeURIComponent(String(L.sellerId._id))}`}
+                className="mt-2 inline-block font-medium text-green-800 hover:underline"
+              >
+                {L.sellerId.name}
+              </Link>
               <p className="text-sm text-gray-600 mt-1">
                 {L.sellerId.rating != null && L.sellerId.ratingCount > 0 ? (
                   <><Stars value={L.sellerId.rating} /> {L.sellerId.rating.toFixed(1)} ({L.sellerId.ratingCount} buyers)</>
@@ -179,6 +184,12 @@ export default async function LivestockDetailPage(
                   ✓ Verified by KisaanMela
                 </span>
               )}
+              <Link
+                href={`/marketplace/livestock/seller/${encodeURIComponent(String(L.sellerId._id))}`}
+                className="mt-2 block text-xs text-green-700 hover:underline"
+              >
+                View all listings by this seller →
+              </Link>
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <a href="#enquiry" className="inline-flex justify-center rounded-xl bg-green-600 px-4 py-3 text-sm font-bold text-white hover:bg-green-700">
                   📞 Contact seller
