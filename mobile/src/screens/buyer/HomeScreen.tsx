@@ -1,382 +1,271 @@
-// src/screens/buyer/HomeScreen.tsx
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
+  ActivityIndicator,
+  FlatList,
+  Image,
   RefreshControl,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '@/navigation/AppNavigator';
 import { useAuth } from '@/context/AuthContext';
+import { fetchListings, LivestockListing } from '@/api/livestock';
 
-type HomeScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Main'>;
+type HomeNavProp = StackNavigationProp<RootStackParamList, 'Main'>;
+
+const CATEGORIES = [
+  { id: '', label: 'All', emoji: '🐾' },
+  { id: 'cow', label: 'Cow', emoji: '🐄' },
+  { id: 'buffalo', label: 'Buffalo', emoji: '🐃' },
+  { id: 'goat', label: 'Goat', emoji: '🐐' },
+  { id: 'sheep', label: 'Sheep', emoji: '🐑' },
+  { id: 'poultry', label: 'Poultry', emoji: '🐓' },
+];
+
+function money(n: number) {
+  return `₹${Number(n).toLocaleString('en-IN')}`;
+}
+
+function ListingCard({ item, onPress }: { item: LivestockListing; onPress: () => void }) {
+  const spec = item.specifications || {};
+  const thumb = item.images?.[0];
+  const isVerified = spec.verifiedListing;
+
+  return (
+    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.85}>
+      {thumb ? (
+        <Image source={{ uri: thumb }} style={styles.cardImage} resizeMode="cover" />
+      ) : (
+        <View style={[styles.cardImage, styles.cardImagePlaceholder]}>
+          <Text style={styles.cardImageEmoji}>🐄</Text>
+        </View>
+      )}
+
+      {isVerified && (
+        <View style={styles.verifiedBadge}>
+          <Text style={styles.verifiedBadgeText}>✓ Verified</Text>
+        </View>
+      )}
+
+      <View style={styles.cardBody}>
+        <Text style={styles.cardName} numberOfLines={1}>{item.name}</Text>
+        <Text style={styles.cardPrice}>{money(item.price)}</Text>
+        <View style={styles.cardMeta}>
+          {spec.animalType && (
+            <Text style={styles.cardTag}>{spec.animalType}</Text>
+          )}
+          {spec.milkYieldPerDay != null && (
+            <Text style={styles.cardTag}>{spec.milkYieldPerDay} L/day</Text>
+          )}
+        </View>
+        <Text style={styles.cardLocation} numberOfLines={1}>📍 {item.location}</Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
 
 const HomeScreen: React.FC = () => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [refreshing, setRefreshing] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  
-  const navigation = useNavigation<HomeScreenNavigationProp>();
+  const navigation = useNavigation<HomeNavProp>();
   const { user } = useAuth();
 
-  const categories = [
-    { id: 'all', name: 'All', icon: 'pets' },
-    { id: 'cattle', name: 'Cattle', icon: 'pets' },
-    { id: 'goat', name: 'Goat', icon: 'pets' },
-    { id: 'sheep', name: 'Sheep', icon: 'pets' },
-    { id: 'buffalo', name: 'Buffalo', icon: 'pets' },
-    { id: 'poultry', name: 'Poultry', icon: 'pets' },
-  ];
+  const [listings, setListings] = useState<LivestockListing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [draftSearch, setDraftSearch] = useState('');
+  const [animalType, setAnimalType] = useState('');
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const onRefresh = React.useCallback(() => {
+  const load = useCallback(async (nextPage: number, reset: boolean) => {
+    if (reset) {
+      setLoading(true);
+      setError(null);
+    }
+    const result = await fetchListings({ q: search || undefined, animalType: animalType || undefined, page: nextPage, limit: 20 });
+    if (result.ok) {
+      const data = result.data.data ?? [];
+      setListings((prev) => reset ? data : [...prev, ...data]);
+      setHasMore(result.data.pagination?.hasMore ?? false);
+      setPage(nextPage);
+    } else {
+      if (reset) setError('Could not load listings. Check your connection.');
+    }
+    setLoading(false);
+    setRefreshing(false);
+    setLoadingMore(false);
+  }, [search, animalType]);
+
+  useEffect(() => {
+    setPage(1);
+    load(1, true);
+  }, [search, animalType]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onRefresh = useCallback(() => {
     setRefreshing(true);
-    // Simulate API call
-    setTimeout(() => {
-      setRefreshing(false);
-    }, 2000);
-  }, []);
+    load(1, true);
+  }, [load]);
 
-  const handleSearch = () => {
-    // TODO: Implement search functionality
-    console.log('Searching for:', searchQuery);
-  };
+  const onEndReached = useCallback(() => {
+    if (!hasMore || loadingMore || loading) return;
+    setLoadingMore(true);
+    load(page + 1, false);
+  }, [hasMore, loadingMore, loading, page, load]);
 
-  const handleListingPress = (listingId: string) => {
-    navigation.navigate('ListingDetail', { listingId });
+  const handleSearchSubmit = () => {
+    setSearch(draftSearch.trim());
   };
 
   return (
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <View>
-            <Text style={styles.greeting}>Hello, {user?.name || 'User'}!</Text>
-            <Text style={styles.subGreeting}>Find your perfect livestock</Text>
-          </View>
-          <TouchableOpacity style={styles.notificationButton}>
-            <Icon name="notifications" size={24} color="#374151" />
+        <Text style={styles.greeting}>Namaste, {(user?.name || 'Kisaan')?.split(' ')[0]}!</Text>
+        <Text style={styles.sub}>Find the right livestock near you</Text>
+        <View style={styles.searchRow}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search breed, type…"
+            placeholderTextColor="#9ca3af"
+            value={draftSearch}
+            onChangeText={setDraftSearch}
+            onSubmitEditing={handleSearchSubmit}
+            returnKeyType="search"
+          />
+          <TouchableOpacity style={styles.searchBtn} onPress={handleSearchSubmit}>
+            <Text style={styles.searchBtnText}>Go</Text>
           </TouchableOpacity>
-        </View>
-
-        {/* Search Bar */}
-        <View style={styles.searchContainer}>
-          <View style={styles.searchInputContainer}>
-            <Icon name="search" size={20} color="#9ca3af" style={styles.searchIcon} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search livestock, breeds..."
-              placeholderTextColor="#9ca3af"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              onSubmitEditing={handleSearch}
-            />
-            <TouchableOpacity onPress={handleSearch}>
-              <Icon name="filter-list" size={20} color="#9ca3af" />
-            </TouchableOpacity>
-          </View>
         </View>
       </View>
 
-      <ScrollView
-        style={styles.content}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        {/* Categories */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Categories</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoriesContainer}
-          >
-            {categories.map((category) => (
-              <TouchableOpacity
-                key={category.id}
-                style={[
-                  styles.categoryButton,
-                  selectedCategory === category.id && styles.categoryButtonSelected,
-                ]}
-                onPress={() => setSelectedCategory(category.id)}
-              >
-                <Icon
-                  name={category.icon}
-                  size={24}
-                  color={selectedCategory === category.id ? '#ffffff' : '#6b7280'}
-                />
-                <Text
-                  style={[
-                    styles.categoryText,
-                    selectedCategory === category.id && styles.categoryTextSelected,
-                  ]}
-                >
-                  {category.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* Featured Listings */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Featured Listings</Text>
-            <TouchableOpacity>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Mock listings */}
-          {[1, 2, 3].map((item) => (
+      {/* Category chips */}
+      <View>
+        <FlatList
+          data={CATEGORIES}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyExtractor={(c) => c.id}
+          contentContainerStyle={styles.chips}
+          renderItem={({ item: cat }) => (
             <TouchableOpacity
-              key={item}
-              style={styles.listingCard}
-              onPress={() => handleListingPress(`listing-${item}`)}
+              style={[styles.chip, animalType === cat.id && styles.chipActive]}
+              onPress={() => setAnimalType(cat.id)}
             >
-              <View style={styles.listingImage}>
-                <Icon name="pets" size={40} color="#9ca3af" />
-              </View>
-              <View style={styles.listingContent}>
-                <Text style={styles.listingTitle}>High Quality Cattle #{item}</Text>
-                <Text style={styles.listingBreed}>Holstein Friesian</Text>
-                <Text style={styles.listingLocation}>
-                  <Icon name="location-on" size={14} color="#6b7280" />
-                  {' '}Mumbai, Maharashtra
-                </Text>
-                <View style={styles.listingFooter}>
-                  <Text style={styles.listingPrice}>₹{50000 + item * 10000}</Text>
-                  <View style={styles.listingBadge}>
-                    <Text style={styles.listingBadgeText}>Verified</Text>
-                  </View>
-                </View>
-              </View>
+              <Text style={styles.chipEmoji}>{cat.emoji}</Text>
+              <Text style={[styles.chipLabel, animalType === cat.id && styles.chipLabelActive]}>
+                {cat.label}
+              </Text>
             </TouchableOpacity>
-          ))}
-        </View>
+          )}
+        />
+      </View>
 
-        {/* Quick Actions */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Quick Actions</Text>
-          <View style={styles.quickActionsContainer}>
-            <TouchableOpacity style={styles.quickActionButton}>
-              <Icon name="local-shipping" size={24} color="#0ea5e9" />
-              <Text style={styles.quickActionText}>Transport</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.quickActionButton}>
-              <Icon name="medical-services" size={24} color="#10b981" />
-              <Text style={styles.quickActionText}>Vet Services</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.quickActionButton}>
-              <Icon name="security" size={24} color="#f59e0b" />
-              <Text style={styles.quickActionText}>Insurance</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.quickActionButton}>
-              <Icon name="chat" size={24} color="#8b5cf6" />
-              <Text style={styles.quickActionText}>Chat</Text>
-            </TouchableOpacity>
-          </View>
+      {/* Results */}
+      {loading && !refreshing ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color="#16a34a" />
         </View>
-      </ScrollView>
+      ) : error ? (
+        <View style={styles.center}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => load(1, true)}>
+            <Text style={styles.retryBtnText}>Try again</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <FlatList
+          data={listings}
+          keyExtractor={(item) => item._id}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={styles.listContent}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#16a34a" />}
+          onEndReached={onEndReached}
+          onEndReachedThreshold={0.4}
+          renderItem={({ item }) => (
+            <ListingCard
+              item={item}
+              onPress={() => navigation.navigate('ListingDetail', { listingId: item._id })}
+            />
+          )}
+          ListEmptyComponent={
+            <View style={styles.center}>
+              <Text style={styles.emptyText}>No listings found</Text>
+              {(search || animalType) && (
+                <TouchableOpacity onPress={() => { setSearch(''); setDraftSearch(''); setAnimalType(''); }}>
+                  <Text style={styles.clearText}>Clear filters</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          }
+          ListFooterComponent={loadingMore ? <ActivityIndicator style={{ margin: 16 }} color="#16a34a" /> : null}
+        />
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f9fafb',
-  },
-  header: {
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  headerTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  greeting: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1f2937',
-  },
-  subGreeting: {
-    fontSize: 14,
-    color: '#6b7280',
-    marginTop: 2,
-  },
-  notificationButton: {
-    padding: 8,
-  },
-  searchContainer: {
-    marginBottom: 8,
-  },
-  searchInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f3f4f6',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  searchIcon: {
-    marginRight: 12,
-  },
+  container: { flex: 1, backgroundColor: '#f9fafb' },
+  header: { backgroundColor: '#15803d', paddingTop: 56, paddingHorizontal: 16, paddingBottom: 16 },
+  greeting: { fontSize: 20, fontWeight: '700', color: '#fff' },
+  sub: { fontSize: 13, color: '#bbf7d0', marginTop: 2 },
+  searchRow: { flexDirection: 'row', marginTop: 12, gap: 8 },
   searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: '#1f2937',
+    flex: 1, backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 12,
+    paddingVertical: 9, fontSize: 14, color: '#111827',
   },
-  content: {
-    flex: 1,
-  },
-  section: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#1f2937',
-    marginBottom: 16,
-  },
-  seeAllText: {
-    fontSize: 14,
-    color: '#0ea5e9',
-    fontWeight: '500',
-  },
-  categoriesContainer: {
-    paddingRight: 20,
-  },
-  categoryButton: {
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    minWidth: 80,
-  },
-  categoryButtonSelected: {
-    backgroundColor: '#0ea5e9',
-    borderColor: '#0ea5e9',
-  },
-  categoryText: {
-    fontSize: 12,
-    color: '#6b7280',
-    marginTop: 4,
-    fontWeight: '500',
-  },
-  categoryTextSelected: {
-    color: '#ffffff',
-  },
-  listingCard: {
-    flexDirection: 'row',
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  listingImage: {
-    width: 80,
-    height: 80,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 8,
-    alignItems: 'center',
+  searchBtn: {
+    backgroundColor: '#fbbf24', borderRadius: 10, paddingHorizontal: 16,
     justifyContent: 'center',
-    marginRight: 16,
   },
-  listingContent: {
-    flex: 1,
+  searchBtnText: { fontWeight: '700', color: '#fff', fontSize: 14 },
+  chips: { paddingHorizontal: 12, paddingVertical: 10, gap: 8, flexDirection: 'row' },
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6,
+    borderRadius: 20, backgroundColor: '#f3f4f6', borderWidth: 1, borderColor: '#e5e7eb',
   },
-  listingTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 4,
+  chipActive: { backgroundColor: '#dcfce7', borderColor: '#16a34a' },
+  chipEmoji: { fontSize: 14 },
+  chipLabel: { fontSize: 13, color: '#6b7280', fontWeight: '500' },
+  chipLabelActive: { color: '#15803d', fontWeight: '700' },
+  listContent: { paddingHorizontal: 8, paddingBottom: 24 },
+  row: { gap: 8, marginBottom: 8 },
+  card: {
+    flex: 1, backgroundColor: '#fff', borderRadius: 12, overflow: 'hidden',
+    elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.07, shadowRadius: 4,
   },
-  listingBreed: {
-    fontSize: 14,
-    color: '#6b7280',
-    marginBottom: 4,
+  cardImage: { width: '100%', aspectRatio: 1.2 },
+  cardImagePlaceholder: { backgroundColor: '#f0fdf4', justifyContent: 'center', alignItems: 'center' },
+  cardImageEmoji: { fontSize: 36 },
+  verifiedBadge: {
+    position: 'absolute', top: 6, right: 6,
+    backgroundColor: '#16a34a', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2,
   },
-  listingLocation: {
-    fontSize: 12,
-    color: '#6b7280',
-    marginBottom: 8,
+  verifiedBadgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
+  cardBody: { padding: 10 },
+  cardName: { fontSize: 13, fontWeight: '700', color: '#111827' },
+  cardPrice: { fontSize: 14, fontWeight: '800', color: '#15803d', marginTop: 2 },
+  cardMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
+  cardTag: {
+    fontSize: 10, color: '#374151', backgroundColor: '#f3f4f6',
+    borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2,
   },
-  listingFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  listingPrice: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#059669',
-  },
-  listingBadge: {
-    backgroundColor: '#dcfce7',
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  listingBadgeText: {
-    fontSize: 10,
-    color: '#166534',
-    fontWeight: '500',
-  },
-  quickActionsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  quickActionButton: {
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-    flex: 1,
-    marginHorizontal: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  quickActionText: {
-    fontSize: 12,
-    color: '#374151',
-    marginTop: 8,
-    fontWeight: '500',
-  },
+  cardLocation: { fontSize: 11, color: '#6b7280', marginTop: 4 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 60 },
+  errorText: { color: '#dc2626', fontSize: 14, textAlign: 'center', marginHorizontal: 24 },
+  retryBtn: { marginTop: 12, backgroundColor: '#16a34a', borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10 },
+  retryBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  emptyText: { color: '#9ca3af', fontSize: 15 },
+  clearText: { color: '#16a34a', fontSize: 13, marginTop: 8, fontWeight: '600' },
 });
 
 export default HomeScreen;
