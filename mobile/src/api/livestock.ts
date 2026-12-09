@@ -161,3 +161,22 @@ export async function createListing(payload: CreateListingPayload) {
     { method: 'POST', body: payload }
   );
 }
+
+export type BuyerLead = {
+  _id: string;
+  listingId: string;
+  listingTitle: string;
+  sellerId?: string;
+  sellerPhone?: string;
+  buyerMessage?: string;
+  status: 'new' | 'contacted' | 'closed' | 'spam';
+  buyWithin?: '15d' | '30d' | 'later';
+  myRatingForSeller?: number | null;
+  createdAt: string;
+};
+
+export async function fetchMyLeads() {
+  return apiRequest<{ success: boolean; data: BuyerLead[] }>(
+    '/api/marketplace/livestock/leads/mine?role=buyer'
+  );
+}
