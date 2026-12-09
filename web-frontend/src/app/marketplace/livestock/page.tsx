@@ -535,11 +535,24 @@ export default function AdvancedLivestockMarketplacePage() {
             </div>
           ) : (
             <>
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mb-4 flex items-center justify-between gap-3 flex-wrap">
                 <p className="text-sm text-gray-600">{pagination?.totalCount ?? listings.length} listings</p>
-                {compareItems.length > 0 && (
-                  <span className="text-xs text-green-700 font-medium">{compareItems.length} in compare</span>
-                )}
+                <div className="flex items-center gap-3">
+                  {compareItems.length > 0 && (
+                    <span className="text-xs text-green-700 font-medium">{compareItems.length} in compare</span>
+                  )}
+                  <select
+                    value={filters.sortBy || 'createdAt'}
+                    onChange={(e) => applyFilters({ ...filters, sortBy: e.target.value })}
+                    className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 focus:border-green-400 focus:outline-none"
+                    aria-label="Sort by"
+                  >
+                    <option value="createdAt">Newest first</option>
+                    <option value="price-asc">Price: Low → High</option>
+                    <option value="price-desc">Price: High → Low</option>
+                    <option value="milk-desc">Highest milk yield</option>
+                  </select>
+                </div>
               </div>
               <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                 {listings.map((item) => (
