@@ -9,7 +9,7 @@ import KYCScreen from '@/screens/auth/KYCScreen';
 export type AuthStackParamList = {
   Login: undefined;
   OTP: { phone: string };
-  ProfileSetup: undefined;
+  ProfileSetup: { signupToken: string };
   KYC: undefined;
 };
 

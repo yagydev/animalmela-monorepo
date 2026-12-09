@@ -1,197 +1,59 @@
-// src/api/auth.ts
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios from 'axios';
-import { AuthResponse, User } from '@/types';
+/**
+ * Auth API — calls the KisaanMela Next.js backend via the shared apiRequest client.
+ * Endpoints:
+ *   POST /api/auth/otp/send    { mobile }         → { success }
+ *   POST /api/auth/otp/verify  { mobile, otp }    → { success, accessToken, token, user }
+ *                                                    or { success: false, data.needsProfile, data.signupToken }
+ *   POST /api/auth/register    { signupToken, name, role } → { success, accessToken, token, user }
+ *   GET  /api/auth/me                             → { user }
+ *   POST /api/auth/logout                         → { success }
+ */
+import { apiRequest } from './client';
 
-const API_BASE_URL = 'http://localhost:5001/api';
+export type AuthUser = {
+  id: string;
+  name: string;
+  mobile?: string;
+  email?: string;
+  role?: string;
+  isAdmin?: boolean;
+};
 
-class AuthAPI {
-  private async getAuthToken(): Promise<string | null> {
-    try {
-      return await AsyncStorage.getItem('authToken');
-    } catch (error) {
-      console.error('Error getting auth token:', error);
-      return null;
-    }
-  }
+type SendOtpResponse = { success: boolean; message?: string };
+type VerifyOtpResponse =
+  | { success: true; accessToken: string; token: string; user: AuthUser }
+  | { success: false; message: string; data?: { needsProfile: true; signupToken: string } };
+type RegisterResponse = { success: boolean; accessToken?: string; token?: string; user?: AuthUser };
+type MeResponse = { user: AuthUser };
 
-  private async makeRequest(
-    endpoint: string,
-    options: any = {}
-  ): Promise<any> {
-    const token = await this.getAuthToken();
-    
-    const config = {
-      baseURL: API_BASE_URL,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...options.headers,
-      },
-      ...options,
-    };
-
-    try {
-      const response = await axios(config);
-      return response.data;
-    } catch (error: any) {
-      console.error('API request failed:', error);
-      throw error.response?.data || error.message;
-    }
-  }
-
-  // Send OTP to phone number
-  async sendOTP(phone: string): Promise<{ success: boolean; message: string }> {
-    return this.makeRequest('/auth/otp/send', {
-      method: 'POST',
-      data: { mobile: phone },
-    });
-  }
-
-  // Verify OTP and login
-  async verifyOTP(phone: string, otp: string, name?: string): Promise<AuthResponse> {
-    const response = await this.makeRequest('/auth/otp/verify', {
-      method: 'POST',
-      data: { mobile: phone, otp, name },
-    });
-
-    if (response.success && response.token) {
-      await AsyncStorage.setItem('authToken', response.token);
-      await AsyncStorage.setItem('user', JSON.stringify(response.user));
-    }
-
-    return response;
-  }
-
-  // Google login
-  async googleLogin(userData: {
-    googleId: string;
-    email: string;
-    name: string;
-    profilePic?: string;
-  }): Promise<AuthResponse> {
-    const response = await this.makeRequest('/auth/google', {
-      method: 'POST',
-      data: userData,
-    });
-
-    if (response.success && response.token) {
-      await AsyncStorage.setItem('authToken', response.token);
-      await AsyncStorage.setItem('user', JSON.stringify(response.user));
-    }
-
-    return response;
-  }
-
-  // Facebook login
-  async facebookLogin(userData: {
-    facebookId: string;
-    email?: string;
-    name: string;
-    profilePic?: string;
-  }): Promise<AuthResponse> {
-    const response = await this.makeRequest('/auth/facebook', {
-      method: 'POST',
-      data: userData,
-    });
-
-    if (response.success && response.token) {
-      await AsyncStorage.setItem('authToken', response.token);
-      await AsyncStorage.setItem('user', JSON.stringify(response.user));
-    }
-
-    return response;
-  }
-
-  // Get current user profile
-  async getCurrentUser(): Promise<User> {
-    return this.makeRequest('/user/me');
-  }
-
-  // Update user profile
-  async updateProfile(userData: Partial<User>): Promise<{ success: boolean; user: User }> {
-    const response = await this.makeRequest('/user/update', {
-      method: 'PATCH',
-      data: userData,
-    });
-
-    if (response.success && response.user) {
-      await AsyncStorage.setItem('user', JSON.stringify(response.user));
-    }
-
-    return response;
-  }
-
-  // Complete profile setup
-  async completeProfile(profileData: {
-    name: string;
-    role: 'buyer' | 'seller' | 'service_partner';
-    userType?: 'transporter' | 'vet' | 'insurance' | 'farmer' | 'buyer';
-    location?: {
-      address: string;
-      city: string;
-      state: string;
-      coordinates: { lat: number; lng: number };
-    };
-  }): Promise<{ success: boolean; user: User }> {
-    const response = await this.makeRequest('/auth/complete-profile', {
-      method: 'POST',
-      data: profileData,
-    });
-
-    if (response.success && response.user) {
-      await AsyncStorage.setItem('user', JSON.stringify(response.user));
-    }
-
-    return response;
-  }
-
-  // Upload KYC documents
-  async uploadKYC(documents: {
-    aadhaar?: string;
-    pan?: string;
-    farmLocation?: string;
-  }): Promise<{ success: boolean; message: string }> {
-    return this.makeRequest('/auth/kyc', {
-      method: 'POST',
-      data: documents,
-    });
-  }
-
-  // Logout
-  async logout(): Promise<{ success: boolean; message: string }> {
-    try {
-      await this.makeRequest('/auth/logout', {
-        method: 'POST',
-      });
-    } finally {
-      await AsyncStorage.removeItem('authToken');
-      await AsyncStorage.removeItem('refreshToken');
-      await AsyncStorage.removeItem('user');
-    }
-
-    return { success: true, message: 'Logged out successfully' };
-  }
-
-  // Refresh token
-  async refreshToken(): Promise<{ success: boolean; token: string }> {
-    const refreshToken = await AsyncStorage.getItem('refreshToken');
-    
-    if (!refreshToken) {
-      throw new Error('No refresh token available');
-    }
-
-    const response = await this.makeRequest('/auth/refresh', {
-      method: 'POST',
-      data: { refreshToken },
-    });
-
-    if (response.success && response.token) {
-      await AsyncStorage.setItem('authToken', response.token);
-    }
-
-    return response;
-  }
+export async function apiSendOtp(mobile: string) {
+  return apiRequest<SendOtpResponse>('/api/auth/otp/send', {
+    method: 'POST',
+    body: { mobile },
+    auth: false,
+  });
 }
 
-export default new AuthAPI();
+export async function apiVerifyOtp(mobile: string, otp: string) {
+  return apiRequest<VerifyOtpResponse>('/api/auth/otp/verify', {
+    method: 'POST',
+    body: { mobile, otp },
+    auth: false,
+  });
+}
+
+export async function apiRegister(signupToken: string, name: string, role = 'buyer') {
+  return apiRequest<RegisterResponse>('/api/auth/register', {
+    method: 'POST',
+    body: { signupToken, name, role },
+    auth: false,
+  });
+}
+
+export async function apiGetMe() {
+  return apiRequest<MeResponse>('/api/auth/me');
+}
+
+export async function apiLogout() {
+  return apiRequest<{ success: boolean }>('/api/auth/logout', { method: 'POST' });
+}

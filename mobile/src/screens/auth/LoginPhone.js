@@ -38,10 +38,11 @@ const LoginPhoneScreen = ({ navigation }) => {
     setError('');
     
     try {
-      const success = await sendOTP(phone);
-      
-      if (success) {
+      const result = await sendOTP(phone);
+      if (result.ok) {
         navigation.navigate('OTP', { phone });
+      } else {
+        setError(result.error || 'Failed to send OTP. Please try again.');
       }
     } catch (error) {
       console.error('Send OTP error:', error);
