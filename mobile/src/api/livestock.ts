@@ -172,11 +172,20 @@ export type BuyerLead = {
   status: 'new' | 'contacted' | 'closed' | 'spam';
   buyWithin?: '15d' | '30d' | 'later';
   myRatingForSeller?: number | null;
+  myRating?: number | null;
+  canRate?: boolean;
   createdAt: string;
 };
 
 export async function fetchMyLeads() {
   return apiRequest<{ success: boolean; data: BuyerLead[] }>(
     '/api/marketplace/livestock/leads/mine?role=buyer'
+  );
+}
+
+export async function submitSellerReview(leadId: string, rating: number, comment: string) {
+  return apiRequest<{ success: boolean; data?: unknown; error?: string }>(
+    '/api/marketplace/livestock/reviews',
+    { method: 'POST', body: { leadId, rating, comment } }
   );
 }

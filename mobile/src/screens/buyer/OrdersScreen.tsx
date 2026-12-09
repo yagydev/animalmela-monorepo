@@ -9,9 +9,13 @@ import {
   Linking,
   Alert,
   StyleSheet,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { fetchMyLeads, BuyerLead } from '@/api/livestock';
+import { fetchMyLeads, submitSellerReview, BuyerLead } from '@/api/livestock';
 
 type FilterKey = 'all' | 'new' | 'contacted' | 'closed';
 
@@ -51,6 +55,20 @@ function timeAgo(iso: string) {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
+function StarRow({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return (
+    <View style={styles.starRow}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <TouchableOpacity key={n} onPress={() => onChange(n)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Text style={[styles.star, n <= value && styles.starFilled]}>★</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+const RATING_LABELS = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
+
 const OrdersScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const [leads, setLeads] = useState<BuyerLead[]>([]);
@@ -58,6 +76,12 @@ const OrdersScreen: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [error, setError] = useState<string | null>(null);
+
+  // Review modal state
+  const [reviewLead, setReviewLead] = useState<BuyerLead | null>(null);
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async (pull = false) => {
     if (pull) setRefreshing(true);
@@ -90,6 +114,47 @@ const OrdersScreen: React.FC = () => {
     Linking.openURL(`tel:${phone}`);
   };
 
+  const openReview = (lead: BuyerLead) => {
+    setReviewLead(lead);
+    setRating(0);
+    setComment('');
+  };
+
+  const closeReview = () => {
+    setReviewLead(null);
+    setRating(0);
+    setComment('');
+  };
+
+  const handleSubmitReview = async () => {
+    if (!reviewLead) return;
+    if (rating === 0) {
+      Alert.alert('Select Rating', 'Please tap a star to rate the seller.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await submitSellerReview(reviewLead._id, rating, comment.trim());
+      if (res.ok && res.data?.success) {
+        // Update the lead in state so the button becomes "rated"
+        setLeads((prev) =>
+          prev.map((l) =>
+            l._id === reviewLead._id ? { ...l, myRatingForSeller: rating, myRating: rating, canRate: false } : l
+          )
+        );
+        closeReview();
+        Alert.alert('Thank you!', 'Your review has been submitted.');
+      } else {
+        const msg = res.ok ? (res.data as { error?: string })?.error : (res as { error?: string }).error;
+        Alert.alert('Error', msg || 'Could not submit review. Try again.');
+      }
+    } catch {
+      Alert.alert('Error', 'Network error. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const filtered = leads.filter((l) => {
     if (filter === 'all') return true;
     if (filter === 'new') return l.status === 'new';
@@ -104,6 +169,12 @@ const OrdersScreen: React.FC = () => {
     contacted: leads.filter((l) => l.status === 'contacted').length,
     closed: leads.filter((l) => l.status === 'closed').length,
   };
+
+  const hasRated = (lead: BuyerLead) =>
+    lead.myRatingForSeller != null || lead.myRating != null;
+
+  const canReview = (lead: BuyerLead) =>
+    !hasRated(lead) && (lead.canRate || lead.status === 'closed');
 
   if (loading) {
     return (
@@ -175,6 +246,7 @@ const OrdersScreen: React.FC = () => {
         )}
         renderItem={({ item }) => {
           const colors = STATUS_COLOR[item.status] ?? STATUS_COLOR.spam;
+          const ratedVal = item.myRatingForSeller ?? item.myRating;
           return (
             <View style={styles.card}>
               <View style={styles.cardTop}>
@@ -214,19 +286,17 @@ const OrdersScreen: React.FC = () => {
                     <Text style={styles.callBtnText}>📞 Call Seller</Text>
                   </TouchableOpacity>
                 )}
-                {item.myRatingForSeller == null && item.status === 'closed' && (
+                {canReview(item) && (
                   <TouchableOpacity
                     style={styles.reviewBtn}
-                    onPress={() =>
-                      navigation.navigate('ListingDetail', { id: item.listingId })
-                    }
+                    onPress={() => openReview(item)}
                   >
                     <Text style={styles.reviewBtnText}>⭐ Leave Review</Text>
                   </TouchableOpacity>
                 )}
-                {item.myRatingForSeller != null && (
+                {hasRated(item) && ratedVal != null && (
                   <Text style={styles.ratedText}>
-                    You rated this seller {item.myRatingForSeller}/5 ⭐
+                    You rated this seller {ratedVal}/5 ⭐
                   </Text>
                 )}
               </View>
@@ -234,6 +304,60 @@ const OrdersScreen: React.FC = () => {
           );
         }}
       />
+
+      {/* Review modal */}
+      <Modal
+        visible={!!reviewLead}
+        transparent
+        animationType="slide"
+        onRequestClose={closeReview}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalSheet}>
+            <Text style={styles.modalTitle}>Rate the Seller</Text>
+            {reviewLead && (
+              <Text style={styles.modalSub} numberOfLines={1}>{reviewLead.listingTitle}</Text>
+            )}
+
+            <StarRow value={rating} onChange={setRating} />
+            {rating > 0 && (
+              <Text style={styles.ratingLabel}>{RATING_LABELS[rating]}</Text>
+            )}
+
+            <TextInput
+              style={styles.commentInput}
+              placeholder="Share your experience (optional)"
+              placeholderTextColor="#9ca3af"
+              value={comment}
+              onChangeText={setComment}
+              multiline
+              numberOfLines={3}
+              textAlignVertical="top"
+              maxLength={500}
+            />
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={closeReview}>
+                <Text style={styles.cancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.submitReviewBtn, (submitting || rating === 0) && { opacity: 0.5 }]}
+                onPress={handleSubmitReview}
+                disabled={submitting || rating === 0}
+              >
+                {submitting ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={styles.submitReviewBtnText}>Submit Review</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 };
@@ -326,6 +450,54 @@ const styles = StyleSheet.create({
   },
   reviewBtnText: { fontSize: 13, fontWeight: '700', color: '#854d0e' },
   ratedText: { fontSize: 12, color: '#6b7280' },
+  // Modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 24,
+    paddingBottom: 36,
+  },
+  modalTitle: { fontSize: 20, fontWeight: '800', color: '#111827', textAlign: 'center' },
+  modalSub: { fontSize: 13, color: '#6b7280', textAlign: 'center', marginTop: 4, marginBottom: 20 },
+  starRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 6 },
+  star: { fontSize: 40, color: '#d1d5db' },
+  starFilled: { color: '#f59e0b' },
+  ratingLabel: { textAlign: 'center', fontSize: 14, fontWeight: '600', color: '#d97706', marginBottom: 16 },
+  commentInput: {
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 14,
+    color: '#111827',
+    height: 90,
+    marginBottom: 20,
+    backgroundColor: '#fafafa',
+  },
+  modalActions: { flexDirection: 'row', gap: 10 },
+  cancelBtn: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    alignItems: 'center',
+  },
+  cancelBtnText: { fontSize: 15, fontWeight: '700', color: '#6b7280' },
+  submitReviewBtn: {
+    flex: 2,
+    backgroundColor: '#0ea5e9',
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  submitReviewBtnText: { fontSize: 15, fontWeight: '800', color: '#fff' },
 });
 
 export default OrdersScreen;
