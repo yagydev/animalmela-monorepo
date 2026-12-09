@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
@@ -175,7 +175,16 @@ function filtersFromParams(sp: URLSearchParams): LivestockFilterState {
   };
 }
 
+// useSearchParams() needs a Suspense boundary, or `next build` fails to prerender this page.
 export default function AdvancedLivestockMarketplacePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+      <LivestockMarketplaceContent />
+    </Suspense>
+  );
+}
+
+function LivestockMarketplaceContent() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
