@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Switch,
   Alert,
+  Linking,
 } from 'react-native';
 import Icon from '@expo/vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
@@ -245,14 +246,7 @@ const SettingsScreen: React.FC = () => {
         {/* Account Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Account</Text>
-          
-          {renderSettingItem(
-            'Change Password',
-            'lock',
-            <Icon name="chevron-right" size={24} color="#9CA3AF" />,
-            () => Alert.alert('Coming Soon', 'Password change functionality will be available soon')
-          )}
-          
+
           {renderSettingItem(
             'Delete Account',
             'delete',
@@ -260,14 +254,8 @@ const SettingsScreen: React.FC = () => {
             () => {
               Alert.alert(
                 'Delete Account',
-                'Are you sure you want to delete your account? This action cannot be undone.',
-                [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Delete', style: 'destructive', onPress: () => {
-                    // TODO: Implement delete account
-                    Alert.alert('Coming Soon', 'Account deletion will be available soon');
-                  }}
-                ]
+                'To delete your account please email support@kisaanmela.com from your registered address. This cannot be undone.',
+                [{ text: 'OK' }]
               );
             }
           )}
@@ -276,26 +264,26 @@ const SettingsScreen: React.FC = () => {
         {/* Support Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Support</Text>
-          
+
           {renderSettingItem(
             'Help & Support',
             'help',
             <Icon name="chevron-right" size={24} color="#9CA3AF" />,
-            () => Alert.alert('Coming Soon', 'Help & support will be available soon')
+            () => Linking.openURL('mailto:support@kisaanmela.com?subject=Help%20Request')
           )}
-          
+
           {renderSettingItem(
             'Contact Us',
             'contact-support',
             <Icon name="chevron-right" size={24} color="#9CA3AF" />,
-            () => Alert.alert('Coming Soon', 'Contact us functionality will be available soon')
+            () => Linking.openURL('mailto:support@kisaanmela.com')
           )}
-          
+
           {renderSettingItem(
             'About',
             'info',
             <Icon name="chevron-right" size={24} color="#9CA3AF" />,
-            () => Alert.alert('About', 'Pashu Marketplace v1.0.0\n\nYour trusted platform for livestock trading.')
+            () => Alert.alert('About KisaanMela', 'KisaanMela v1.0.0\n\nIndia\'s trusted platform for livestock trading.\n\nhttps://kisaanmela.com')
           )}
         </View>
 
