@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { navigationConfig } from '@/config/navigation';
-import { isRouteVisibleForRole, type AppRole } from '@/config/appMatrix';
+import type { AppRole } from '@/config/appMatrix';
+import { DesktopMegaMenu, MobileMegaMenu } from './MegaMenu';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useTranslation } from '@/lib/useTranslation';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -20,11 +20,8 @@ function navRoleFromUser(role: string | undefined): AppRole {
 export function Header() {
   const pathname = usePathname();
   const { t } = useTranslation();
-  const label = (item: { path: string; name: string }) => t(`nav.${item.path}`, { defaultValue: item.name });
   const { user, isAuthenticated, isLoading, logout, logoutAll } = useAuth();
   const headerRef = useRef<HTMLElement | null>(null);
-  const [desktopOpenMenu, setDesktopOpenMenu] = useState<string | null>(null);
-  const [mobileOpenMenu, setMobileOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [chatCount, setChatCount] = useState(0);
@@ -52,32 +49,17 @@ export function Header() {
 
   const userRole: AppRole = isAuthenticated ? navRoleFromUser(user?.role) : 'guest';
   
-  // Filter navigation items based on user role
-  const getVisibleNavItems = () => {
-    return navigationConfig.unified.filter(item => 
-      isRouteVisibleForRole(item.path, userRole)
-    ).map(item => ({
-      ...item,
-      children: item.children?.filter(child => 
-        isRouteVisibleForRole(child.path, userRole)
-      )
-    }));
-  };
-
-  const nav = getVisibleNavItems();
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
       if (!headerRef.current?.contains(event.target as Node)) {
-        setDesktopOpenMenu(null);
-        setUserMenuOpen(false);
+                setUserMenuOpen(false);
       }
     };
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setDesktopOpenMenu(null);
-        setUserMenuOpen(false);
+                setUserMenuOpen(false);
       }
     };
 
@@ -90,9 +72,7 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    setDesktopOpenMenu(null);
-    setMobileOpenMenu(null);
-    setMobileOpen(false);
+        setMobileOpen(false);
     setUserMenuOpen(false);
   }, [safePathname]);
 
@@ -138,101 +118,8 @@ export function Header() {
               KisaanMela
             </Link>
 
-            {/* Desktop Nav */}
-            <nav className="hidden lg:flex min-w-0 justify-center">
-              <ul className="flex gap-1 xl:gap-2 items-center whitespace-nowrap px-1">
-                {nav.map((item) => {
-                  const visibleChildren = (item.children ?? []).filter(
-                    (child) => child.path !== item.path
-                  );
-                  const itemActive =
-                    safePathname === item.path || safePathname.startsWith(`${item.path}/`);
-                  const childActive = Boolean(
-                    visibleChildren.some((child) => safePathname === child.path)
-                  );
-                  const hasChildren = visibleChildren.length > 0;
-                  const isOpen = desktopOpenMenu === item.name;
-
-                  return (
-                    <li
-                      key={item.path}
-                      className="relative shrink-0"
-                      onMouseEnter={() => hasChildren && setDesktopOpenMenu(item.name)}
-                      onMouseLeave={() => hasChildren && setDesktopOpenMenu(null)}
-                    >
-                      {hasChildren ? (
-                        <>
-                          <button
-                            type="button"
-                            aria-haspopup="menu"
-                            aria-expanded={isOpen}
-                            className={`px-2.5 py-2 rounded-md transition-colors duration-200 hover:text-yellow-300 whitespace-nowrap text-base xl:text-[1.0625rem] font-medium ${
-                              itemActive || childActive ? 'text-yellow-400 font-semibold' : ''
-                            }`}
-                            onClick={() =>
-                              setDesktopOpenMenu(isOpen ? null : item.name)
-                            }
-                          >
-                            {label(item)} ▾
-                          </button>
-
-                          <ul
-                            role="menu"
-                            className={`absolute left-0 top-full mt-0 bg-white text-green-800 rounded-md shadow-lg min-w-[14rem] z-[60] border border-green-100 transition-all duration-150 origin-top ${
-                              isOpen
-                                ? 'opacity-100 translate-y-0 visible'
-                                : 'opacity-0 -translate-y-1 invisible pointer-events-none'
-                            }`}
-                          >
-                            <li>
-                              <Link
-                                href={item.path}
-                                className={`block px-4 py-2.5 text-base hover:bg-green-50 rounded font-medium ${
-                                  safePathname === item.path ? 'bg-green-100 text-green-800' : ''
-                                }`}
-                                onClick={() => setDesktopOpenMenu(null)}
-                              >
-                                {t('header.overview', { name: label(item) })}
-                              </Link>
-                            </li>
-                            {visibleChildren.map((child) => (
-                              <li key={child.path}>
-                                <Link
-                                  href={child.path}
-                                  className={`block px-4 py-2.5 text-[0.9375rem] xl:text-base hover:bg-green-50 rounded ${
-                                    safePathname === child.path
-                                      ? 'bg-green-100 text-green-800 font-semibold'
-                                      : ''
-                                  } ${child.highlight ? 'font-semibold text-green-700' : ''}`}
-                                  onClick={() => setDesktopOpenMenu(null)}
-                                >
-                                  {child.icon && <span className="mr-2">{child.icon}</span>}
-                                  {label(child)}
-                                {child.cta && (
-                                    <span className="ml-2 text-xs bg-green-100 text-green-800 px-1.5 py-0.5 rounded">
-                                      ★
-                                    </span>
-                                  )}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        </>
-                      ) : (
-                        <Link
-                          href={item.path}
-                          className={`px-2.5 py-2 rounded-md hover:text-yellow-300 transition-colors duration-200 whitespace-nowrap text-base xl:text-[1.0625rem] font-medium ${
-                            safePathname === item.path ? 'text-yellow-400 font-semibold' : ''
-                          }`}
-                        >
-                          {label(item)}
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
+            {/* Desktop mega menu (panel is positioned against the sticky <header>) */}
+            <DesktopMegaMenu pathname={safePathname} role={userRole} signedIn={isAuthenticated} />
 
             {/* CTA Buttons & User Menu */}
             <div className="hidden lg:flex items-center space-x-2 xl:space-x-3 shrink-0 justify-self-end pl-2">
@@ -366,82 +253,14 @@ export function Header() {
       {/* Mobile Menu */}
       {mobileOpen && (
         <div className="lg:hidden bg-green-900 text-white max-h-[min(70vh,calc(100dvh-8rem))] overflow-y-auto overscroll-contain shadow-inner border-t border-green-700/80">
-          <ul className="flex flex-col gap-2 px-4 sm:px-6 pb-4 transition-all">
-            {nav.map((item) => {
-              const visibleChildren = (item.children ?? []).filter(
-                (child) => child.path !== item.path
-              );
-              const hasChildren = visibleChildren.length > 0;
-              const isMobileOpen = mobileOpenMenu === item.name;
-              return (
-                <li key={item.path} className="border-b border-green-700 pb-2">
-                  {hasChildren ? (
-                    <>
-                      <button
-                        className="w-full flex justify-between items-center py-1 text-left text-base font-semibold"
-                        onClick={() =>
-                          setMobileOpenMenu(isMobileOpen ? null : item.name)
-                        }
-                      >
-                        <span>
-                          {item.icon && <span className="mr-2 text-lg">{item.icon}</span>}
-                          {label(item)}
-                        </span>
-                        <span>{isMobileOpen ? '−' : '+'}</span>
-                      </button>
-                      {isMobileOpen && (
-                        <ul className="pl-4 flex flex-col gap-1 transition-all">
-                          <li>
-                            <Link
-                              href={item.path}
-                              className={`block py-2 text-[0.9375rem] hover:text-yellow-400 transition-colors duration-200 font-medium ${
-                                safePathname === item.path ? 'text-yellow-400 font-semibold' : ''
-                              }`}
-                              onClick={() => setMobileOpen(false)}
-                            >
-                              {t('header.overview', { name: label(item) })}
-                            </Link>
-                          </li>
-                          {visibleChildren.map((child) => (
-                            <li key={child.path}>
-                              <Link
-                                href={child.path}
-                                className={`block py-2 text-[0.9375rem] hover:text-yellow-400 transition-colors duration-200 ${
-                                  safePathname === child.path
-                                    ? 'text-yellow-400 font-semibold'
-                                    : ''
-                                } ${child.highlight ? 'font-semibold text-yellow-300' : ''}`}
-                                onClick={() => setMobileOpen(false)}
-                              >
-                                {child.icon && <span className="mr-2">{child.icon}</span>}
-                                {label(child)}
-                                {child.cta && (
-                                  <span className="ml-2 text-xs bg-yellow-400 text-green-800 px-1 rounded">
-                                    ★
-                                  </span>
-                                )}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </>
-                  ) : (
-                    <Link
-                      href={item.path}
-                      className={`block py-2 text-base font-semibold hover:text-yellow-400 transition-colors duration-200 ${
-                        safePathname === item.path ? 'text-yellow-400 font-semibold' : ''
-                      }`}
-                      onClick={() => setMobileOpen(false)}
-                    >
-                      {item.icon && <span className="mr-2">{item.icon}</span>}
-                      {label(item)}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <div className="px-4 sm:px-6 pb-2">
+            <MobileMegaMenu
+              pathname={safePathname}
+              role={userRole}
+              signedIn={isAuthenticated}
+              onNavigate={() => setMobileOpen(false)}
+            />
+          </div>
 
           {/* Mobile CTA Buttons */}
           <div className="px-4 sm:px-6 pb-4 border-t border-green-700 pt-4">
@@ -455,12 +274,12 @@ export function Header() {
                 <span>{t('header.joinMela')}</span>
               </Link>
               <Link
-                href="/vendors/book-stall"
+                href={isAuthenticated ? '/marketplace/livestock/sell' : '/login?redirect=%2Fmarketplace%2Flivestock%2Fsell'}
                 onClick={() => setMobileOpen(false)}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-lg text-base font-semibold transition-colors duration-200 shadow-md flex items-center justify-center space-x-2"
+                className="bg-yellow-400 hover:bg-yellow-300 text-green-900 px-4 py-3 rounded-lg text-base font-bold transition-colors duration-200 shadow-md flex items-center justify-center space-x-2"
               >
-                <span>🏪</span>
-                <span>{t('header.bookStall')}</span>
+                <span>💰</span>
+                <span>{t('menu.f.sell.cta')}</span>
               </Link>
             </div>
           </div>
