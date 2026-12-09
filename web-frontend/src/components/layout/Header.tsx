@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { navigationConfig } from '@/config/navigation';
 import { isRouteVisibleForRole, type AppRole } from '@/config/appMatrix';
@@ -27,7 +27,28 @@ export function Header() {
   const [mobileOpenMenu, setMobileOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [chatCount, setChatCount] = useState(0);
   const safePathname = pathname ?? '';
+
+  const fetchChatCount = useCallback(async () => {
+    if (!isAuthenticated) { setChatCount(0); return; }
+    try {
+      const lastSeen = localStorage.getItem('chat_last_seen') || '';
+      const res = await fetch('/api/chat/unread', {
+        headers: lastSeen ? { 'x-last-seen': lastSeen } : {},
+      });
+      if (res.ok) {
+        const j = await res.json();
+        setChatCount(j.newMessages ?? j.conversations ?? 0);
+      }
+    } catch { /* silently ignore */ }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    fetchChatCount();
+    const interval = setInterval(fetchChatCount, 60_000);
+    return () => clearInterval(interval);
+  }, [fetchChatCount]);
 
   const userRole: AppRole = isAuthenticated ? navRoleFromUser(user?.role) : 'guest';
   
@@ -215,6 +236,25 @@ export function Header() {
 
             {/* CTA Buttons & User Menu */}
             <div className="hidden lg:flex items-center space-x-2 xl:space-x-3 shrink-0 justify-self-end pl-2">
+              {/* Chat inbox badge — only shown to authenticated users */}
+              {isAuthenticated && (
+                <Link
+                  href="/marketplace/my-chats"
+                  onClick={() => {
+                    localStorage.setItem('chat_last_seen', new Date().toISOString());
+                    setChatCount(0);
+                  }}
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full text-white hover:bg-green-700/60 transition"
+                  title="Messages"
+                >
+                  💬
+                  {chatCount > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white leading-none">
+                      {chatCount > 9 ? '9+' : chatCount}
+                    </span>
+                  )}
+                </Link>
+              )}
               <div className="flex items-center space-x-2">
                 {isLoading ? (
                   <span className="text-sm text-green-200/90 px-2" aria-live="polite">
