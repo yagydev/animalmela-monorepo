@@ -196,3 +196,16 @@ export async function deleteListing(listingId: string) {
     { method: 'DELETE' }
   );
 }
+
+export async function fetchSaveStatus(listingId: string) {
+  return apiRequest<{ success: boolean; saved: boolean }>(
+    `/api/marketplace/livestock/${listingId}/save`
+  );
+}
+
+export async function toggleSaveListing(listingId: string) {
+  return apiRequest<{ success: boolean; saved: boolean; savedCount: number }>(
+    `/api/marketplace/livestock/${listingId}/save`,
+    { method: 'POST' }
+  );
+}
