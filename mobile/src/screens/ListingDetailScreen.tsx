@@ -4,6 +4,7 @@ import {
   Alert,
   Image,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -90,7 +91,29 @@ export default function ListingDetailScreen() {
     setSaving(false);
   };
 
+  const handleShare = useCallback(async () => {
+    if (!listing) return;
+    const url = `https://kisaanmela.com/marketplace/livestock/${listingId}`;
+    const message = `${listing.name} — ₹${listing.price.toLocaleString('en-IN')}\n📍 ${listing.location}\n\nKisaanMela pe dekho: ${url}`;
+    try {
+      await Share.share({ message, url });
+    } catch {
+      // user cancelled or share sheet unavailable — no-op
+    }
+  }, [listing, listingId]);
+
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!listing) return;
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity onPress={handleShare} style={{ marginRight: 12 }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <Text style={{ fontSize: 20 }}>⬆️</Text>
+        </TouchableOpacity>
+      ),
+    });
+  }, [listing, navigation, handleShare]);
 
   const submitEnquiry = async () => {
     if (!name.trim() || !phone.trim()) {
@@ -276,6 +299,11 @@ export default function ListingDetailScreen() {
             </>
           )}
         </View>
+
+        {/* Share row */}
+        <TouchableOpacity style={styles.shareRow} onPress={handleShare}>
+          <Text style={styles.shareText}>⬆️  Share this listing</Text>
+        </TouchableOpacity>
       </View>
     </ScrollView>
   );
@@ -295,6 +323,8 @@ const styles = StyleSheet.create({
   saveBtn: { paddingTop: 2 },
   saveIcon: { fontSize: 26, color: '#d1d5db' },
   saveIconActive: { color: '#dc2626' },
+  shareRow: { alignItems: 'center', paddingVertical: 16 },
+  shareText: { fontSize: 15, color: '#16a34a', fontWeight: '600' },
   title: { fontSize: 20, fontWeight: '800', color: '#111827', flex: 1 },
   price: { fontSize: 20, fontWeight: '800', color: '#15803d' },
   location: { fontSize: 13, color: '#6b7280', marginTop: -4 },
