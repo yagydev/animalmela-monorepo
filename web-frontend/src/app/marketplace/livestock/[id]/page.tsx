@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { parseLivestockSpec } from '@/lib/livestock/livestockSpecifications';
 import { LivestockAnimalCard, PashuGyanChat, type LivestockListingCard } from '@/components/marketplace/livestock';
-import { ImageGallery, SaveButton, LeadForm, ReportSection, ReviewsList, ChatButton } from './ListingDetailClient';
+import { ImageGallery, SaveButton, LeadForm, ReportSection, ReviewsList, ReviewForm, ChatButton } from './ListingDetailClient';
 
 /* ── Types ──────────────────────────────────────────────────── */
 type Seller = {
@@ -226,6 +226,9 @@ export default async function LivestockDetailPage(
 
           {/* Reviews — server rendered content, no interactivity needed */}
           <ReviewsList reviews={data.reviews ?? []} sellerName={L.sellerId.name} />
+          <div className="mt-4">
+            <ReviewForm sellerId={L.sellerId._id.toString()} listingId={id} />
+          </div>
 
           {/* Lead form — client */}
           <div className="mt-8">

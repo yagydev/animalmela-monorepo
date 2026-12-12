@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -14,6 +16,7 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '@/navigation/AppNavigator';
 import { fetchSellerProfile, SellerProfile, LivestockListing } from '@/api/livestock';
+import { apiRequest } from '@/api/client';
 
 type DetailRoute = RouteProp<RootStackParamList, 'SellerProfile'>;
 type Nav = StackNavigationProp<RootStackParamList>;
@@ -86,6 +89,12 @@ export default function SellerProfileScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Review form state
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewDone, setReviewDone] = useState(false);
+
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     setError(null);
@@ -105,6 +114,34 @@ export default function SellerProfileScreen() {
     setRefreshing(true);
     load(true);
   }, [load]);
+
+  const submitReview = async (listingId?: string) => {
+    if (reviewRating === 0) {
+      Alert.alert('Select a rating', 'Please tap a star to set your rating first.');
+      return;
+    }
+    setReviewSubmitting(true);
+    const firstListingId = listingId ?? data?.listings?.[0]?._id;
+    if (!firstListingId) {
+      Alert.alert('Error', 'No listing found to link this review to.');
+      setReviewSubmitting(false);
+      return;
+    }
+    const result = await apiRequest<{ success: boolean; error?: string }>(
+      `/api/marketplace/livestock/seller/${sellerId}/reviews`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ listingId: firstListingId, rating: reviewRating, comment: reviewComment.trim() || undefined }),
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
+    setReviewSubmitting(false);
+    if (result.ok && result.data.success) {
+      setReviewDone(true);
+    } else {
+      Alert.alert('Could not submit', result.ok ? (result.data.error ?? 'Unknown error') : 'Network error. Please try again.');
+    }
+  };
 
   if (loading) {
     return (
@@ -195,6 +232,46 @@ export default function SellerProfileScreen() {
         </View>
       )}
 
+      {/* Leave a review */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Leave a Review</Text>
+        {reviewDone ? (
+          <View style={styles.reviewDoneBox}>
+            <Text style={styles.reviewDoneText}>✅ Review submitted — thank you!</Text>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.reviewHint}>Only buyers who contacted this seller can rate. One review per seller.</Text>
+            <View style={styles.starRow}>
+              {[1, 2, 3, 4, 5].map((s) => (
+                <TouchableOpacity key={s} onPress={() => setReviewRating(s)} hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}>
+                  <Text style={[styles.starBtn, reviewRating >= s && styles.starBtnActive]}>{reviewRating >= s ? '★' : '☆'}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TextInput
+              style={styles.reviewInput}
+              placeholder="Tell other buyers (optional)…"
+              placeholderTextColor="#9ca3af"
+              value={reviewComment}
+              onChangeText={setReviewComment}
+              multiline
+              numberOfLines={3}
+              maxLength={1000}
+            />
+            <TouchableOpacity
+              style={[styles.reviewSubmitBtn, (reviewRating === 0 || reviewSubmitting) && { opacity: 0.5 }]}
+              onPress={() => submitReview()}
+              disabled={reviewRating === 0 || reviewSubmitting}
+            >
+              <Text style={styles.reviewSubmitText}>
+                {reviewSubmitting ? 'Submitting…' : '⭐ Submit Review'}
+              </Text>
+            </TouchableOpacity>
+          </>
+        )}
+      </View>
+
       <View style={{ height: 32 }} />
     </ScrollView>
   );
@@ -268,4 +345,18 @@ const styles = StyleSheet.create({
   reviewTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   reviewMeta: { fontSize: 11, color: '#9ca3af' },
   reviewComment: { fontSize: 13, color: '#374151', fontStyle: 'italic', lineHeight: 18 },
+
+  reviewHint: { fontSize: 12, color: '#6b7280', marginBottom: 10 },
+  starRow: { flexDirection: 'row', gap: 6, marginBottom: 12 },
+  starBtn: { fontSize: 32, color: '#d1d5db' },
+  starBtnActive: { color: '#f59e0b' },
+  reviewInput: {
+    borderWidth: 1, borderColor: '#fcd34d', borderRadius: 10,
+    padding: 10, fontSize: 13, color: '#111827',
+    backgroundColor: '#fff', textAlignVertical: 'top', minHeight: 72, marginBottom: 10,
+  },
+  reviewSubmitBtn: { backgroundColor: '#f59e0b', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  reviewSubmitText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  reviewDoneBox: { backgroundColor: '#f0fdf4', borderRadius: 10, padding: 14, alignItems: 'center' },
+  reviewDoneText: { color: '#16a34a', fontWeight: '600', fontSize: 14 },
 });
