@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { ANIMAL_TYPES, BREEDS_BY_TYPE } from '@/lib/livestock/livestockSpecifications';
 import { INDIA_STATES, DISTRICTS_BY_STATE } from '@/lib/livestock/indiaGeoData';
@@ -12,6 +12,10 @@ import { ImageUploader } from '@/components/marketplace/ImageUploader';
 
 export default function LivestockSellPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const editId = searchParams.get('edit');
+  const isEditMode = Boolean(editId);
+
   const { user, isLoading, isAuthenticated } = useAuth();
   const { t } = useTranslation();
 
@@ -41,6 +45,7 @@ export default function LivestockSellPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [prefillLoading, setPrefillLoading] = useState(isEditMode);
 
   // Price suggestion state
   const [priceSuggestion, setPriceSuggestion] = useState<{ label: string; tone: string; avg?: number } | null>(null);
@@ -64,6 +69,42 @@ export default function LivestockSellPage() {
       if (user.mobile) setSellerPhone(user.mobile);
     }
   }, [user]);
+
+  // Prefill form when editing an existing listing
+  useEffect(() => {
+    if (!editId) return;
+    setPrefillLoading(true);
+    fetch(`/api/marketplace/livestock/${editId}`)
+      .then((r) => r.json())
+      .then((j) => {
+        const l = j?.data?.listing;
+        if (!l) { setErr('Could not load listing for editing.'); return; }
+        const spec = l.specifications || {};
+        setAnimalType(spec.animalType || l.category || 'buffalo');
+        setBreed(spec.breed || '');
+        setName(l.name || '');
+        setDescription(l.description || '');
+        setPrice(String(l.price || ''));
+        const locParts = (l.location || '').split(', ');
+        // Try to match state/district from stored location
+        setState(spec.state || locParts[locParts.length - 1] || '');
+        setDistrict(spec.city || locParts[locParts.length - 2] || '');
+        setLocation(l.location || '');
+        setImages(l.images || []);
+        setVideoUrl(spec.videoUrl || '');
+        setAgeYears(spec.ageYears != null ? String(spec.ageYears) : '');
+        setAgeMonths(spec.ageMonths != null ? String(spec.ageMonths) : '');
+        setMilkYield(spec.milkYieldPerDay != null ? String(spec.milkYieldPerDay) : '');
+        setLactationStatus(spec.lactationStatus || '');
+        setPregnant(Boolean(spec.pregnant));
+        setHealthSummary(spec.healthSummary || '');
+        setVaccinationSummary(spec.vaccinationSummary || '');
+        setNegotiable(spec.negotiable !== false);
+        setSellerType(spec.sellerType || 'farmer');
+      })
+      .catch(() => setErr('Could not load listing for editing.'))
+      .finally(() => setPrefillLoading(false));
+  }, [editId]);
 
   // Debounce price suggestion fetch
   useEffect(() => {
@@ -110,8 +151,9 @@ export default function LivestockSellPage() {
       // Compose full location string from state + district + freetext
       const locationStr = [district, state, location].filter(Boolean).join(', ') || location;
 
-      const res = await fetch('/api/marketplace/livestock', {
-        method: 'POST',
+      const url = isEditMode ? `/api/marketplace/livestock/${editId}` : '/api/marketplace/livestock';
+      const res = await fetch(url, {
+        method: isEditMode ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: name || `${breed || animalType} listing`,
@@ -146,6 +188,11 @@ export default function LivestockSellPage() {
       });
       const j = await res.json();
       if (j.success) {
+        if (isEditMode) {
+          setMsg('Listing updated. It has been sent back to review and will go live again after approval.');
+          setTimeout(() => router.push('/marketplace/my-listings'), 2000);
+          return;
+        }
         // Mirror to localStorage for the approval dashboard
         const localId = newId();
         saveListing({
@@ -204,6 +251,14 @@ export default function LivestockSellPage() {
     );
   }
 
+  if (prefillLoading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <p className="text-sm text-gray-500">Loading listing…</p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50/60 to-gray-50 pb-16">
       <div className="border-b border-green-100 bg-white/90 backdrop-blur">
@@ -211,9 +266,13 @@ export default function LivestockSellPage() {
           <Link href="/marketplace/livestock" className="text-sm font-medium text-green-800 hover:underline">
             ← Livestock marketplace
           </Link>
-          <h1 className="mt-3 text-2xl font-bold text-gray-900 sm:text-3xl">List an animal</h1>
+          <h1 className="mt-3 text-2xl font-bold text-gray-900 sm:text-3xl">
+            {isEditMode ? 'Edit listing' : 'List an animal'}
+          </h1>
           <p className="mt-1 text-sm text-gray-600">
-            Submissions go to <strong>pending</strong> until reviewed. Usually live within 2 hours.
+            {isEditMode
+              ? 'Updates go back to review. Your listing will be live again after approval (usually within 2 hours).'
+              : <>Submissions go to <strong>pending</strong> until reviewed. Usually live within 2 hours.</>}
           </p>
 
           {/* Live buyer count badge — Animall-style trust signal */}
@@ -559,7 +618,7 @@ export default function LivestockSellPage() {
             disabled={loading}
             className="w-full rounded-xl bg-green-600 py-3 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50 transition"
           >
-            {loading ? 'Submitting…' : '🐄 Submit for review'}
+            {loading ? (isEditMode ? 'Saving…' : 'Submitting…') : (isEditMode ? '✏️ Update listing' : '🐄 Submit for review')}
           </button>
         </form>
       </div>
