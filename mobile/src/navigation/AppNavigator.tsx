@@ -13,11 +13,13 @@ import ChatDetailScreen from '@/screens/ChatDetailScreen';
 import PaymentScreen from '@/screens/PaymentScreen';
 import TransportRequestScreen from '@/screens/TransportRequestScreen';
 import SchemesScreen from '@/screens/SchemesScreen';
+import SavedListingsScreen from '@/screens/buyer/SavedListingsScreen';
 
 export type RootStackParamList = {
   Auth: undefined;
   Main: undefined;
   Loading: undefined;
+  SavedListings: undefined;
   ListingDetail: { listingId: string };
   ChatDetail: { conversationId: string };
   Payment: { orderId: string; amount: number };
@@ -86,6 +88,15 @@ const AppNavigator: React.FC = () => {
               name="Schemes"
               component={SchemesScreen}
               options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="SavedListings"
+              component={SavedListingsScreen}
+              options={{
+                headerShown: true,
+                title: 'Saved Listings',
+                headerBackTitle: 'Back',
+              }}
             />
           </>
         )}

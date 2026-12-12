@@ -10,7 +10,12 @@ import {
   Linking,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '@/navigation/AppNavigator';
 import { useAuth } from '@/context/AuthContext';
+
+type Nav = StackNavigationProp<RootStackParamList>;
 
 function initials(name?: string | null): string {
   if (!name) return '?';
@@ -25,6 +30,7 @@ function roleLabel(role?: string | null): string {
 
 const ProfileScreen: React.FC = () => {
   const { user, logout } = useAuth();
+  const navigation = useNavigation<Nav>();
   const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = () => {
@@ -43,6 +49,14 @@ const ProfileScreen: React.FC = () => {
   };
 
   const menuItems = [
+    {
+      id: 'saved',
+      title: 'Saved Listings',
+      subtitle: 'Listings you bookmarked',
+      icon: 'favorite',
+      color: '#dc2626',
+      onPress: () => navigation.navigate('SavedListings'),
+    },
     {
       id: 'safety',
       title: 'Safety Tips',
