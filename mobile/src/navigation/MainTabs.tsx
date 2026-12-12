@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View, Text } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useAuth } from '@/context/AuthContext';
+import { useBadgeCounts, markChatSeen } from '@/hooks/useBadgeCounts';
 
 // Buyer Screens
 import HomeScreen from '@/screens/buyer/HomeScreen';
@@ -56,6 +57,7 @@ const TabBarIcon: React.FC<{
 
 const MainTabs: React.FC = () => {
   const { user } = useAuth();
+  const { chatUnread, newLeads } = useBadgeCounts();
 
   const getTabScreens = () => {
     switch (user?.role) {
@@ -87,6 +89,7 @@ const MainTabs: React.FC = () => {
               component={SellerLeadsScreen}
               options={{
                 title: 'Leads',
+                tabBarBadge: newLeads > 0 ? newLeads : undefined,
                 tabBarIcon: ({ color, size, focused }) => (
                   <TabBarIcon name="trending-up" color={color} size={size} focused={focused} />
                 ),
@@ -157,8 +160,12 @@ const MainTabs: React.FC = () => {
             <Tab.Screen
               name="Chat"
               component={ChatScreen}
+              listeners={{
+                tabPress: () => { markChatSeen(); },
+              }}
               options={{
                 title: 'Chat',
+                tabBarBadge: chatUnread > 0 ? chatUnread : undefined,
                 tabBarIcon: ({ color, size, focused }) => (
                   <TabBarIcon name="chat" color={color} size={size} focused={focused} />
                 ),
