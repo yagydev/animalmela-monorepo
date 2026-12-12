@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { RootStackParamList } from '@/navigation/AppNavigator';
-import { fetchListingById, submitLead, LivestockListing } from '@/api/livestock';
+import { fetchListingById, submitLead, fetchSaveStatus, toggleSaveListing, LivestockListing } from '@/api/livestock';
 
 type DetailRoute = RouteProp<RootStackParamList, 'ListingDetail'>;
 
@@ -55,18 +55,39 @@ export default function ListingDetailScreen() {
   const [msg, setMsg] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const result = await fetchListingById(listingId);
-    if (result.ok) {
-      setListing(result.data.data?.listing ?? null);
+    const [listingResult, saveResult] = await Promise.all([
+      fetchListingById(listingId),
+      fetchSaveStatus(listingId),
+    ]);
+    if (listingResult.ok) {
+      setListing(listingResult.data.data?.listing ?? null);
     } else {
       setError('Could not load listing.');
     }
+    if (saveResult.ok) setSaved(saveResult.data.saved);
     setLoading(false);
   }, [listingId]);
+
+  const handleToggleSave = async () => {
+    if (saving) return;
+    setSaving(true);
+    const prev = saved;
+    setSaved(!prev);
+    const result = await toggleSaveListing(listingId);
+    if (result.ok) {
+      setSaved(result.data.saved);
+    } else {
+      setSaved(prev);
+      Alert.alert('Error', 'Could not save listing. Please sign in and try again.');
+    }
+    setSaving(false);
+  };
 
   useEffect(() => { load(); }, [load]);
 
@@ -148,6 +169,16 @@ export default function ListingDetailScreen() {
               </View>
             )}
           </View>
+          <TouchableOpacity
+            onPress={handleToggleSave}
+            style={styles.saveBtn}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            disabled={saving}
+          >
+            <Text style={[styles.saveIcon, saved && styles.saveIconActive]}>
+              {saved ? '♥' : '♡'}
+            </Text>
+          </TouchableOpacity>
           <Text style={styles.price}>{money(listing.price)}</Text>
         </View>
         <Text style={styles.location}>📍 {listing.location}</Text>
@@ -253,6 +284,9 @@ const styles = StyleSheet.create({
   dotActive: { backgroundColor: '#16a34a' },
   body: { padding: 16, gap: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  saveBtn: { paddingTop: 2 },
+  saveIcon: { fontSize: 26, color: '#d1d5db' },
+  saveIconActive: { color: '#dc2626' },
   title: { fontSize: 20, fontWeight: '800', color: '#111827', flex: 1 },
   price: { fontSize: 20, fontWeight: '800', color: '#15803d' },
   location: { fontSize: 13, color: '#6b7280', marginTop: -4 },
