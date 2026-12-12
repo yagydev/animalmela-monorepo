@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Linking,
   RefreshControl,
   StyleSheet,
   Text,
@@ -10,6 +11,31 @@ import {
   View,
 } from 'react-native';
 import { fetchSellerDashboard, updateLeadStatus, SellerLead } from '@/api/livestock';
+
+function digitsOnly(phone: string): string {
+  return phone.replace(/\D/g, '');
+}
+
+function callBuyer(phone: string) {
+  const digits = digitsOnly(phone);
+  Linking.openURL(`tel:${digits}`).catch(() =>
+    Alert.alert('Cannot open phone', 'Your device may not support direct calls.')
+  );
+}
+
+function whatsappBuyer(phone: string, listingTitle?: string) {
+  let digits = digitsOnly(phone);
+  // Add Indian country code if 10-digit mobile
+  if (digits.length === 10) digits = `91${digits}`;
+  const text = encodeURIComponent(
+    listingTitle
+      ? `Hi, I'm responding to your enquiry on KisaanMela about "${listingTitle}".`
+      : `Hi, I'm responding to your enquiry on KisaanMela.`
+  );
+  Linking.openURL(`https://wa.me/${digits}?text=${text}`).catch(() =>
+    Alert.alert('WhatsApp not found', 'Please install WhatsApp to use this feature.')
+  );
+}
 
 function timeAgo(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -38,7 +64,9 @@ function LeadCard({ lead, onStatusChange }: { lead: SellerLead; onStatusChange: 
       <View style={styles.cardTop}>
         <View style={{ flex: 1 }}>
           <Text style={styles.buyerName}>{lead.buyerName}</Text>
-          <Text style={styles.buyerPhone}>📞 {lead.buyerPhone}</Text>
+          <TouchableOpacity onPress={() => callBuyer(lead.buyerPhone)} activeOpacity={0.7}>
+            <Text style={styles.buyerPhone}>📞 {lead.buyerPhone}</Text>
+          </TouchableOpacity>
         </View>
         <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR[lead.status] ?? '#6b7280' }]} />
       </View>
@@ -53,7 +81,23 @@ function LeadCard({ lead, onStatusChange }: { lead: SellerLead; onStatusChange: 
 
       <Text style={styles.time}>{timeAgo(lead.createdAt)}</Text>
 
-      {/* Action buttons — show only for actionable states */}
+      {/* Contact quick actions — always visible */}
+      <View style={styles.contactRow}>
+        <TouchableOpacity
+          style={styles.btnCall}
+          onPress={() => callBuyer(lead.buyerPhone)}
+        >
+          <Text style={styles.btnCallText}>📞 Call</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.btnWhatsApp}
+          onPress={() => whatsappBuyer(lead.buyerPhone, lead.listingTitle)}
+        >
+          <Text style={styles.btnWhatsAppText}>💬 WhatsApp</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Status actions — show only for actionable states */}
       {(isNew || isContacted) && (
         <View style={styles.actions}>
           {isNew && (
@@ -229,12 +273,17 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 14, padding: 14, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3 },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start' },
   buyerName: { fontSize: 15, fontWeight: '700', color: '#111827' },
-  buyerPhone: { fontSize: 13, color: '#374151', marginTop: 2 },
+  buyerPhone: { fontSize: 13, color: '#1d4ed8', marginTop: 2, textDecorationLine: 'underline' },
   statusDot: { width: 10, height: 10, borderRadius: 5, marginTop: 4 },
   listingTitle: { fontSize: 12, color: '#6b7280', marginTop: 4 },
   message: { fontSize: 13, color: '#374151', fontStyle: 'italic', marginTop: 6, lineHeight: 18 },
   time: { fontSize: 11, color: '#9ca3af', marginTop: 6 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  contactRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  btnCall: { flex: 1, backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#bfdbfe', borderRadius: 8, paddingVertical: 8, alignItems: 'center' },
+  btnCallText: { color: '#1d4ed8', fontWeight: '700', fontSize: 13 },
+  btnWhatsApp: { flex: 1, backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#bbf7d0', borderRadius: 8, paddingVertical: 8, alignItems: 'center' },
+  btnWhatsAppText: { color: '#15803d', fontWeight: '700', fontSize: 13 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   btnPrimary: { backgroundColor: '#16a34a', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
   btnPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   btnSecondary: { backgroundColor: '#7c3aed', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 },
