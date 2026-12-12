@@ -91,6 +91,41 @@ async function viaTwilio(mobile: string, otp: string) {
   });
 }
 
+/**
+ * Send a free-text notification SMS (non-OTP) to a seller.
+ * Uses Fast2SMS Quick route (no DLT template needed for internal notifications).
+ * Fire-and-forget — never throws; logs errors server-side only.
+ * `mobile` is a 10-digit Indian number.
+ */
+export async function sendNotificationSms(mobile: string, message: string): Promise<void> {
+  const key = process.env.FAST2SMS_API_KEY || process.env.SMS_SERVICE_AUTHORIZATION_KEY || '';
+  if (!key) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.info(`[KisaanMela SMS mock] notification to ${mobile}: ${message}`);
+    }
+    return;
+  }
+  try {
+    const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+      method: 'POST',
+      headers: { authorization: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        route: 'q',
+        message: message.slice(0, 160),
+        numbers: mobile,
+        flash: 0,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const j = (await res.json().catch(() => ({}))) as { return?: boolean; message?: unknown };
+    if (!res.ok || j.return !== true) {
+      console.error(`[lead-sms] Fast2SMS notification failed (HTTP ${res.status}): ${providerReason(j, mobile, '')}`);
+    }
+  } catch (e) {
+    console.error('[lead-sms] SMS notification error:', e instanceof Error ? e.message : e);
+  }
+}
+
 /** `mobile` is the normalised 10-digit number. */
 export async function sendOtpSms(mobile: string, otp: string): Promise<{ provider: SmsProvider }> {
   const provider = configured();
