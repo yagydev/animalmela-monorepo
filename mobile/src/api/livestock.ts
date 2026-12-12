@@ -197,6 +197,25 @@ export async function deleteListing(listingId: string) {
   );
 }
 
+export type SellerProfile = {
+  seller: {
+    id: string;
+    name: string;
+    rating: number | null;
+    ratingCount: number;
+    memberSince: string | null;
+    totalListings: number;
+  };
+  listings: LivestockListing[];
+  reviews: { rating: number; comment: string; buyerName: string; createdAt: string }[];
+};
+
+export async function fetchSellerProfile(sellerId: string) {
+  return apiRequest<{ success: boolean; data: SellerProfile }>(
+    `/api/marketplace/livestock/seller/${encodeURIComponent(sellerId)}`
+  );
+}
+
 export async function fetchSaveStatus(listingId: string) {
   return apiRequest<{ success: boolean; saved: boolean }>(
     `/api/marketplace/livestock/${listingId}/save`

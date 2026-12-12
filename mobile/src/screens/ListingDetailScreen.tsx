@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '@/navigation/AppNavigator';
 import { fetchListingById, submitLead, fetchSaveStatus, toggleSaveListing, LivestockListing } from '@/api/livestock';
 
@@ -41,7 +42,7 @@ function SpecRow({ label, value }: { label: string; value: string }) {
 
 export default function ListingDetailScreen() {
   const route = useRoute<DetailRoute>();
-  const navigation = useNavigation();
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const { listingId } = route.params;
 
   const [listing, setListing] = useState<LivestockListing | null>(null);
@@ -205,8 +206,15 @@ export default function ListingDetailScreen() {
 
         {/* Seller */}
         {seller && (
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Seller</Text>
+          <TouchableOpacity
+            style={styles.card}
+            activeOpacity={0.75}
+            onPress={() => navigation.navigate('SellerProfile', { sellerId: seller._id, sellerName: seller.name })}
+          >
+            <View style={styles.sellerCardTop}>
+              <Text style={styles.sectionTitle}>Seller</Text>
+              <Text style={styles.sellerViewMore}>View all listings →</Text>
+            </View>
             <Text style={styles.sellerName}>{seller.name}</Text>
             {seller.rating != null && seller.ratingCount != null && seller.ratingCount > 0 && (
               <View style={styles.ratingRow}>
@@ -215,7 +223,7 @@ export default function ListingDetailScreen() {
               </View>
             )}
             {seller.location && <Text style={styles.sellerLoc}>📍 {seller.location}</Text>}
-          </View>
+          </TouchableOpacity>
         )}
 
         {/* Enquiry form */}
@@ -305,6 +313,8 @@ const styles = StyleSheet.create({
   specLabel: { fontSize: 13, color: '#6b7280' },
   specValue: { fontSize: 13, fontWeight: '600', color: '#111827' },
   description: { fontSize: 14, color: '#374151', lineHeight: 21 },
+  sellerCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sellerViewMore: { fontSize: 12, color: '#16a34a', fontWeight: '600' },
   sellerName: { fontSize: 16, fontWeight: '700', color: '#111827' },
   ratingRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   ratingCount: { fontSize: 13, color: '#6b7280' },

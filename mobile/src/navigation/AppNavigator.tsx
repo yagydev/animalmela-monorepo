@@ -14,12 +14,14 @@ import PaymentScreen from '@/screens/PaymentScreen';
 import TransportRequestScreen from '@/screens/TransportRequestScreen';
 import SchemesScreen from '@/screens/SchemesScreen';
 import SavedListingsScreen from '@/screens/buyer/SavedListingsScreen';
+import SellerProfileScreen from '@/screens/buyer/SellerProfileScreen';
 
 export type RootStackParamList = {
   Auth: undefined;
   Main: undefined;
   Loading: undefined;
   SavedListings: undefined;
+  SellerProfile: { sellerId: string; sellerName?: string };
   ListingDetail: { listingId: string };
   ChatDetail: { conversationId: string };
   Payment: { orderId: string; amount: number };
@@ -97,6 +99,15 @@ const AppNavigator: React.FC = () => {
                 title: 'Saved Listings',
                 headerBackTitle: 'Back',
               }}
+            />
+            <Stack.Screen
+              name="SellerProfile"
+              component={SellerProfileScreen}
+              options={({ route }) => ({
+                headerShown: true,
+                title: (route.params as { sellerName?: string }).sellerName || 'Seller',
+                headerBackTitle: 'Back',
+              })}
             />
           </>
         )}
