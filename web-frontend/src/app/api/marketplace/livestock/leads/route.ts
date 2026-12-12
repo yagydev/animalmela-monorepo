@@ -5,6 +5,7 @@ import LivestockLead from '@/lib/models/LivestockLead';
 import mongoose from 'mongoose';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { optionalUser } from '@/lib/auth/guard';
+import { sendNotificationSms } from '@/lib/auth/sms';
 
 /** POST /api/marketplace/livestock/leads */
 export async function POST(request: NextRequest) {
@@ -52,6 +53,15 @@ export async function POST(request: NextRequest) {
       buyWithin: ['15d', '30d', 'later'].includes(buyWithin) ? buyWithin : undefined,
       source: ['web', 'whatsapp', 'mela', 'referral', 'social', 'vet'].includes(source) ? source : 'web'
     });
+
+    // Fire-and-forget SMS to seller — never blocks the response
+    const sellerPhone = (listing as { sellerPhone?: string }).sellerPhone;
+    if (sellerPhone && /^\d{10}$/.test(sellerPhone.replace(/\s/g, ''))) {
+      const price = (listing as { price?: number }).price;
+      const name = (listing as { name?: string }).name;
+      const smsText = `KisaanMela: New buyer enquiry for your ${name ?? 'listing'}${price ? ` (₹${Number(price).toLocaleString('en-IN')})` : ''}. Buyer: ${String(buyerName).slice(0, 40)}, ${String(buyerPhone).replace(/\s/g, '')}. Open the app to respond.`;
+      void sendNotificationSms(sellerPhone.replace(/\s/g, ''), smsText);
+    }
 
     return NextResponse.json(
       {
