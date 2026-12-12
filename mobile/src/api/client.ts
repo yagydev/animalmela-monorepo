@@ -6,6 +6,7 @@ type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   auth?: boolean; // attach JWT if true (default true)
+  headers?: Record<string, string>;
 };
 
 async function getToken(): Promise<string | null> {
@@ -20,10 +21,11 @@ export async function apiRequest<T = unknown>(
   path: string,
   options: RequestOptions = {}
 ): Promise<{ ok: true; data: T } | { ok: false; error: string; status: number }> {
-  const { method = 'GET', body, auth = true } = options;
+  const { method = 'GET', body, auth = true, headers: extraHeaders } = options;
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    ...extraHeaders,
   };
 
   if (auth) {

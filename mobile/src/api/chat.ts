@@ -35,3 +35,10 @@ export async function sendMessage(conversationId: string, text: string) {
     body: { text },
   });
 }
+
+export async function fetchUnreadCount(lastSeenIso?: string) {
+  return apiRequest<{ success: boolean; conversations: number; newMessages: number }>(
+    '/api/chat/unread',
+    lastSeenIso ? { headers: { 'x-last-seen': lastSeenIso } } : undefined
+  );
+}
