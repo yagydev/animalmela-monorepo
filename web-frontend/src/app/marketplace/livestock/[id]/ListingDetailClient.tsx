@@ -267,6 +267,77 @@ export function ChatButton({ listingId, listingTitle, sellerName }: ChatButtonPr
   );
 }
 
+/* ── Leave a review ─────────────────────────────────────────── */
+export function ReviewForm({ sellerId, listingId }: { sellerId: string; listingId: string }) {
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  const [comment, setComment] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+  const [errMsg, setErrMsg] = useState('');
+
+  const submit = async () => {
+    if (rating === 0) return;
+    setState('sending');
+    try {
+      const res = await fetch(`/api/marketplace/livestock/seller/${sellerId}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ listingId, rating, comment: comment.trim() || undefined }),
+      });
+      const j = await res.json();
+      if (j.success) { setState('done'); }
+      else { setErrMsg(j.error || 'Could not submit review.'); setState('error'); }
+    } catch { setState('error'); setErrMsg('Network error. Please try again.'); }
+  };
+
+  if (state === 'done') {
+    return (
+      <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+        ✅ Review submitted — thank you!
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+      <h3 className="font-semibold text-gray-900 text-sm">Leave a review for this seller</h3>
+      <p className="mt-0.5 text-xs text-gray-500">Only buyers who contacted the seller can rate. One review per seller.</p>
+      <div className="mt-3 flex gap-1">
+        {[1, 2, 3, 4, 5].map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setRating(s)}
+            onMouseEnter={() => setHover(s)}
+            onMouseLeave={() => setHover(0)}
+            className="text-2xl leading-none focus:outline-none"
+            aria-label={`${s} star`}
+          >
+            <span className={(hover || rating) >= s ? 'text-amber-500' : 'text-gray-300'}>★</span>
+          </button>
+        ))}
+      </div>
+      <textarea
+        className="mt-3 w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-amber-400 focus:outline-none resize-none"
+        rows={3}
+        placeholder="Tell other buyers about this seller (optional)…"
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        maxLength={1000}
+      />
+      {state === 'error' && <p className="mt-1 text-xs text-red-600">{errMsg}</p>}
+      <button
+        type="button"
+        disabled={rating === 0 || state === 'sending'}
+        onClick={submit}
+        className="mt-2 inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-50"
+      >
+        {state === 'sending' ? 'Submitting…' : '⭐ Submit review'}
+      </button>
+    </div>
+  );
+}
+
 /* ── Reviews list (static render, no interaction needed) ─────── */
 export function ReviewsList({ reviews, sellerName }: { reviews: Review[]; sellerName: string }) {
   if (!reviews.length) return null;
