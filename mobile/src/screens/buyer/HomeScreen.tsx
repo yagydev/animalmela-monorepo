@@ -3,6 +3,8 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
+  Modal,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -100,16 +102,28 @@ const HomeScreen: React.FC = () => {
   const [search, setSearch] = useState('');
   const [draftSearch, setDraftSearch] = useState('');
   const [animalType, setAnimalType] = useState('');
+  const [sortBy, setSortBy] = useState('');
+  const [maxPrice, setMaxPrice] = useState(0);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+
+  const activeFilterCount = (sortBy ? 1 : 0) + (maxPrice ? 1 : 0);
 
   const load = useCallback(async (nextPage: number, reset: boolean) => {
     if (reset) {
       setLoading(true);
       setError(null);
     }
-    const result = await fetchListings({ q: search || undefined, animalType: animalType || undefined, page: nextPage, limit: 20 });
+    const result = await fetchListings({
+      q: search || undefined,
+      animalType: animalType || undefined,
+      sortBy: sortBy || undefined,
+      maxPrice: maxPrice || undefined,
+      page: nextPage,
+      limit: 20,
+    });
     if (result.ok) {
       const data = result.data.data ?? [];
       setListings((prev) => reset ? data : [...prev, ...data]);
@@ -126,7 +140,7 @@ const HomeScreen: React.FC = () => {
   useEffect(() => {
     setPage(1);
     load(1, true);
-  }, [search, animalType]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [search, animalType, sortBy, maxPrice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -162,8 +176,69 @@ const HomeScreen: React.FC = () => {
           <TouchableOpacity style={styles.searchBtn} onPress={handleSearchSubmit}>
             <Text style={styles.searchBtnText}>Go</Text>
           </TouchableOpacity>
+          <TouchableOpacity style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]} onPress={() => setFilterOpen(true)}>
+            <Text style={[styles.filterBtnText, activeFilterCount > 0 && styles.filterBtnTextActive]}>
+              {activeFilterCount > 0 ? `⇅ ${activeFilterCount}` : '⇅'}
+            </Text>
+          </TouchableOpacity>
         </View>
       </View>
+
+      {/* Sort & Filter Modal */}
+      <Modal visible={filterOpen} animationType="slide" transparent onRequestClose={() => setFilterOpen(false)}>
+        <Pressable style={styles.modalOverlay} onPress={() => setFilterOpen(false)}>
+          <Pressable style={styles.modalSheet} onPress={() => {}}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Sort & Filter</Text>
+
+            <Text style={styles.modalSection}>Sort by</Text>
+            <View style={styles.optionRow}>
+              {[
+                { id: '', label: 'Newest' },
+                { id: 'price-asc', label: 'Price ↑' },
+                { id: 'price-desc', label: 'Price ↓' },
+                { id: 'milk-desc', label: 'Milk yield' },
+              ].map((opt) => (
+                <TouchableOpacity
+                  key={opt.id}
+                  style={[styles.optionChip, sortBy === opt.id && styles.optionChipActive]}
+                  onPress={() => setSortBy(opt.id)}
+                >
+                  <Text style={[styles.optionChipText, sortBy === opt.id && styles.optionChipTextActive]}>{opt.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={styles.modalSection}>Max budget</Text>
+            <View style={styles.optionRow}>
+              {[
+                { id: 0, label: 'Any' },
+                { id: 25000, label: '₹25k' },
+                { id: 50000, label: '₹50k' },
+                { id: 100000, label: '₹1 lakh' },
+                { id: 200000, label: '₹2 lakh' },
+              ].map((opt) => (
+                <TouchableOpacity
+                  key={opt.id}
+                  style={[styles.optionChip, maxPrice === opt.id && styles.optionChipActive]}
+                  onPress={() => setMaxPrice(opt.id)}
+                >
+                  <Text style={[styles.optionChipText, maxPrice === opt.id && styles.optionChipTextActive]}>{opt.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity style={styles.resetBtn} onPress={() => { setSortBy(''); setMaxPrice(0); }}>
+                <Text style={styles.resetBtnText}>Reset</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.applyBtn} onPress={() => setFilterOpen(false)}>
+                <Text style={styles.applyBtnText}>Apply</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Category chips */}
       <View>
@@ -221,8 +296,8 @@ const HomeScreen: React.FC = () => {
           ListEmptyComponent={
             <View style={styles.center}>
               <Text style={styles.emptyText}>No listings found</Text>
-              {(search || animalType) && (
-                <TouchableOpacity onPress={() => { setSearch(''); setDraftSearch(''); setAnimalType(''); }}>
+              {(search || animalType || sortBy || maxPrice) && (
+                <TouchableOpacity onPress={() => { setSearch(''); setDraftSearch(''); setAnimalType(''); setSortBy(''); setMaxPrice(0); }}>
                   <Text style={styles.clearText}>Clear filters</Text>
                 </TouchableOpacity>
               )}
@@ -250,6 +325,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   searchBtnText: { fontWeight: '700', color: '#fff', fontSize: 14 },
+  filterBtn: {
+    backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 10, paddingHorizontal: 12,
+    justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)',
+  },
+  filterBtnActive: { backgroundColor: '#fbbf24', borderColor: '#f59e0b' },
+  filterBtnText: { fontWeight: '700', color: '#fff', fontSize: 15 },
+  filterBtnTextActive: { color: '#fff' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  modalSheet: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 36 },
+  modalHandle: { width: 36, height: 4, backgroundColor: '#e5e7eb', borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: '#111827', marginBottom: 16 },
+  modalSection: { fontSize: 13, fontWeight: '700', color: '#374151', marginBottom: 8, marginTop: 8 },
+  optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  optionChip: {
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
+    backgroundColor: '#f3f4f6', borderWidth: 1, borderColor: '#e5e7eb',
+  },
+  optionChipActive: { backgroundColor: '#dcfce7', borderColor: '#16a34a' },
+  optionChipText: { fontSize: 13, color: '#374151', fontWeight: '500' },
+  optionChipTextActive: { color: '#15803d', fontWeight: '700' },
+  modalActions: { flexDirection: 'row', gap: 12, marginTop: 24 },
+  resetBtn: { flex: 1, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#d1d5db', alignItems: 'center' },
+  resetBtnText: { fontSize: 14, color: '#6b7280', fontWeight: '600' },
+  applyBtn: { flex: 2, paddingVertical: 12, borderRadius: 12, backgroundColor: '#16a34a', alignItems: 'center' },
+  applyBtnText: { fontSize: 14, color: '#fff', fontWeight: '700' },
   chips: { paddingHorizontal: 12, paddingVertical: 10, gap: 8, flexDirection: 'row' },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6,
