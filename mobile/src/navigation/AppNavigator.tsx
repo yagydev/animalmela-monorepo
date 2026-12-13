@@ -15,6 +15,7 @@ import TransportRequestScreen from '@/screens/TransportRequestScreen';
 import SchemesScreen from '@/screens/SchemesScreen';
 import SavedListingsScreen from '@/screens/buyer/SavedListingsScreen';
 import SellerProfileScreen from '@/screens/buyer/SellerProfileScreen';
+import EditListingScreen from '@/screens/seller/EditListingScreen';
 
 export type RootStackParamList = {
   Auth: undefined;
@@ -26,6 +27,7 @@ export type RootStackParamList = {
   ChatDetail: { conversationId: string };
   Payment: { orderId: string; amount: number };
   TransportRequest: { orderId: string };
+  EditListing: { listingId: string };
   Schemes: undefined;
 };
 
@@ -108,6 +110,15 @@ const AppNavigator: React.FC = () => {
                 title: (route.params as { sellerName?: string }).sellerName || 'Seller',
                 headerBackTitle: 'Back',
               })}
+            />
+            <Stack.Screen
+              name="EditListing"
+              component={EditListingScreen}
+              options={{
+                headerShown: true,
+                title: 'Edit Listing',
+                headerBackTitle: 'Back',
+              }}
             />
           </>
         )}
