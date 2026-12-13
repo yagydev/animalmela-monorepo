@@ -52,6 +52,7 @@ export default function ListingDetailScreen() {
   const { listingId } = route.params;
 
   const [listing, setListing] = useState<LivestockListing | null>(null);
+  const [related, setRelated] = useState<LivestockListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [imageIdx, setImageIdx] = useState(0);
@@ -81,6 +82,7 @@ export default function ListingDetailScreen() {
     ]);
     if (listingResult.ok) {
       setListing(listingResult.data.data?.listing ?? null);
+      setRelated(listingResult.data.data?.relatedListings ?? []);
     } else {
       setError('Could not load listing.');
     }
@@ -336,6 +338,41 @@ export default function ListingDetailScreen() {
         </View>
 
         {/* Share row */}
+        {/* Similar nearby */}
+        {related.length > 0 && (
+          <View style={styles.relatedSection}>
+            <Text style={styles.relatedTitle}>Similar nearby</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relatedScroll}>
+              {related.map((r) => {
+                const thumb = r.images?.[0];
+                const price = `₹${Number(r.price).toLocaleString('en-IN')}`;
+                const loc = r.location || '';
+                return (
+                  <TouchableOpacity
+                    key={r._id}
+                    style={styles.relatedCard}
+                    onPress={() => navigation.push('ListingDetail', { listingId: r._id })}
+                    activeOpacity={0.85}
+                  >
+                    {thumb ? (
+                      <Image source={{ uri: thumb }} style={styles.relatedImg} resizeMode="cover" />
+                    ) : (
+                      <View style={[styles.relatedImg, styles.relatedImgPlaceholder]}>
+                        <Text style={{ fontSize: 28 }}>🐄</Text>
+                      </View>
+                    )}
+                    <View style={styles.relatedBody}>
+                      <Text style={styles.relatedName} numberOfLines={1}>{r.name}</Text>
+                      <Text style={styles.relatedPrice}>{price}</Text>
+                      {loc ? <Text style={styles.relatedLoc} numberOfLines={1}>{loc}</Text> : null}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
+
         <TouchableOpacity style={styles.shareRow} onPress={handleShare}>
           <Text style={styles.shareText}>⬆️  Share this listing</Text>
         </TouchableOpacity>
@@ -423,6 +460,16 @@ const styles = StyleSheet.create({
   saveBtn: { paddingTop: 2 },
   saveIcon: { fontSize: 26, color: '#d1d5db' },
   saveIconActive: { color: '#dc2626' },
+  relatedSection: { paddingTop: 8, paddingBottom: 4 },
+  relatedTitle: { fontSize: 15, fontWeight: '700', color: '#111827', paddingHorizontal: 16, marginBottom: 10 },
+  relatedScroll: { paddingHorizontal: 16, gap: 10 },
+  relatedCard: { width: 150, backgroundColor: '#fff', borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#e5e7eb' },
+  relatedImg: { width: 150, height: 100 },
+  relatedImgPlaceholder: { backgroundColor: '#f0fdf4', justifyContent: 'center', alignItems: 'center' },
+  relatedBody: { padding: 8 },
+  relatedName: { fontSize: 13, fontWeight: '600', color: '#111827' },
+  relatedPrice: { fontSize: 13, fontWeight: '700', color: '#16a34a', marginTop: 2 },
+  relatedLoc: { fontSize: 11, color: '#9ca3af', marginTop: 2 },
   shareRow: { alignItems: 'center', paddingVertical: 16 },
   shareText: { fontSize: 15, color: '#16a34a', fontWeight: '600' },
   reportRow: { alignItems: 'center', paddingVertical: 12, paddingBottom: 24 },
