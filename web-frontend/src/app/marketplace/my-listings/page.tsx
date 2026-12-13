@@ -9,7 +9,7 @@ type Listing = {
   price: number;
   images: string[];
   location: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'sold';
   category: string;
   createdAt: string;
 };
@@ -18,12 +18,14 @@ const STATUS_LABEL: Record<string, string> = {
   pending: 'Pending Review',
   approved: 'Live',
   rejected: 'Rejected',
+  sold: 'Sold',
 };
 
 const STATUS_COLOR: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
   approved: 'bg-green-100 text-green-800',
   rejected: 'bg-red-100 text-red-800',
+  sold: 'bg-gray-100 text-gray-600',
 };
 
 function formatDate(iso: string) {
@@ -55,6 +57,7 @@ export default function MyListingsPage() {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [markingSold, setMarkingSold] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -89,6 +92,22 @@ export default function MyListingsPage() {
     }
     setConfirmDelete(null);
     setDeleting(null);
+  }
+
+  async function handleMarkSold(id: string) {
+    setMarkingSold(id);
+    try {
+      const res = await fetch(`/api/marketplace/livestock/${id}/sold`, { method: 'POST' });
+      if (res.ok) {
+        setListings((prev) => prev.map((l) => l._id === id ? { ...l, status: 'sold' } : l));
+      } else {
+        const j = await res.json().catch(() => ({}));
+        setError(j.error || 'Could not mark as sold');
+      }
+    } catch {
+      setError('Could not mark as sold');
+    }
+    setMarkingSold(null);
   }
 
   const visible = listings.filter((l) => filter === 'all' || l.category === filter);
@@ -172,10 +191,20 @@ export default function MyListingsPage() {
                         👁 View Live Listing
                       </Link>
                     )}
-                    <Link href={`/marketplace/livestock/sell?edit=${item._id}`}
-                      className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">
-                      ✏️ Edit
-                    </Link>
+                    {item.status !== 'sold' && (
+                      <Link href={`/marketplace/livestock/sell?edit=${item._id}`}
+                        className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">
+                        ✏️ Edit
+                      </Link>
+                    )}
+                    {item.status === 'approved' && (
+                      <button
+                        onClick={() => handleMarkSold(item._id)}
+                        disabled={markingSold === item._id}
+                        className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition disabled:opacity-60">
+                        {markingSold === item._id ? 'Marking…' : '✅ Mark as Sold'}
+                      </button>
+                    )}
                     {confirmDelete === item._id ? (
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-red-600 font-semibold">Delete this listing?</span>

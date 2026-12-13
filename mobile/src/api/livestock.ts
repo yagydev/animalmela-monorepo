@@ -199,6 +199,13 @@ export async function deleteListing(listingId: string) {
   );
 }
 
+export async function markListingAsSold(listingId: string) {
+  return apiRequest<{ success: boolean; message?: string; error?: string }>(
+    `/api/marketplace/livestock/${listingId}/sold`,
+    { method: 'POST' }
+  );
+}
+
 export async function updateListing(listingId: string, payload: Partial<CreateListingPayload>) {
   return apiRequest<{ success: boolean; data?: { listing: LivestockListing }; error?: string }>(
     `/api/marketplace/livestock/${listingId}`,
