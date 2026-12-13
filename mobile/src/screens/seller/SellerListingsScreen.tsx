@@ -13,7 +13,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '@/navigation/AppNavigator';
-import { fetchMyListings, deleteListing, LivestockListing } from '@/api/livestock';
+import { fetchMyListings, deleteListing, markListingAsSold, LivestockListing } from '@/api/livestock';
 
 type Nav = StackNavigationProp<RootStackParamList>;
 
@@ -21,11 +21,12 @@ function money(n: number) {
   return `₹${Number(n).toLocaleString('en-IN')}`;
 }
 
-const STATUS_LABEL: Record<string, { label: string; color: string; bg: string }> = {
+const STATUS_LABEL: Record<string, { label: string; color: string; bg: string; }> = {
   approved: { label: 'Live', color: '#15803d', bg: '#dcfce7' },
   pending: { label: 'Pending', color: '#92400e', bg: '#fef3c7' },
   pending_review: { label: 'In Review', color: '#92400e', bg: '#fef3c7' },
   rejected: { label: 'Rejected', color: '#991b1b', bg: '#fee2e2' },
+  sold: { label: 'Sold', color: '#374151', bg: '#f3f4f6' },
 };
 
 function StatusPill({ status }: { status: string }) {
@@ -42,11 +43,13 @@ function ListingRow({
   onDelete,
   onPress,
   onEdit,
+  onMarkSold,
 }: {
   item: LivestockListing;
   onDelete: (id: string, name: string) => void;
   onPress: (id: string) => void;
   onEdit: (id: string) => void;
+  onMarkSold: (id: string, name: string) => void;
 }) {
   const thumb = item.images?.[0];
   const spec = item.specifications || {};
@@ -73,13 +76,24 @@ function ListingRow({
         )}
       </View>
       <View style={styles.rowActions}>
-        <TouchableOpacity
-          style={styles.editBtn}
-          onPress={() => onEdit(item._id)}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.editBtnText}>✏️</Text>
-        </TouchableOpacity>
+        {item.status !== 'sold' && (
+          <TouchableOpacity
+            style={styles.editBtn}
+            onPress={() => onEdit(item._id)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.editBtnText}>✏️</Text>
+          </TouchableOpacity>
+        )}
+        {item.status === 'approved' && (
+          <TouchableOpacity
+            style={styles.soldBtn}
+            onPress={() => onMarkSold(item._id, item.name)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.soldBtnText}>✅</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           style={styles.deleteBtn}
           onPress={() => onDelete(item._id, item.name)}
@@ -126,6 +140,29 @@ export default function SellerListingsScreen() {
 
   const handleEdit = (listingId: string) => {
     navigation.navigate('EditListing', { listingId });
+  };
+
+  const handleMarkSold = (listingId: string, name: string) => {
+    Alert.alert(
+      'Mark as Sold',
+      `Mark "${name}" as sold? It will be removed from the buyer marketplace.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Mark Sold',
+          onPress: async () => {
+            const result = await markListingAsSold(listingId);
+            if (result.ok && result.data.success) {
+              setListings((prev) =>
+                prev.map((l) => l._id === listingId ? { ...l, status: 'sold' } : l)
+              );
+            } else {
+              Alert.alert('Error', 'Could not mark as sold. Try again.');
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleDelete = (listingId: string, name: string) => {
@@ -190,7 +227,7 @@ export default function SellerListingsScreen() {
                   <ActivityIndicator size="small" color="#dc2626" />
                 </View>
               )}
-              <ListingRow item={item} onDelete={handleDelete} onPress={handlePress} onEdit={handleEdit} />
+              <ListingRow item={item} onDelete={handleDelete} onPress={handlePress} onEdit={handleEdit} onMarkSold={handleMarkSold} />
             </View>
           )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -249,6 +286,8 @@ const styles = StyleSheet.create({
   rowActions: { flexDirection: 'column', gap: 4, alignItems: 'center', justifyContent: 'center' },
   editBtn: { padding: 6 },
   editBtnText: { fontSize: 18 },
+  soldBtn: { padding: 6 },
+  soldBtnText: { fontSize: 18 },
   deleteBtn: { padding: 6 },
   deleteBtnText: { fontSize: 20 },
   empty: { alignItems: 'center', paddingTop: 60 },

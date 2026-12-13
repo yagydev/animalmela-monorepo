@@ -12,7 +12,7 @@ export interface IMarketplaceListing extends Document {
   sellerId: string;
   sellerName?: string;
   sellerPhone?: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'sold';
   featured: boolean;
   tags: string[];
   quantity?: number;
@@ -88,7 +88,7 @@ const MarketplaceListingSchema = new Schema<IMarketplaceListing>({
   },
   status: {
     type: String,
-    enum: ['pending', 'approved', 'rejected'],
+    enum: ['pending', 'approved', 'rejected', 'sold'],
     default: 'pending',
     index: true
   },
