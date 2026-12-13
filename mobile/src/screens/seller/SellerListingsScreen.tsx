@@ -41,10 +41,12 @@ function ListingRow({
   item,
   onDelete,
   onPress,
+  onEdit,
 }: {
   item: LivestockListing;
   onDelete: (id: string, name: string) => void;
   onPress: (id: string) => void;
+  onEdit: (id: string) => void;
 }) {
   const thumb = item.images?.[0];
   const spec = item.specifications || {};
@@ -70,13 +72,22 @@ function ListingRow({
           <Text style={styles.rejectedNote}>Rejected — please re-submit with updated details.</Text>
         )}
       </View>
-      <TouchableOpacity
-        style={styles.deleteBtn}
-        onPress={() => onDelete(item._id, item.name)}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      >
-        <Text style={styles.deleteBtnText}>🗑</Text>
-      </TouchableOpacity>
+      <View style={styles.rowActions}>
+        <TouchableOpacity
+          style={styles.editBtn}
+          onPress={() => onEdit(item._id)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Text style={styles.editBtnText}>✏️</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.deleteBtn}
+          onPress={() => onDelete(item._id, item.name)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Text style={styles.deleteBtnText}>🗑</Text>
+        </TouchableOpacity>
+      </View>
     </TouchableOpacity>
   );
 }
@@ -111,6 +122,10 @@ export default function SellerListingsScreen() {
 
   const handlePress = (listingId: string) => {
     navigation.navigate('ListingDetail', { listingId });
+  };
+
+  const handleEdit = (listingId: string) => {
+    navigation.navigate('EditListing', { listingId });
   };
 
   const handleDelete = (listingId: string, name: string) => {
@@ -175,7 +190,7 @@ export default function SellerListingsScreen() {
                   <ActivityIndicator size="small" color="#dc2626" />
                 </View>
               )}
-              <ListingRow item={item} onDelete={handleDelete} onPress={handlePress} />
+              <ListingRow item={item} onDelete={handleDelete} onPress={handlePress} onEdit={handleEdit} />
             </View>
           )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -231,6 +246,9 @@ const styles = StyleSheet.create({
   rejectedNote: { fontSize: 11, color: '#dc2626', marginTop: 4 },
   pill: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   pillText: { fontSize: 11, fontWeight: '700' },
+  rowActions: { flexDirection: 'column', gap: 4, alignItems: 'center', justifyContent: 'center' },
+  editBtn: { padding: 6 },
+  editBtnText: { fontSize: 18 },
   deleteBtn: { padding: 6 },
   deleteBtnText: { fontSize: 20 },
   empty: { alignItems: 'center', paddingTop: 60 },

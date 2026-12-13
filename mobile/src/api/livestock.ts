@@ -199,6 +199,13 @@ export async function deleteListing(listingId: string) {
   );
 }
 
+export async function updateListing(listingId: string, payload: Partial<CreateListingPayload>) {
+  return apiRequest<{ success: boolean; data?: { listing: LivestockListing }; error?: string }>(
+    `/api/marketplace/livestock/${listingId}`,
+    { method: 'PATCH', body: payload }
+  );
+}
+
 export type SellerProfile = {
   seller: {
     id: string;
