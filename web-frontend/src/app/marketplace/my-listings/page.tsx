@@ -12,6 +12,8 @@ type Listing = {
   status: 'pending' | 'approved' | 'rejected' | 'sold';
   category: string;
   createdAt: string;
+  viewsCount?: number;
+  leadsCount?: number;
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -176,6 +178,12 @@ export default function MyListingsPage() {
                       </div>
                       <h3 className="mt-1 font-bold text-gray-900 truncate">{item.name}</h3>
                       <p className="text-sm text-gray-500">{item.location} · {lakh(item.price)} · {formatDate(item.createdAt)}</p>
+                      {(item.status === 'approved' || item.status === 'sold') && (
+                        <div className="mt-1.5 flex items-center gap-3 text-xs text-gray-400">
+                          <span title="Total views">👁 {item.viewsCount ?? 0} views</span>
+                          <span title="Buyer enquiries">💬 {item.leadsCount ?? 0} enquiries</span>
+                        </div>
+                      )}
                     </div>
                     <div className="text-right flex-shrink-0">
                       <p className="text-lg font-extrabold text-green-700">{lakh(item.price)}</p>

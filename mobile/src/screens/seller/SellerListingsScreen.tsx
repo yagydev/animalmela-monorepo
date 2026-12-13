@@ -71,6 +71,13 @@ function ListingRow({
         <Text style={styles.rowMeta} numberOfLines={1}>
           {[spec.animalType, spec.breed, item.location].filter(Boolean).join(' · ')}
         </Text>
+        {(item.status === 'approved' || item.status === 'sold') && (
+          <View style={styles.statsRow}>
+            <Text style={styles.statText}>👁 {item.viewsCount ?? 0} views</Text>
+            <Text style={styles.statDot}>·</Text>
+            <Text style={styles.statText}>💬 {item.leadsCount ?? 0} enquiries</Text>
+          </View>
+        )}
         {item.status === 'rejected' && (
           <Text style={styles.rejectedNote}>Rejected — please re-submit with updated details.</Text>
         )}
@@ -280,6 +287,9 @@ const styles = StyleSheet.create({
   rowName: { fontSize: 14, fontWeight: '700', color: '#111827', flex: 1, marginRight: 6 },
   rowPrice: { fontSize: 15, fontWeight: '800', color: '#15803d', marginTop: 2 },
   rowMeta: { fontSize: 12, color: '#6b7280', marginTop: 2 },
+  statsRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 4 },
+  statText: { fontSize: 11, color: '#6b7280' },
+  statDot: { fontSize: 11, color: '#d1d5db' },
   rejectedNote: { fontSize: 11, color: '#dc2626', marginTop: 4 },
   pill: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   pillText: { fontSize: 11, fontWeight: '700' },

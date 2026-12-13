@@ -31,6 +31,7 @@ export type LivestockListing = {
   description?: string;
   tags?: string[];
   viewsCount?: number;
+  leadsCount?: number;
   createdAt: string;
 };
 
