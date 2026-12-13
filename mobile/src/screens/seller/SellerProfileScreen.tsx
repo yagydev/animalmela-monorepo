@@ -9,10 +9,15 @@ import {
   SafeAreaView,
   Linking,
   ActivityIndicator,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useAuth } from '@/context/AuthContext';
 import { fetchSellerDashboard } from '@/api/livestock';
+import { apiUpdateProfile } from '@/api/auth';
 
 function initials(name?: string | null): string {
   if (!name) return '?';
@@ -22,7 +27,38 @@ function initials(name?: string | null): string {
 type Stats = { listings: number; leads: number; rating: number | null; ratingCount: number };
 
 const SellerProfileScreen: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  function openEdit() {
+    setEditName(user?.name || '');
+    setEditPhone(user?.mobile || '');
+    setEditOpen(true);
+  }
+
+  async function saveProfile() {
+    const name = editName.trim();
+    const phone = editPhone.trim();
+    if (!name) { Alert.alert('Name required', 'Please enter your name.'); return; }
+    if (phone && !/^\d{10}$/.test(phone)) {
+      Alert.alert('Invalid phone', 'Enter a 10-digit mobile number.');
+      return;
+    }
+    setSaving(true);
+    const result = await apiUpdateProfile({ name, phone: phone || undefined });
+    setSaving(false);
+    if (result.ok && result.data.success) {
+      await refreshUser();
+      setEditOpen(false);
+    } else {
+      const msg = result.ok ? (result.data as { error?: string }).error : result.error;
+      Alert.alert('Error', msg || 'Could not save profile. Try again.');
+    }
+  }
   const [stats, setStats] = useState<Stats | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -118,6 +154,9 @@ const SellerProfileScreen: React.FC = () => {
               <Text style={styles.rolePillText}>Seller</Text>
             </View>
           </View>
+          <TouchableOpacity style={styles.editBtn} onPress={openEdit} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Icon name="edit" size={18} color="#d97706" />
+          </TouchableOpacity>
         </View>
 
         {/* Stats */}
@@ -178,6 +217,49 @@ const SellerProfileScreen: React.FC = () => {
           <Text style={styles.logoutText}>{loggingOut ? 'Logging out…' : 'Logout'}</Text>
         </TouchableOpacity>
       </ScrollView>
+
+      {/* Edit Profile Modal */}
+      <Modal visible={editOpen} animationType="slide" transparent onRequestClose={() => setEditOpen(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Edit Profile</Text>
+
+            <Text style={styles.fieldLabel}>Full Name</Text>
+            <TextInput
+              style={styles.input}
+              value={editName}
+              onChangeText={setEditName}
+              placeholder="Your name"
+              autoCapitalize="words"
+              returnKeyType="next"
+            />
+
+            <Text style={styles.fieldLabel}>Mobile Number</Text>
+            <TextInput
+              style={styles.input}
+              value={editPhone}
+              onChangeText={setEditPhone}
+              placeholder="10-digit number"
+              keyboardType="phone-pad"
+              maxLength={10}
+              returnKeyType="done"
+            />
+
+            <TouchableOpacity
+              style={[styles.saveBtn, saving && { opacity: 0.6 }]}
+              onPress={saveProfile}
+              disabled={saving}
+            >
+              {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.saveBtnText}>Save Changes</Text>}
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.cancelBtn} onPress={() => setEditOpen(false)}>
+              <Text style={styles.cancelBtnText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -208,6 +290,17 @@ const styles = StyleSheet.create({
   menuSub: { fontSize: 12, color: '#9ca3af', marginTop: 1 },
   logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', marginHorizontal: 16, marginTop: 16, marginBottom: 32, paddingVertical: 16, borderRadius: 12, borderWidth: 1, borderColor: '#fecaca', gap: 8 },
   logoutText: { fontSize: 15, color: '#ef4444', fontWeight: '600' },
+  editBtn: { padding: 8, borderRadius: 20, backgroundColor: '#fffbeb' },
+  modalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
+  modalSheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, paddingBottom: 36 },
+  modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#e5e7eb', alignSelf: 'center', marginBottom: 16 },
+  modalTitle: { fontSize: 18, fontWeight: '700', color: '#111827', marginBottom: 20 },
+  fieldLabel: { fontSize: 13, fontWeight: '600', color: '#374151', marginBottom: 6 },
+  input: { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: '#111827', marginBottom: 16 },
+  saveBtn: { backgroundColor: '#d97706', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
+  saveBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  cancelBtn: { paddingVertical: 12, alignItems: 'center', marginTop: 8 },
+  cancelBtnText: { color: '#6b7280', fontSize: 14 },
 });
 
 export default SellerProfileScreen;

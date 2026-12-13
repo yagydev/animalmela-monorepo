@@ -57,3 +57,10 @@ export async function apiGetMe() {
 export async function apiLogout() {
   return apiRequest<{ success: boolean }>('/api/auth/logout', { method: 'POST' });
 }
+
+export async function apiUpdateProfile(fields: { name?: string; phone?: string; bio?: string }) {
+  return apiRequest<{ success: boolean; user?: AuthUser }>('/api/me', {
+    method: 'POST',
+    body: fields,
+  });
+}
