@@ -3,6 +3,10 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
   ScrollView,
   Share,
   StyleSheet,
@@ -15,6 +19,7 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '@/navigation/AppNavigator';
 import { fetchListingById, submitLead, fetchSaveStatus, toggleSaveListing, LivestockListing } from '@/api/livestock';
+import { apiRequest } from '@/api/client';
 
 type DetailRoute = RouteProp<RootStackParamList, 'ListingDetail'>;
 
@@ -58,6 +63,13 @@ export default function ListingDetailScreen() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  // Report listing
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reporting, setReporting] = useState(false);
+  const [reportDone, setReportDone] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -90,6 +102,28 @@ export default function ListingDetailScreen() {
     }
     setSaving(false);
   };
+
+  async function submitReport() {
+    if (!reportReason) { Alert.alert('Choose a reason', 'Please select a reason for the report.'); return; }
+    if (!listing) return;
+    setReporting(true);
+    try {
+      const result = await apiRequest<{ success: boolean; error?: string }>(
+        `/api/marketplace/livestock/${listing._id}/report`,
+        { method: 'POST', body: { reason: reportReason, details: reportDetails.trim() || undefined } }
+      );
+      if (result.ok && result.data.success) {
+        setReportDone(true);
+      } else {
+        const msg = result.ok ? result.data.error : result.error;
+        Alert.alert('Error', msg || 'Could not submit report. Try again.');
+      }
+    } catch {
+      Alert.alert('Error', 'Could not submit report. Try again.');
+    } finally {
+      setReporting(false);
+    }
+  }
 
   const handleShare = useCallback(async () => {
     if (!listing) return;
@@ -161,7 +195,8 @@ export default function ListingDetailScreen() {
   const seller = listing.sellerId;
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <View style={styles.container}>
+    <ScrollView showsVerticalScrollIndicator={false}>
       {/* Image */}
       {images.length > 0 ? (
         <View>
@@ -304,8 +339,73 @@ export default function ListingDetailScreen() {
         <TouchableOpacity style={styles.shareRow} onPress={handleShare}>
           <Text style={styles.shareText}>⬆️  Share this listing</Text>
         </TouchableOpacity>
+
+        <TouchableOpacity style={styles.reportRow} onPress={() => { setReportDone(false); setReportReason(''); setReportDetails(''); setReportOpen(true); }}>
+          <Text style={styles.reportText}>🚩 Report this listing</Text>
+        </TouchableOpacity>
       </View>
     </ScrollView>
+    {/* Report listing modal */}
+    <Modal visible={reportOpen} animationType="slide" transparent onRequestClose={() => setReportOpen(false)}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={reportStyles.overlay}>
+        <View style={reportStyles.sheet}>
+          <View style={reportStyles.handle} />
+          {reportDone ? (
+            <View style={reportStyles.doneBox}>
+              <Text style={reportStyles.doneEmoji}>✅</Text>
+              <Text style={reportStyles.doneTitle}>Report submitted</Text>
+              <Text style={reportStyles.doneSub}>Our team will review this listing.</Text>
+              <TouchableOpacity style={reportStyles.closeBtn} onPress={() => setReportOpen(false)}>
+                <Text style={reportStyles.closeBtnText}>Close</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <>
+              <Text style={reportStyles.title}>Report this listing</Text>
+              <Text style={reportStyles.subtitle}>Reports are private. Never pay advance without seeing the animal.</Text>
+              {[
+                { value: 'fraud', label: 'Scam / advance payment fraud' },
+                { value: 'wrong_info', label: 'Wrong or misleading details' },
+                { value: 'animal_welfare', label: 'Animal welfare concern' },
+                { value: 'already_sold', label: 'Animal already sold' },
+                { value: 'duplicate', label: 'Duplicate listing' },
+                { value: 'other', label: 'Other' },
+              ].map((r) => (
+                <Pressable
+                  key={r.value}
+                  style={[reportStyles.reasonRow, reportReason === r.value && reportStyles.reasonRowActive]}
+                  onPress={() => setReportReason(r.value)}
+                >
+                  <View style={[reportStyles.radio, reportReason === r.value && reportStyles.radioActive]} />
+                  <Text style={reportStyles.reasonLabel}>{r.label}</Text>
+                </Pressable>
+              ))}
+              <TextInput
+                style={reportStyles.detailsInput}
+                value={reportDetails}
+                onChangeText={setReportDetails}
+                placeholder="Additional details (optional)"
+                multiline
+                numberOfLines={2}
+              />
+              <TouchableOpacity
+                style={[reportStyles.submitBtn, reporting && { opacity: 0.6 }]}
+                onPress={submitReport}
+                disabled={reporting}
+              >
+                {reporting
+                  ? <ActivityIndicator color="#fff" size="small" />
+                  : <Text style={reportStyles.submitBtnText}>Submit Report</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity style={reportStyles.cancelBtn} onPress={() => setReportOpen(false)}>
+                <Text style={reportStyles.cancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+    </View>
   );
 }
 
@@ -325,6 +425,8 @@ const styles = StyleSheet.create({
   saveIconActive: { color: '#dc2626' },
   shareRow: { alignItems: 'center', paddingVertical: 16 },
   shareText: { fontSize: 15, color: '#16a34a', fontWeight: '600' },
+  reportRow: { alignItems: 'center', paddingVertical: 12, paddingBottom: 24 },
+  reportText: { fontSize: 13, color: '#9ca3af' },
   title: { fontSize: 20, fontWeight: '800', color: '#111827', flex: 1 },
   price: { fontSize: 20, fontWeight: '800', color: '#15803d' },
   location: { fontSize: 13, color: '#6b7280', marginTop: -4 },
@@ -364,4 +466,28 @@ const styles = StyleSheet.create({
   sentEmoji: { fontSize: 32 },
   sentText: { fontSize: 15, fontWeight: '600', color: '#15803d', marginTop: 6, textAlign: 'center' },
   disclaimer: { fontSize: 11, color: '#9ca3af', marginTop: 10, textAlign: 'center', lineHeight: 16 },
+});
+
+const reportStyles = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
+  sheet: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 36 },
+  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#e5e7eb', alignSelf: 'center', marginBottom: 14 },
+  title: { fontSize: 17, fontWeight: '700', color: '#111827', marginBottom: 4 },
+  subtitle: { fontSize: 12, color: '#9ca3af', marginBottom: 14, lineHeight: 17 },
+  reasonRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10, borderBottomWidth: 1, borderBottomColor: '#f3f4f6' },
+  reasonRowActive: { backgroundColor: '#fef2f2', borderRadius: 8, borderBottomColor: 'transparent', paddingHorizontal: 6 },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: '#d1d5db' },
+  radioActive: { borderColor: '#dc2626', backgroundColor: '#dc2626' },
+  reasonLabel: { fontSize: 14, color: '#374151', flex: 1 },
+  detailsInput: { borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#111827', marginTop: 12, marginBottom: 4, textAlignVertical: 'top', minHeight: 60 },
+  submitBtn: { backgroundColor: '#dc2626', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 12 },
+  submitBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  cancelBtn: { paddingVertical: 10, alignItems: 'center', marginTop: 6 },
+  cancelBtnText: { color: '#6b7280', fontSize: 14 },
+  doneBox: { alignItems: 'center', paddingVertical: 24 },
+  doneEmoji: { fontSize: 40, marginBottom: 10 },
+  doneTitle: { fontSize: 18, fontWeight: '700', color: '#111827' },
+  doneSub: { fontSize: 14, color: '#6b7280', marginTop: 6 },
+  closeBtn: { marginTop: 20, backgroundColor: '#f3f4f6', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 32 },
+  closeBtnText: { fontSize: 15, fontWeight: '600', color: '#374151' },
 });
