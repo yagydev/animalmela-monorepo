@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Dimensions,
+  FlatList,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -9,6 +11,7 @@ import {
   Pressable,
   ScrollView,
   Share,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -53,6 +56,9 @@ export default function ListingDetailScreen() {
 
   const [listing, setListing] = useState<LivestockListing | null>(null);
   const [related, setRelated] = useState<LivestockListing[]>([]);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const galleryRef = useRef<FlatList>(null);
+  const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [imageIdx, setImageIdx] = useState(0);
@@ -202,7 +208,12 @@ export default function ListingDetailScreen() {
       {/* Image */}
       {images.length > 0 ? (
         <View>
-          <Image source={{ uri: images[imageIdx] }} style={styles.hero} resizeMode="cover" />
+          <TouchableOpacity activeOpacity={0.95} onPress={() => { setGalleryOpen(true); setTimeout(() => galleryRef.current?.scrollToIndex({ index: imageIdx, animated: false }), 50); }}>
+            <Image source={{ uri: images[imageIdx] }} style={styles.hero} resizeMode="cover" />
+            {images.length > 1 && (
+              <View style={styles.photoCount}><Text style={styles.photoCountText}>📷 {imageIdx + 1}/{images.length}</Text></View>
+            )}
+          </TouchableOpacity>
           {images.length > 1 && (
             <View style={styles.dots}>
               {images.map((_, i) => (
@@ -382,6 +393,44 @@ export default function ListingDetailScreen() {
         </TouchableOpacity>
       </View>
     </ScrollView>
+    {/* Full-screen photo gallery */}
+    <Modal visible={galleryOpen} animationType="fade" transparent={false} onRequestClose={() => setGalleryOpen(false)} statusBarTranslucent>
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        <StatusBar backgroundColor="#000" barStyle="light-content" />
+        <FlatList
+          ref={galleryRef}
+          data={images}
+          keyExtractor={(_, i) => String(i)}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          initialScrollIndex={imageIdx}
+          getItemLayout={(_, index) => ({ length: SCREEN_W, offset: SCREEN_W * index, index })}
+          onMomentumScrollEnd={(e) => {
+            const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_W);
+            setImageIdx(idx);
+          }}
+          renderItem={({ item }) => (
+            <View style={{ width: SCREEN_W, height: SCREEN_H, justifyContent: 'center' }}>
+              <Image source={{ uri: item }} style={{ width: SCREEN_W, height: SCREEN_H }} resizeMode="contain" />
+            </View>
+          )}
+        />
+        <TouchableOpacity
+          style={galleryStyles.closeBtn}
+          onPress={() => setGalleryOpen(false)}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        >
+          <Text style={galleryStyles.closeBtnText}>✕</Text>
+        </TouchableOpacity>
+        {images.length > 1 && (
+          <View style={galleryStyles.counter}>
+            <Text style={galleryStyles.counterText}>{imageIdx + 1} / {images.length}</Text>
+          </View>
+        )}
+      </View>
+    </Modal>
+
     {/* Report listing modal */}
     <Modal visible={reportOpen} animationType="slide" transparent onRequestClose={() => setReportOpen(false)}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={reportStyles.overlay}>
@@ -460,6 +509,8 @@ const styles = StyleSheet.create({
   saveBtn: { paddingTop: 2 },
   saveIcon: { fontSize: 26, color: '#d1d5db' },
   saveIconActive: { color: '#dc2626' },
+  photoCount: { position: 'absolute', bottom: 10, right: 12, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
+  photoCountText: { color: '#fff', fontSize: 12, fontWeight: '600' },
   relatedSection: { paddingTop: 8, paddingBottom: 4 },
   relatedTitle: { fontSize: 15, fontWeight: '700', color: '#111827', paddingHorizontal: 16, marginBottom: 10 },
   relatedScroll: { paddingHorizontal: 16, gap: 10 },
@@ -513,6 +564,13 @@ const styles = StyleSheet.create({
   sentEmoji: { fontSize: 32 },
   sentText: { fontSize: 15, fontWeight: '600', color: '#15803d', marginTop: 6, textAlign: 'center' },
   disclaimer: { fontSize: 11, color: '#9ca3af', marginTop: 10, textAlign: 'center', lineHeight: 16 },
+});
+
+const galleryStyles = StyleSheet.create({
+  closeBtn: { position: 'absolute', top: 52, right: 20, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 20, width: 36, height: 36, justifyContent: 'center', alignItems: 'center' },
+  closeBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  counter: { position: 'absolute', bottom: 36, alignSelf: 'center', backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 5 },
+  counterText: { color: '#fff', fontSize: 14, fontWeight: '600' },
 });
 
 const reportStyles = StyleSheet.create({
