@@ -278,7 +278,7 @@ export default function DashboardPage() {
   const buyerActions = [
     { label: 'Browse Livestock', href: '/marketplace/livestock', icon: <BuildingStorefrontIcon className="h-5 w-5" /> },
     { label: 'Saved Animals', href: '/favorites', icon: <HeartIcon className="h-5 w-5" /> },
-    { label: 'My Enquiries', href: '/marketplace/livestock', icon: <ClipboardDocumentListIcon className="h-5 w-5" /> },
+    { label: 'My Enquiries', href: '/marketplace/my-enquiries', icon: <ClipboardDocumentListIcon className="h-5 w-5" /> },
     { label: 'My Chats', href: '/marketplace/my-chats', icon: <ChatBubbleLeftRightIcon className="h-5 w-5" /> },
     { label: 'Govt Schemes', href: '/schemes', icon: <DocumentTextIcon className="h-5 w-5" /> },
   ];
