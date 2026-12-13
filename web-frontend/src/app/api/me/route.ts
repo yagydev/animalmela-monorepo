@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     const updated = await User.findByIdAndUpdate(
       auth.user.id,
       { $set: updates },
-      { new: true, select: 'name email mobile role farmAddress' }
+      { returnDocument: 'after', select: 'name email mobile role farmAddress' }
     ).lean();
 
     if (!updated) {

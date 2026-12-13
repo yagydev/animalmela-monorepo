@@ -36,7 +36,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           adminNote: note || undefined,
         },
       },
-      { new: true }
+      { returnDocument: 'after' }
     ).lean();
     if (!report) return NextResponse.json({ success: false, error: 'Report not found' }, { status: 404 });
     return NextResponse.json({ success: true, data: report });

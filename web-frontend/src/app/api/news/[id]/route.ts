@@ -14,7 +14,7 @@ export async function GET(
     const article = await NewsUpdate.findOneAndUpdate(
       { slug, status: 'published' },
       { $inc: { views: 1 } },
-      { new: true }
+      { returnDocument: 'after' }
     ).lean();
 
     if (!article) {

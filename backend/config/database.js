@@ -6,10 +6,7 @@ const { logger } = require('../src/utils/logger');
 // MongoDB connection configuration
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.DATABASE_URL, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    const conn = await mongoose.connect(process.env.DATABASE_URL);
 
     logger.info(`MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {

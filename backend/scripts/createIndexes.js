@@ -4,10 +4,7 @@ const mongoose = require('mongoose');
 // Database connection
 const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/animalmela', {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/animalmela');
     console.log('MongoDB connected for indexing');
   } catch (error) {
     console.error('MongoDB connection error:', error);

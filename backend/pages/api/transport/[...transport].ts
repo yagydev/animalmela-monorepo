@@ -204,7 +204,7 @@ async function updateTransportStatus(req, res) {
     const updatedJob = await TransportJob.findByIdAndUpdate(
       req.query.id,
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('orderId', 'buyerId sellerId amount')
      .populate('transporterId', 'name mobile email role');
 

@@ -166,7 +166,7 @@ export async function PUT(
       const updatedFarmer = await Farmer.findByIdAndUpdate(
         farmerId,
         { $set: { ...stripMongoOperators(data), _id: undefined, updatedAt: new Date() } },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       ).select('-__v');
       
       return NextResponse.json({

@@ -301,7 +301,7 @@ async function updatePet(req: NextApiRequest, res: NextApiResponse) {
     const updatedPet = await Pet.findByIdAndUpdate(
       petId,
       updateData,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('owner_id', 'name email phone avatar_url verified user_type');
 
     res.json({

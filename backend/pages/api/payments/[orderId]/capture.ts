@@ -77,7 +77,7 @@ async function capturePayment(req, res) {
         paymentStatus: 'paid',
         deliveryStatus: 'initiated'
       },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('buyerId', 'name mobile email role')
      .populate('sellerId', 'name mobile email role')
      .populate('listingId', 'species breed price');

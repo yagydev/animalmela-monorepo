@@ -512,7 +512,7 @@ async function updateBooking(req: NextApiRequest, res: NextApiResponse) {
     const updatedBooking = await Order.findByIdAndUpdate(
       bookingId,
       filteredUpdates,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('buyer_id', 'name email phone avatar_url')
      .populate('seller_id', 'name email phone avatar_url business_info')
      .populate('listing_id', 'title price images')

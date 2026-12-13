@@ -297,7 +297,7 @@ async function updateTransportService(req: NextApiRequest, res: NextApiResponse)
     const updatedService = await TransportService.findByIdAndUpdate(
       serviceId,
       updateData,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('provider_id', 'name email phone avatar_url verified user_type');
 
     res.json({

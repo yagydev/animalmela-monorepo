@@ -353,7 +353,7 @@ router.put('/profile', protect, async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.user.id,
       updateData,
-      { new: true, select: '_id email name user_type verified avatar_url phone preferences' }
+      { returnDocument: 'after', select: '_id email name user_type verified avatar_url phone preferences' }
     );
 
     res.json({
@@ -381,7 +381,7 @@ router.post('/upload-avatar', protect, async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.user.id,
       { avatar_url: avatarUrl, updated_at: new Date() },
-      { new: true, select: '_id email name user_type verified avatar_url phone preferences' }
+      { returnDocument: 'after', select: '_id email name user_type verified avatar_url phone preferences' }
     );
 
     res.json({

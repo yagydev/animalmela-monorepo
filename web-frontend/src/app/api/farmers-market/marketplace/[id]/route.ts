@@ -260,7 +260,7 @@ export async function PUT(
             ...(parsed.data.specifications ? {} : { 'specifications.verifiedListing': false }),
           },
         },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       );
       
       if (!listing) {
