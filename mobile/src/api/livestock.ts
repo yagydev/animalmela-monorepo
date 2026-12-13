@@ -38,6 +38,7 @@ export type ListingFilters = {
   q?: string;
   animalType?: string;
   sortBy?: string;
+  maxPrice?: number;
   page?: number;
   limit?: number;
 };
@@ -59,6 +60,7 @@ export async function fetchListings(filters: ListingFilters = {}) {
   if (filters.q) params.set('q', filters.q);
   if (filters.animalType) params.set('animalType', filters.animalType);
   if (filters.sortBy) params.set('sortBy', filters.sortBy);
+  if (filters.maxPrice) params.set('maxPrice', String(filters.maxPrice));
   params.set('page', String(filters.page ?? 1));
   params.set('limit', String(filters.limit ?? 20));
   const qs = params.toString();
