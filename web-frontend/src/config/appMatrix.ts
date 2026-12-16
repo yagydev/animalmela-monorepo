@@ -39,10 +39,11 @@ export const routeMatrix: RouteMatrixItem[] = [
   { path: '/marketplace/organic', label: 'Organic Products', roles: allRoles, feature: 'marketplace', owner: 'web-frontend', icon: '🌿' },
   { path: '/training', label: 'Training & Learning', roles: ['guest', 'farmer'], feature: 'training', owner: 'web-frontend', icon: '📚' },
   { path: '/training/workshops', label: 'Workshops', roles: ['guest', 'farmer'], feature: 'training', owner: 'web-frontend' },
+  { path: '/schemes', label: 'Government schemes', roles: ['guest', 'farmer'], feature: 'training', owner: 'web-frontend' },
   { path: '/training/subsidies', label: 'Subsidy Guidance', roles: ['guest', 'farmer'], feature: 'training', owner: 'web-frontend' },
   { path: '/training/tech', label: 'Agri Tech Updates', roles: ['guest', 'farmer'], feature: 'training', owner: 'web-frontend' },
   { path: '/training/progress', label: 'My Progress', roles: ['farmer'], feature: 'training', owner: 'web-frontend', highlight: true },
-  { path: '/training/subsidies/tracking', label: 'Subsidy Tracking', roles: ['farmer'], feature: 'training', owner: 'web-frontend' },
+  { path: '/training/subsidies/tracking', label: 'Check application status', roles: ['guest', 'farmer'], feature: 'training', owner: 'web-frontend' },
   { path: '/vendors', label: 'Vendors', roles: ['vendor'], feature: 'vendors', owner: 'web-frontend', icon: '🏪' },
   { path: '/vendors/book-stall', label: 'Book Stall / Advertise', roles: ['vendor'], feature: 'vendors', owner: 'backend', cta: true, highlight: true },
   { path: '/vendors/catalog', label: 'Upload Catalog', roles: ['vendor'], feature: 'vendors', owner: 'backend', icon: '📦' },
@@ -117,7 +118,7 @@ export const footerMatrix = {
     '/marketplace/equipment'
   ],
   events: ['/events/upcoming', '/events/past', '/events/gallery', '/vendors/book-stall', '/events/register'],
-  learning: ['/training/workshops', '/training/subsidies', '/training/tech', '/news/farmer-stories', '/news/innovation'],
+  learning: ['/training/workshops', '/schemes', '/training/tech', '/news/farmer-stories', '/news/innovation'],
   company: ['/about', '/how-it-works', '/contact', '/help', '/news', '/partnerships', '/data-sources', '/editorial-policy'],
   legal: [
     '/safety',

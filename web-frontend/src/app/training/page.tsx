@@ -29,8 +29,8 @@ const trainingCategories = [
     title: 'training.cat2t',
     description: 'training.cat2d',
     icon: BookOpenIcon,
-    href: '/training/subsidies',
-    count: 12,
+    href: '/schemes',
+    count: 14, // cards on /schemes
     color: 'bg-green-500'
   },
   {
@@ -132,7 +132,7 @@ export default function TrainingPage() {
                 {t('training.browse')}
               </Link>
               <Link
-                href="/training/subsidies"
+                href="/schemes"
                 className="px-8 py-3 border-2 border-white text-white rounded-lg font-semibold hover:bg-white hover:text-green-600 transition-colors"
               >
                 {t('training.viewSubsidies')}

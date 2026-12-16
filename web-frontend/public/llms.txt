@@ -23,6 +23,12 @@ Key facts:
 - [Upcoming melas](https://www.kisaanmela.com/events/upcoming)
 - [Past melas (archive)](https://www.kisaanmela.com/events/past)
 
+## Government schemes
+
+- [Government schemes for farmers](https://www.kisaanmela.com/schemes): independent guide; Kisaan Mela is not a government site and takes no applications or fees.
+- Checked guides, each with eligibility, exclusions, documents, how to apply, official status link, sources and the date they were last checked: [PM-KISAN](https://www.kisaanmela.com/schemes/pm-kisan), [PMFBY crop insurance](https://www.kisaanmela.com/schemes/pmfby), [Kisan Credit Card](https://www.kisaanmela.com/schemes/kcc), [PM-KUSUM solar pumps](https://www.kisaanmela.com/schemes/pm-kusum), [Agriculture Infrastructure Fund](https://www.kisaanmela.com/schemes/aif), [e-NAM](https://www.kisaanmela.com/schemes/e-nam)
+- [Check a scheme application's status](https://www.kisaanmela.com/training/subsidies/tracking): links to the official status pages
+
 ## About
 
 - [What is Kisaan Mela and how it works (FAQ)](https://www.kisaanmela.com/how-it-works)

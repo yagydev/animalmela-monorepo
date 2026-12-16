@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from '@/lib/useTranslation';
+import { getSchemeGuide, hostOf, isGuideStale } from '@/lib/schemes/schemeGuides';
 
 interface Scheme {
   id: string;
@@ -37,15 +38,16 @@ const SCHEMES: Scheme[] = [
     nameHi: 'पीएम-किसान (प्रधानमंत्री किसान सम्मान निधि)',
     category: 'subsidy',
     status: 'active',
-    description: 'Direct income support of ₹6,000 per year in three instalments to all small and marginal farmer families.',
-    descriptionHi: 'सभी छोटे और सीमांत किसान परिवारों को प्रति वर्ष ₹6,000 तीन किस्तों में सीधी आय सहायता।',
+    description: 'Income support of ₹6,000 a year, in three instalments of ₹2,000, for landholding farmer families, paid straight into the bank account.',
+    descriptionHi: 'भू-धारक किसान परिवारों को ₹2,000 की तीन किस्तों में प्रति वर्ष ₹6,000 की आय सहायता, सीधे बैंक खाते में।',
     benefits: ['₹2,000 every 4 months (3 instalments/year)', 'Direct Bank Transfer (DBT)', 'No intermediaries'],
     benefitsHi: ['हर 4 माह में ₹2,000 (3 किस्त/वर्ष)', 'सीधे बैंक खाते में', 'कोई बिचौलिया नहीं'],
-    eligibility: 'All landholding farmer families except those in constitutional posts, taxpayers, or professionals',
-    eligibilityHi: 'सभी भू-धारक किसान परिवार (संवैधानिक पदों पर आसीन, करदाताओं और पेशेवरों को छोड़कर)',
+    eligibility: 'Landholding farmer families, except institutional landholders and families with a member who paid income tax last year, holds or held a constitutional or elected post, is a government employee or a pensioner on ₹10,000+/month (Group D excepted), or is a practising professional',
+    eligibilityHi: 'भू-धारक किसान परिवार; संस्थागत भू-धारक और वे परिवार शामिल नहीं जिनका कोई सदस्य पिछले वर्ष आयकरदाता, संवैधानिक/निर्वाचित पद पर, सरकारी कर्मचारी या ₹10,000+ मासिक पेंशनभोगी (ग्रुप D छोड़कर), या प्रैक्टिस करने वाला पेशेवर है',
     amount: '₹6,000/year',
     amountHi: '₹6,000/वर्ष',
     website: 'https://pmkisan.gov.in',
+    lastVerified: '2026-12-16',
     states: 'all',
     icon: '💰',
   },
@@ -55,13 +57,14 @@ const SCHEMES: Scheme[] = [
     nameHi: 'प्रधानमंत्री फसल बीमा योजना (पीएमएफबीवाई)',
     category: 'insurance',
     status: 'active',
-    description: 'Comprehensive crop insurance against natural calamities, pests and diseases. Farmers pay only 2% premium for Kharif, 1.5% for Rabi.',
-    descriptionHi: 'प्राकृतिक आपदा, कीट और बीमारियों से फसल नुकसान पर बीमा। खरीफ में 2% और रबी में 1.5% प्रीमियम।',
-    benefits: ['Kharif premium: 2%', 'Rabi premium: 1.5%', 'Horticultural crops: 5%', 'Covers prevented sowing, mid-season adversity, post-harvest losses'],
-    benefitsHi: ['खरीफ प्रीमियम: 2%', 'रबी प्रीमियम: 1.5%', 'बागवानी: 5%', 'बुवाई न हो पाना, मौसम बीच में, कटाई बाद नुकसान सहित'],
+    description: 'Crop insurance against natural calamities, pests and diseases. For food and oilseed crops the farmer pays at most 2% premium in kharif and 1.5% in rabi.',
+    descriptionHi: 'प्राकृतिक आपदा, कीट और बीमारियों से फसल नुकसान पर बीमा। खाद्य और तिलहन फसलों पर किसान का प्रीमियम खरीफ में अधिकतम 2% और रबी में 1.5%।',
+    benefits: ['Kharif premium: up to 2%', 'Rabi premium: up to 1.5%', 'Commercial / horticultural crops: up to 5%', 'Covers prevented sowing, post-harvest losses (14 days) and localised calamities'],
+    benefitsHi: ['खरीफ प्रीमियम: अधिकतम 2%', 'रबी प्रीमियम: अधिकतम 1.5%', 'वाणिज्यिक/बागवानी फसलें: अधिकतम 5%', 'बुवाई न हो पाना, कटाई के बाद (14 दिन) और स्थानीय आपदा से नुकसान शामिल'],
     eligibility: 'All farmers including sharecroppers and tenant farmers growing notified crops',
     eligibilityHi: 'सभी किसान जिनमें बटाईदार और काश्तकार शामिल हैं जो अधिसूचित फसल उगाते हैं',
     website: 'https://pmfby.gov.in',
+    lastVerified: '2026-12-16',
     states: 'all',
     icon: '🛡️',
   },
@@ -71,15 +74,16 @@ const SCHEMES: Scheme[] = [
     nameHi: 'किसान क्रेडिट कार्ड (केसीसी)',
     category: 'loan',
     status: 'active',
-    description: 'Flexible revolving credit for agricultural needs at concessional interest rates (4% with interest subvention).',
-    descriptionHi: 'कृषि जरूरतों के लिए 4% ब्याज दर पर लचीला क्रेडिट (ब्याज अनुदान सहित)।',
-    benefits: ['Credit up to ₹3 lakh at 4% interest', 'ATM/debit card for easy access', 'Short-term loans for crops', 'Animal husbandry & fisheries included'],
-    benefitsHi: ['₹3 लाख तक 4% ब्याज पर ऋण', 'ATM/डेबिट कार्ड की सुविधा', 'फसल के लिए अल्पकालिक ऋण', 'पशुपालन और मत्स्य पालन भी शामिल'],
-    eligibility: 'All farmers, tenant farmers, oral lessees, sharecroppers, SHGs',
-    eligibilityHi: 'सभी किसान, काश्तकार, बटाईदार, स्वयं सहायता समूह',
-    amount: 'Up to ₹3 lakh',
-    amountHi: '₹3 लाख तक',
-    website: 'https://www.nabard.org/content.aspx?id=591',
+    description: 'Bank credit for crops, farm needs and allied activities on one card. Short-term crop loans cost an effective 4% a year when repaid on time.',
+    descriptionHi: 'फसल, खेती की ज़रूरतों और संबद्ध गतिविधियों के लिए एक कार्ड पर बैंक ऋण। समय पर चुकाने पर अल्पकालिक फसल ऋण पर प्रभावी ब्याज 4% प्रति वर्ष।',
+    benefits: ['2% interest subvention + 3% prompt repayment incentive', 'Card works at ATMs, micro-ATMs and PoS', 'Short-term crop loans and investment credit', 'Tenant farmers and sharecroppers eligible'],
+    benefitsHi: ['2% ब्याज अनुदान + समय पर चुकाने पर 3% प्रोत्साहन', 'ATM, माइक्रो-ATM और PoS पर कार्ड', 'अल्पकालिक फसल ऋण और निवेश ऋण', 'काश्तकार और बटाईदार भी पात्र'],
+    eligibility: 'Owner cultivators, tenant farmers, oral lessees, sharecroppers, and SHGs or JLGs of farmers',
+    eligibilityHi: 'स्वयं खेती करने वाले भू-स्वामी, काश्तकार, मौखिक पट्टेदार, बटाईदार, और किसानों के SHG या JLG',
+    amount: 'Effective 4% a year',
+    amountHi: 'प्रभावी 4% प्रति वर्ष',
+    website: 'https://www.myscheme.gov.in/schemes/kcc',
+    lastVerified: '2026-12-16',
     states: 'all',
     icon: '🏦',
   },
@@ -141,11 +145,12 @@ const SCHEMES: Scheme[] = [
     status: 'active',
     description: 'Online trading platform connecting farmers directly to mandis across India for better price discovery.',
     descriptionHi: 'किसानों को सीधे मंडियों से जोड़ने वाला ऑनलाइन प्लेटफॉर्म — बेहतर मूल्य की जानकारी।',
-    benefits: ['Transparent price discovery', 'Access to buyers across India', 'Online payment', 'Quality assay at mandi'],
-    benefitsHi: ['पारदर्शी मूल्य', 'देश भर के खरीदारों तक पहुंच', 'ऑनलाइन भुगतान', 'मंडी में गुणवत्ता जांच'],
-    eligibility: 'All farmers who bring produce to integrated e-NAM mandis',
-    eligibilityHi: 'ई-नाम मंडियों में उपज लाने वाले सभी किसान',
+    benefits: ['Transparent price discovery', 'More markets and buyers', 'Payment by RTGS, NEFT or UPI', 'No registration fee'],
+    benefitsHi: ['पारदर्शी मूल्य', 'अधिक बाज़ार और खरीदार', 'RTGS, NEFT या UPI से भुगतान', 'पंजीकरण निःशुल्क'],
+    eligibility: 'Farmers selling at an e-NAM mandi; register with the APMC you choose',
+    eligibilityHi: 'ई-नाम मंडी में उपज बेचने वाले किसान; अपनी चुनी APMC के साथ पंजीकरण',
     website: 'https://enam.gov.in',
+    lastVerified: '2026-12-16',
     states: 'all',
     icon: '🏪',
   },
@@ -231,6 +236,40 @@ const SCHEMES: Scheme[] = [
     states: 'all',
     icon: '👩‍🌾',
   },
+  {
+    id: 'pm-kusum',
+    name: 'PM-KUSUM (solar pumps for farmers)',
+    nameHi: 'पीएम-कुसुम (किसानों के लिए सोलर पंप)',
+    category: 'irrigation',
+    status: 'active',
+    description: 'Central subsidy of up to 30% or 50% of the cost of solar pumps, and solar plants of up to 2 MW on fallow land that sell power to the DISCOM.',
+    descriptionHi: 'सोलर पंप की लागत पर 30% या 50% तक केंद्रीय सब्सिडी, और बंजर/परती ज़मीन पर 2 MW तक के सोलर प्लांट जिनकी बिजली DISCOM खरीदती है।',
+    benefits: ['Standalone solar pumps', 'Solarising grid-connected pumps', 'Sell solar power to the DISCOM', 'Apply only via your state agency'],
+    benefitsHi: ['स्टैंडअलोन सोलर पंप', 'ग्रिड से जुड़े पंपों का सोलरीकरण', 'सौर बिजली DISCOM को बेचें', 'केवल राज्य एजेंसी से आवेदन करें'],
+    eligibility: 'Individual farmers, farmer groups, FPOs, panchayats, cooperatives and water user associations (varies by state and component)',
+    eligibilityHi: 'व्यक्तिगत किसान, किसान समूह, FPO, पंचायत, सहकारी समितियाँ और जल उपयोगकर्ता संघ (राज्य और घटक के अनुसार)',
+    website: 'https://pmkusum.mnre.gov.in',
+    lastVerified: '2026-12-16',
+    states: 'all',
+    icon: '☀️',
+  },
+  {
+    id: 'aif',
+    name: 'Agriculture Infrastructure Fund (AIF)',
+    nameHi: 'कृषि अवसंरचना कोष (AIF)',
+    category: 'loan',
+    status: 'active',
+    description: 'Bank loans for storage, processing and other farm infrastructure, with 3% interest subvention and a credit guarantee on loans up to ₹2 crore.',
+    descriptionHi: 'भंडारण, प्रसंस्करण और अन्य कृषि अवसंरचना के लिए बैंक ऋण; ₹2 करोड़ तक के ऋण पर 3% ब्याज छूट और क्रेडिट गारंटी।',
+    benefits: ['3% a year interest subvention (up to ₹2 crore)', 'Credit guarantee up to ₹2 crore', 'Capped lending rate'],
+    benefitsHi: ['3% प्रति वर्ष ब्याज छूट (₹2 करोड़ तक)', '₹2 करोड़ तक क्रेडिट गारंटी', 'ब्याज दर की सीमा तय'],
+    eligibility: 'Farmers, FPOs, SHGs, JLGs, agri-entrepreneurs, start-ups, PACS, cooperatives, APMCs and others',
+    eligibilityHi: 'किसान, FPO, स्वयं सहायता समूह, JLG, कृषि उद्यमी, स्टार्ट-अप, PACS, सहकारी समितियाँ, APMC आदि',
+    website: 'https://agriinfra.dac.gov.in',
+    lastVerified: '2026-12-16',
+    states: 'all',
+    icon: '🏗️',
+  },
 ];
 
 const CATEGORIES = [
@@ -278,7 +317,7 @@ export default function GovernmentSchemesPage() {
       <div className="bg-gradient-to-br from-green-800 via-green-700 to-green-900 text-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <p className="text-sm font-medium uppercase tracking-wide text-green-100">
-            {bi('Government of India', 'भारत सरकार')}
+            {bi('Scheme guide · independent, not a government site', 'योजना गाइड · स्वतंत्र, सरकारी साइट नहीं')}
           </p>
           <h1 className="mt-2 text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
             {bi('Government Schemes for Farmers', 'किसानों के लिए सरकारी योजनाएँ')}
@@ -290,16 +329,16 @@ export default function GovernmentSchemesPage() {
           {/* Stats */}
           <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-white/20 pt-6">
             <div>
-              <dd className="text-2xl font-bold">{SCHEMES.length}+</dd>
+              <dd className="text-2xl font-bold">{SCHEMES.length}</dd>
               <dt className="text-sm text-green-200">{bi('Schemes listed', 'योजनाएँ')}</dt>
             </div>
             <div>
-              <dd className="text-2xl font-bold">₹6,000+</dd>
-              <dt className="text-sm text-green-200">{bi('Annual benefit (PM-KISAN)', 'वार्षिक लाभ')}</dt>
+              <dd className="text-2xl font-bold">₹6,000</dd>
+              <dt className="text-sm text-green-200">{bi('A year per family (PM-KISAN)', 'प्रति परिवार प्रति वर्ष (पीएम-किसान)')}</dt>
             </div>
             <div>
-              <dd className="text-2xl font-bold">28+</dd>
-              <dt className="text-sm text-green-200">{bi('States covered', 'राज्य')}</dt>
+              <dd className="text-2xl font-bold">{SCHEMES.filter((x) => x.lastVerified).length}</dd>
+              <dt className="text-sm text-green-200">{bi('Checked against official sources', 'आधिकारिक स्रोतों से जाँची गईं')}</dt>
             </div>
           </dl>
         </div>
@@ -434,7 +473,7 @@ export default function GovernmentSchemesPage() {
 
                     {/* Source */}
                     <p className="px-5 pt-1 text-xs text-gray-500">
-                      {scheme.lastVerified
+                      {scheme.lastVerified && !isGuideStale({ checkedOn: scheme.lastVerified })
                         ? bi(
                             `Last checked against the official site on ${new Date(scheme.lastVerified).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
                             `आधिकारिक साइट से अंतिम जाँच: ${new Date(scheme.lastVerified).toLocaleDateString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric' })}।`,
@@ -442,7 +481,7 @@ export default function GovernmentSchemesPage() {
                         : bi('Check the latest details on the official site before applying.', 'आवेदन से पहले आधिकारिक साइट पर ताज़ा जानकारी देखें।')}{' '}
                       {bi('Source:', 'स्रोत:')}{' '}
                       <a href={scheme.website} target="_blank" rel="noopener noreferrer" className="underline">
-                        {new URL(scheme.website).hostname.replace(/^www\./, '')}
+                        {hostOf(scheme.website)}
                       </a>
                     </p>
 
@@ -456,14 +495,14 @@ export default function GovernmentSchemesPage() {
                       >
                         {bi('Apply on official site ↗', 'आधिकारिक साइट पर आवेदन ↗')}
                       </a>
-                      <a
-                        href={scheme.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                      >
-                        {bi('Details', 'विवरण')}
-                      </a>
+                      {getSchemeGuide(scheme.id) && (
+                        <Link
+                          href={`/schemes/${scheme.id}`}
+                          className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                        >
+                          {bi('Full guide', 'पूरी जानकारी')}
+                        </Link>
+                      )}
                     </div>
                   </article>
                 </li>

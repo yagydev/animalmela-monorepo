@@ -4,6 +4,7 @@ import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import { fetchPublishedEvents } from '@/lib/cmsEvents';
 import { SITE_URL } from '@/lib/seo/site';
 import { eventYears, groupEventsByCity, groupEventsByState, isPastEvent } from '@/lib/events/eventVerification';
+import { SCHEME_GUIDES } from '@/lib/schemes/schemeGuides';
 
 type Freq = NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>;
 
@@ -18,6 +19,8 @@ const STATIC_ROUTES: [path: string, changeFrequency: Freq, priority: number][] =
   ['/marketplace/livestock/guide', 'monthly', 0.6],
   ['/marketplace/livestock/price-guide', 'weekly', 0.6],
   ['/safety', 'monthly', 0.5],
+  ['/schemes', 'weekly', 0.7],
+  ['/training/subsidies/tracking', 'monthly', 0.4],
   ['/help', 'monthly', 0.5],
   ['/buyer-safety', 'monthly', 0.5],
   ['/seller-verification', 'monthly', 0.5],
@@ -102,6 +105,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency,
     priority,
   }));
+  // A guide's lastModified is the day its facts were last checked against official sources.
+  const schemeGuides: MetadataRoute.Sitemap = SCHEME_GUIDES.map((g) => ({
+    url: `${SITE_URL}/schemes/${g.slug}`,
+    lastModified: new Date(g.checkedOn),
+    changeFrequency: 'monthly',
+    priority: 0.6,
+  }));
   const [listings, events] = await Promise.all([listingEntries(), eventEntries()]);
-  return [...staticPages, ...listings, ...events];
+  return [...staticPages, ...schemeGuides, ...listings, ...events];
 }
