@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -10,7 +10,16 @@ import { useTranslation } from '@/lib/useTranslation';
 import { saveListing, simulateReview, newId } from '@/lib/localListings';
 import { ImageUploader } from '@/components/marketplace/ImageUploader';
 
+// useSearchParams() needs a Suspense boundary, or `next build` fails to prerender this page.
 export default function LivestockSellPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50" />}>
+      <LivestockSellContent />
+    </Suspense>
+  );
+}
+
+function LivestockSellContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get('edit');
