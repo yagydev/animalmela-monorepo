@@ -1,4 +1,6 @@
-import { getPrices, source } from '@/lib/mandi';
+import { Tracker, Watchlist } from './Tracking';
+import { recordReports, seriesId, windowStart } from '@/lib/mandiStore';
+import { benchmark, getPrices, indiaDay, mspSource, source } from '@/lib/mandi';
 
 export const metadata = {
   title: 'Compare daily mandi prices | Kisaan Mela',
@@ -14,10 +16,16 @@ export default async function Prices({
     const v = query[key];
     return typeof v === 'string' ? v.trim().slice(0, 80) : '';
   }
-  const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+  const today = indiaDay();
   const fields = ['commodity', 'state', 'district', 'market'];
   const filters = Object.fromEntries(fields.map(k => [k, read(k)]));
   const rows = filters.commodity ? await getPrices(filters, today) : undefined;
+  let stored = true;
+  if (rows?.length) {
+    try { await recordReports(rows); }
+    catch { stored = false; }
+  }
+  const msp = benchmark(filters.commodity);
   const qty = Number(read('quantity')),
     costs = Number(read('costs')),
     target = Number(read('target'));
@@ -74,6 +82,12 @@ export default async function Prices({
         </a>
         . Up to 100 results per search. Earlier dates indicate historical reports.
       </p>
+      {filters.commodity && <aside className="rounded-xl bg-amber-50 p-4">
+        <a href={mspSource} className="font-semibold underline">Minimum support price · 2026–27</a>
+        <p>{msp ? `${filters.commodity} · ${money(msp)} per quintal` : 'No exact benchmark for this search. Check the official table for your grade.'}</p>
+        <p className="text-sm">Seasonal reference only. Procurement depends on quality and eligibility.</p>
+      </aside>}
+      {!stored && <p role="alert">History could not be updated. The reported prices are still shown below.</p>}
       {rows === null ? (
         <p role="alert">Prices are unavailable. Check the official dataset above.</p>
       ) : rows?.length === 0 ? (
@@ -96,15 +110,20 @@ export default async function Prices({
             <p>
               Min {money(r.min_price)} · Max {money(r.max_price)}
             </p>
+            {msp && benchmark(r.commodity) === msp && (
+              <p>{r.modal_price === msp ? 'At' : `${money(Math.abs(r.modal_price - msp))} ${r.modal_price > msp ? 'above' : 'below'}`} 2026–27 MSP</p>
+            )}
             {qty > 0 && qty <= 1e8 && costs >= 0 && costs <= 1e8 && (
               <p>Estimated net at modal price · {money(qty * r.modal_price - costs)}</p>
             )}
             {target > 0 && target <= 1e8 && (
               <p>{r.modal_price >= target ? 'At or above' : 'Below'} target on this date</p>
             )}
+            {stored && r.date >= windowStart(today, 365) && <Tracker key={seriesId(r)} series={seriesId(r)} target={target} />}
           </article>
         ))}
       </div>
+      <Watchlist />
     </main>
   );
 }
