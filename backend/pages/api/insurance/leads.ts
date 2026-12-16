@@ -173,7 +173,7 @@ async function updateInsuranceLead(req, res) {
     const updatedLead = await InsuranceLead.findByIdAndUpdate(
       leadId,
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('userId', 'name mobile email role');
 
     res.json({

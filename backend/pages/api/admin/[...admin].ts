@@ -209,7 +209,7 @@ async function moderateListing(req, res) {
     const updatedListing = await Listing.findByIdAndUpdate(
       listingId,
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('sellerId', 'name mobile email role');
 
     // Log admin action
@@ -819,7 +819,7 @@ async function updateUser(req, res) {
     const updatedUser = await User.findByIdAndUpdate(
       id,
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     ).select('-password');
     
     if (!updatedUser) {

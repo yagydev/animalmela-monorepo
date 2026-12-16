@@ -156,21 +156,19 @@ userSchema.index(
   { unique: true, partialFilterExpression: { mobile: { $type: 'string' } }, name: 'mobile_unique_partial' }
 );
 
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
   if (this.password) {
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
   }
-  next();
 });
 
-userSchema.pre('save', function (next) {
+userSchema.pre('save', function () {
   this.updatedAt = Date.now();
   if (this.role === 'admin' && this.authRole !== 'ADMIN') {
     this.authRole = 'ADMIN';
   }
-  next();
 });
 
 userSchema.methods.comparePassword = async function (candidatePassword) {

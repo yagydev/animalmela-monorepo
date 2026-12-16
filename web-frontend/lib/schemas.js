@@ -209,14 +209,12 @@ productSchema.virtual('fullLocation').get(function() {
 });
 
 // Pre-save middleware to update timestamps
-farmerSchema.pre('save', function(next) {
+farmerSchema.pre('save', function() {
   this.updatedAt = Date.now();
-  next();
 });
 
-productSchema.pre('save', function(next) {
+productSchema.pre('save', function() {
   this.updatedAt = Date.now();
-  next();
 });
 
 // Create models

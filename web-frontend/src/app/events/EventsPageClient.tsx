@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import MelaMap from '@/components/maps/MelaMap';
 import WeatherWidget from '@/components/weather/WeatherWidget';
-import EventSchema from '@/components/seo/EventSchema';
 
 interface Event {
   _id: string;
@@ -373,10 +372,6 @@ export default function EventsPageClient({ initialEvents }: EventsPageClientProp
           </div>
         )}
 
-        {/* Schema.org structured data for each event */}
-        {events.map((event) => (
-          <EventSchema key={event._id} event={event} />
-        ))}
       </div>
   );
 }

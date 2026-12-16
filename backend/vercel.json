@@ -1,3 +1,4 @@
 {
-  "outputDirectory": ".next"
+  "outputDirectory": ".next",
+  "ignoreCommand": "if git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ../shared ../package.json ../package-lock.json; then exit 0; else exit 1; fi"
 }

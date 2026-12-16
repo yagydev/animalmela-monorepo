@@ -150,7 +150,7 @@ export async function PUT(
       {
         $set: update,
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     return NextResponse.json({

@@ -9,6 +9,8 @@ import { Toaster } from 'react-hot-toast';
 import { MobileTabBar } from '@/components/app/MobileTabBar';
 import { InstallPrompt } from '@/components/app/InstallPrompt';
 import { OfflineBanner } from '@/components/app/OfflineBanner';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { LOGO_URL, SITE_URL, organizationJsonLd, websiteJsonLd } from '@/lib/seo/site';
 
 const inter = Inter({ 
   subsets: ['latin'],
@@ -33,7 +35,7 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  metadataBase: new URL('https://kisaanmela.com'),
+  metadataBase: new URL(SITE_URL),
   applicationName: 'KisaanMela',
   manifest: '/manifest.json',
   icons: {
@@ -48,30 +50,19 @@ export const metadata: Metadata = {
     title: 'KisaanMela',
     statusBarStyle: 'default',
   },
-  alternates: {
-    canonical: '/',
-  },
   openGraph: {
     title: 'Kisaanmela.com - Farmers\' Marketplace',
     description: 'Comprehensive farmers\' marketplace for all your agricultural needs',
-    url: 'https://kisaanmela.com',
-    siteName: 'Kisaanmela.com',
-    images: [
-      {
-        url: '/images/og-image.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'Kisaanmela.com - Farmers\' Marketplace',
-      },
-    ],
-    locale: 'en_US',
+    siteName: 'Kisaan Mela',
+    images: [{ url: LOGO_URL, width: 512, height: 512, alt: 'Kisaan Mela logo' }],
+    locale: 'en_IN',
     type: 'website',
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title: 'Kisaanmela.com - Farmers\' Marketplace',
     description: 'Comprehensive farmers\' marketplace for all your agricultural needs',
-    images: ['/images/og-image.jpg'],
+    images: [LOGO_URL],
   },
   robots: {
     index: true,
@@ -104,6 +95,7 @@ export default function RootLayout({
         <script src="/sw-register.js" defer></script>
       </head>
       <body className="font-sans antialiased bg-gray-50">
+        <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
         <Providers>
           <div className="min-h-screen flex flex-col pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0">
             <OfflineBanner />

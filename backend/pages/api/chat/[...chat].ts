@@ -407,7 +407,7 @@ async function processAdvancePayment(req: NextApiRequest, res: NextApiResponse) 
         },
         payment_status: 'paid'
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!order) {
@@ -497,7 +497,7 @@ async function updateConversationStatus(req: NextApiRequest, res: NextApiRespons
     const updatedConversation = await Conversation.findByIdAndUpdate(
       conversationId,
       { status },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('participants.user_id', 'name email avatar_url user_type');
 
     res.json({

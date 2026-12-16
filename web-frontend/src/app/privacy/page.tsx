@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/privacy' },
   title: 'Privacy Policy - Kisaan Mela',
   description: 'Privacy Policy for Kisaan Mela livestock trading platform',
 };

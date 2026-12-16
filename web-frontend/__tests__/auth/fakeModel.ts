@@ -66,7 +66,8 @@ export function makeFakeModel(defaults: Doc = {}) {
       for (const [k, n] of Object.entries(update.$inc || {})) d[k] = (d[k] || 0) + (n as number);
       Object.assign(d, update.$set || {});
       store.set(String(d._id), d);
-      return hydrate(opts.new ? d : before || d);
+      const returnAfter = opts.returnDocument ? opts.returnDocument === 'after' : !!opts.new;
+      return hydrate(returnAfter ? d : before || d);
     });
   Model.updateOne = async (filter: Doc, update: Doc) => {
     await Model.findOneAndUpdate(filter, update);

@@ -1,0 +1,35 @@
+# Kisaan Mela
+
+> Kisaan Mela (kisaanmela.com) is an Indian online marketplace for farmers. Farmers and dairy owners buy and sell cows, buffaloes, goats, sheep and poultry directly with each other. The site also lists kisan melas (agricultural fairs) across India and publishes guides on livestock prices, buying and selling, and government schemes. It is available in English and Hindi.
+
+Key facts:
+
+- Basic livestock listings are free. Sellers can pay to boost a listing for more visibility.
+- Listings are reviewed before they go live. Sellers can request a "Verified by KisaanMela" badge.
+- Buyers contact sellers through the listing's enquiry form or WhatsApp. Kisaan Mela advises buyers to inspect the animal in person and never pay the full amount in advance.
+- Each listing shows animal type, breed, age, lactation, daily milk yield, price and location.
+- Support: +91-9999778321 (phone and WhatsApp).
+
+## Livestock marketplace
+
+- [Livestock for sale](https://www.kisaanmela.com/marketplace/livestock): browse and filter cows, buffaloes, goats, sheep and poultry by state, breed, milk yield and price. Search with `?q=`, for example https://www.kisaanmela.com/marketplace/livestock?q=gir
+- [How to buy and sell livestock](https://www.kisaanmela.com/marketplace/livestock/guide): step-by-step guide and FAQ
+- [Livestock price guide](https://www.kisaanmela.com/marketplace/livestock/price-guide): typical price ranges by breed
+
+## Kisan melas and events
+
+- [Kisan melas and agricultural fairs](https://www.kisaanmela.com/events): dates, locations and focus of melas across Indian states
+- [Upcoming melas](https://www.kisaanmela.com/events/upcoming)
+
+## About
+
+- [What is Kisaan Mela and how it works (FAQ)](https://www.kisaanmela.com/how-it-works)
+- [About Kisaan Mela](https://www.kisaanmela.com/about)
+- [Safety tips](https://www.kisaanmela.com/safety)
+- [Contact](https://www.kisaanmela.com/contact)
+
+## Optional
+
+- [Sitemap](https://www.kisaanmela.com/sitemap.xml)
+- [Terms of service](https://www.kisaanmela.com/terms)
+- [Privacy policy](https://www.kisaanmela.com/privacy)

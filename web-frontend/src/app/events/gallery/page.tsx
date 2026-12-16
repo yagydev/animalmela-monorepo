@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/events/gallery' },
   title: 'Event Gallery - Kisaanmela',
   description: 'Browse photos and videos from our agricultural events, farmer meets, and exhibitions.',
 };

@@ -38,6 +38,7 @@ export async function generateMetadata(
   return {
     title: `${seller.name} — Livestock Seller | KisaanMela`,
     description: `${seller.totalListings} livestock listings by ${seller.name} on KisaanMela.`,
+    alternates: { canonical: `/marketplace/livestock/seller/${id}` },
   };
 }
 

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import {
   ShieldCheckIcon,
   StarIcon,
@@ -10,6 +11,13 @@ import {
   BuildingStorefrontIcon,
   ChartBarIcon,
 } from '@heroicons/react/24/outline';
+
+export const metadata: Metadata = {
+  title: 'About Kisaan Mela — India\'s farmer and livestock marketplace',
+  description:
+    'Kisaan Mela (kisaanmela.com) helps Indian farmers buy and sell livestock directly, find kisan melas and agricultural fairs, and learn about farming and government schemes.',
+  alternates: { canonical: '/about' },
+};
 
 const teamMembers = [
   {

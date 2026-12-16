@@ -43,7 +43,7 @@ async function updateProfileHandler(req: NextApiRequest, res: NextApiResponse) {
     const updatedUser = await User.findByIdAndUpdate(
       userId,
       filteredUpdates,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updatedUser) {
