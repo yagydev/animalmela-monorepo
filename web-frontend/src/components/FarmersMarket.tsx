@@ -517,97 +517,15 @@ export function MarketplaceBrowser() {
         setListings(data.listings);
         setPagination(data.pagination);
       } else {
-        // Show demo data if API fails or returns empty
-        setListings([
-          {
-            _id: 'demo1',
-            title: 'Fresh Organic Wheat',
-            description: 'Premium quality organic wheat grown without pesticides. Perfect for making bread and other baked goods.',
-            price: 2500,
-            unit: 'quintal',
-            quantity: 10,
-            category: 'crops',
-            images: ['https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=300&h=200&fit=crop'],
-            sellerId: { name: 'Rajesh Kumar', _id: 'seller1' },
-            location: { state: 'Punjab', district: 'Ludhiana' },
-            rating: 4.5,
-            totalRatings: 23,
-            negotiable: true,
-            minimumOrder: 1
-          },
-          {
-            _id: 'demo2',
-            title: 'Premium Rice',
-            description: 'High-quality basmati rice with excellent aroma and taste. Perfect for daily consumption.',
-            price: 3000,
-            unit: 'quintal',
-            quantity: 5,
-            category: 'crops',
-            images: ['https://images.unsplash.com/photo-1586201375761-83865001e31c?w=300&h=200&fit=crop'],
-            sellerId: { name: 'Priya Sharma', _id: 'seller2' },
-            location: { state: 'Haryana', district: 'Karnal' },
-            rating: 4.8,
-            totalRatings: 15,
-            negotiable: false,
-            minimumOrder: 1
-          },
-          {
-            _id: 'demo3',
-            title: 'Fresh Tomatoes',
-            description: 'Fresh, juicy tomatoes perfect for cooking and salads. Picked daily from our farm.',
-            price: 150,
-            unit: 'kg',
-            quantity: 50,
-            category: 'crops',
-            images: ['https://images.unsplash.com/photo-1546470427-5c4b1b4b8b8b?w=300&h=200&fit=crop'],
-            sellerId: { name: 'Amit Singh', _id: 'seller3' },
-            location: { state: 'Uttar Pradesh', district: 'Meerut' },
-            rating: 4.2,
-            totalRatings: 8,
-            negotiable: true,
-            minimumOrder: 5
-          },
-          {
-            _id: 'demo4',
-            title: 'Fresh Milk',
-            description: 'Pure, fresh milk from healthy cows. Delivered daily to your doorstep.',
-            price: 800,
-            unit: 'liter',
-            quantity: 20,
-            category: 'livestock',
-            images: ['https://images.unsplash.com/photo-1550583724-b2692b85b150?w=300&h=200&fit=crop'],
-            sellerId: { name: 'Sunita Devi', _id: 'seller4' },
-            location: { state: 'Rajasthan', district: 'Jaipur' },
-            rating: 4.6,
-            totalRatings: 12,
-            negotiable: false,
-            minimumOrder: 1
-          }
-        ]);
-        setPagination({ page: 1, total: 4, pages: 1 });
+        // No sample listings: an API failure shows the empty state
+        setListings([]);
+        setPagination({ page: 1, total: 0, pages: 0 });
       }
     } catch (error) {
       console.error('Failed to fetch listings:', error);
-      // Show demo data on error
-      setListings([
-        {
-          _id: 'demo1',
-          title: 'Fresh Organic Wheat',
-          description: 'Premium quality organic wheat grown without pesticides.',
-          price: 2500,
-          unit: 'quintal',
-          quantity: 10,
-          category: 'crops',
-          images: ['https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=300&h=200&fit=crop'],
-          sellerId: { name: 'Rajesh Kumar', _id: 'seller1' },
-          location: { state: 'Punjab', district: 'Ludhiana' },
-          rating: 4.5,
-          totalRatings: 23,
-          negotiable: true,
-          minimumOrder: 1
-        }
-      ]);
-      setPagination({ page: 1, total: 1, pages: 1 });
+      // No sample data on error: show the empty state
+      setListings([]);
+      setPagination({ page: 1, total: 0, pages: 0 });
     }
     setLoading(false);
   };
@@ -799,55 +717,8 @@ export function ShoppingCart() {
     try {
       const token = localStorage.getItem('token');
       if (!token) {
-        // Show demo cart data when not logged in
-        setCart({
-          items: [
-            {
-              listingId: 'demo1',
-              quantity: 2,
-              unitPrice: 2500,
-              totalPrice: 5000,
-              listingId: {
-                _id: 'demo1',
-                title: 'Fresh Organic Wheat',
-                unit: 'quintal',
-                images: ['https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=300&h=200&fit=crop'],
-                sellerId: { name: 'Rajesh Kumar' },
-                category: 'crops'
-              }
-            },
-            {
-              listingId: 'demo2',
-              quantity: 1,
-              unitPrice: 3000,
-              totalPrice: 3000,
-              listingId: {
-                _id: 'demo2',
-                title: 'Premium Rice',
-                unit: 'quintal',
-                images: ['https://images.unsplash.com/photo-1586201375761-83865001e31c?w=300&h=200&fit=crop'],
-                sellerId: { name: 'Priya Sharma' },
-                category: 'crops'
-              }
-            },
-            {
-              listingId: 'demo3',
-              quantity: 3,
-              unitPrice: 150,
-              totalPrice: 450,
-              listingId: {
-                _id: 'demo3',
-                title: 'Fresh Tomatoes',
-                unit: 'kg',
-                images: ['https://images.unsplash.com/photo-1546470427-5c4b1b4b8b8b?w=300&h=200&fit=crop'],
-                sellerId: { name: 'Amit Singh' },
-                category: 'crops'
-              }
-            }
-          ],
-          totalAmount: 8450,
-          itemCount: 3
-        });
+        // Not signed in: the cart is empty
+        setCart(null);
         setLoading(false);
         return;
       }
@@ -862,65 +733,13 @@ export function ShoppingCart() {
       if (data.success) {
         setCart(data.cart);
       } else {
-        // Show demo data if API fails
-        setCart({
-          items: [
-            {
-              listingId: 'demo1',
-              quantity: 2,
-              unitPrice: 2500,
-              totalPrice: 5000,
-              listingId: {
-                _id: 'demo1',
-                title: 'Fresh Organic Wheat',
-                unit: 'quintal',
-                images: ['https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=300&h=200&fit=crop'],
-                sellerId: { name: 'Rajesh Kumar' },
-                category: 'crops'
-              }
-            },
-            {
-              listingId: 'demo2',
-              quantity: 1,
-              unitPrice: 3000,
-              totalPrice: 3000,
-              listingId: {
-                _id: 'demo2',
-                title: 'Premium Rice',
-                unit: 'quintal',
-                images: ['https://images.unsplash.com/photo-1586201375761-83865001e31c?w=300&h=200&fit=crop'],
-                sellerId: { name: 'Priya Sharma' },
-                category: 'crops'
-              }
-            }
-          ],
-          totalAmount: 8000,
-          itemCount: 2
-        });
+        // No sample cart on failure: show the empty cart
+        setCart(null);
       }
     } catch (error) {
       console.error('Failed to fetch cart:', error);
-      // Show demo data on error
-      setCart({
-        items: [
-          {
-            listingId: 'demo1',
-            quantity: 1,
-            unitPrice: 2500,
-            totalPrice: 2500,
-            listingId: {
-              _id: 'demo1',
-              title: 'Fresh Organic Wheat',
-              unit: 'quintal',
-              images: ['https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=300&h=200&fit=crop'],
-              sellerId: { name: 'Rajesh Kumar' },
-              category: 'crops'
-            }
-          }
-        ],
-        totalAmount: 2500,
-        itemCount: 1
-      });
+      // No sample data on error: show the empty state
+      setCart(null);
     }
     setLoading(false);
   };

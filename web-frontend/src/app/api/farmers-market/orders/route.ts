@@ -41,48 +41,8 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET(request: NextRequest) {
-  try {
-    // Mock orders data
-    const mockOrders = [
-      {
-        id: 1,
-        buyerId: { id: 1, name: 'Test Buyer' },
-        sellerId: { id: 2, name: 'Test Seller' },
-        items: [
-          {
-            listingId: { id: 1, title: 'Premium Organic Wheat' },
-            quantity: 2,
-            unitPrice: 2500,
-            totalPrice: 5000
-          }
-        ],
-        totalAmount: 5000,
-        shippingAddress: {
-          fullName: 'Test Buyer',
-          mobile: '+919876543210',
-          address: '123 Test Street',
-          city: 'Test City',
-          state: 'Punjab',
-          pincode: '141001'
-        },
-        paymentMethod: 'cash_on_delivery',
-        status: 'pending',
-        paymentStatus: 'pending',
-        createdAt: new Date().toISOString()
-      }
-    ];
-
-    return NextResponse.json({
-      success: true,
-      data: mockOrders
-    });
-
-  } catch (error) {
-    console.error('Get orders error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Failed to fetch orders' },
-      { status: 500 }
-    );
-  }
+// Farmers-market orders are not persisted yet, so there are none to list.
+// Never return sample orders as if they were real.
+export async function GET(_request: NextRequest) {
+  return NextResponse.json({ success: true, data: [] });
 }
