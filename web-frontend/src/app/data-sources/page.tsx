@@ -81,7 +81,7 @@ export default function DataSourcesPage() {
       </Section>
 
       <Section title="Mandi prices and weather">
-        <p>Our <Link className="underline" href="/mandi-prices">mandi comparison</Link> uses daily reports from the Government of India open data portal. Each price shows its market arrival date. Historical reports may differ from current offers. Transport and fee estimates come from your input. Weather data is unavailable.</p>
+        <p>Our <Link className="underline" href="/mandi-prices">mandi comparison</Link> uses daily reports from the Government of India open data portal. Each price shows its market arrival date. Historical reports may differ from current offers. Transport and fee estimates come from your input. The <Link href="/weather" className="underline">weather outlook</Link> uses OpenWeather forecasts with user-adjustable thresholds. Refer to IMD for official warnings.</p>
       </Section>
 
       <Section title="Spotted a mistake?">

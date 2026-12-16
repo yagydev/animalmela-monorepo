@@ -1,3 +1,4 @@
+import { countEvent } from '@/lib/usage';
 import { Tracker, Watchlist } from './Tracking';
 import { recordReports, seriesId, windowStart } from '@/lib/mandiStore';
 import { benchmark, getPrices, indiaDay, mspSource, source } from '@/lib/mandi';
@@ -25,6 +26,7 @@ export default async function Prices({
     try { await recordReports(rows); }
     catch { stored = false; }
   }
+  if (filters.commodity) await countEvent('mandiSearch');
   const msp = benchmark(filters.commodity);
   const qty = Number(read('quantity')),
     costs = Number(read('costs')),

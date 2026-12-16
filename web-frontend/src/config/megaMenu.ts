@@ -141,6 +141,7 @@ export const megaMenu: MegaMenuGroup[] = [
       {
         id: 'browse',
         items: [
+          { id: 'rentals', href: '/rentals', icon: '🚜' },
           { id: 'equipment', href: '/marketplace/equipment', icon: '🚜' },
           { id: 'sellEquipment', href: '/marketplace/equipment/sell', icon: '🏷️', auth: true },
         ],
@@ -162,6 +163,7 @@ export const megaMenu: MegaMenuGroup[] = [
       {
         id: 'support',
         items: [
+          { id: 'finder', href: '/schemes/finder', icon: '🔎' },
           { id: 'schemes', href: '/schemes', icon: '🏛️' },
           { id: 'subsidyTrack', href: '/training/subsidies/tracking', icon: '🔎' },
         ],
@@ -177,6 +179,9 @@ export const megaMenu: MegaMenuGroup[] = [
       {
         id: 'training',
         items: [
+          { id: 'weather', href: '/weather', icon: '🌦️' },
+          { id: 'assistant', href: '/kisaan-ai', icon: '🎙️' },
+          { id: 'marketPrices', href: '/mandi-prices', icon: '📈' },
           { id: 'cropCentre', href: '/crops', icon: '🌱' },
           { id: 'workshops', href: '/training/workshops', icon: '🎓' },
           { id: 'agritech', href: '/training/tech', icon: '💡' },

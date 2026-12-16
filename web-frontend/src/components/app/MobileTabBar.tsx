@@ -5,13 +5,11 @@ import { usePathname } from 'next/navigation';
 import { useTranslation } from '@/lib/useTranslation';
 import { useAuth } from '@/components/providers/AuthProvider';
 
-// The website plan's phone bar is Home / Melas / Market / AI / Profile. There is no
-// Kisaan AI page yet, so the fourth slot is Learn (training + schemes) until there is.
 const TABS = [
   { href: '/', icon: '🏠', key: 'home', match: (p: string) => p === '/' },
   { href: '/events', icon: '🎪', key: 'melas', match: (p: string) => p.startsWith('/events') },
   { href: '/marketplace', icon: '🛒', key: 'market', match: (p: string) => p.startsWith('/marketplace') },
-  { href: '/training', icon: '📚', key: 'learn', match: (p: string) => p.startsWith('/crops') || p.startsWith('/training') || p.startsWith('/schemes') || p.startsWith('/news') },
+  { href: '/kisaan-ai', icon: '🎙️', key: 'ai', match: (p: string) => p.startsWith('/kisaan-ai') },
 ] as const;
 
 /** Phone-only bottom navigation, the main way around the installed app. */

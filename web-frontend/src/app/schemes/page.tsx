@@ -10,7 +10,7 @@ interface Scheme {
   name: string;
   nameHi: string;
   category: string;
-  status: 'active' | 'upcoming' | 'expanded';
+  status: 'check' | 'upcoming' | 'expanded';
   description: string;
   descriptionHi: string;
   benefits: string[];
@@ -31,13 +31,22 @@ interface Scheme {
   icon: string;
 }
 
+function guideCard(id: string, nameHi: string, descriptionHi: string, eligibilityHi: string, icon: string): Scheme {
+  const g = getSchemeGuide(id)!;
+  return { id, name: g.name, nameHi, description: g.purpose, descriptionHi, category: 'agriculture', icon,
+    eligibility: g.eligibility[0], eligibilityHi, benefits: g.benefits, benefitsHi: [descriptionHi],
+    website: g.applyAt.url, states: 'all', status: 'check', lastVerified: g.checkedOn };
+}
 const SCHEMES: Scheme[] = [
+  { ...guideCard('nlm','राष्ट्रीय पशुधन मिशन','पशुपालन और चारा उद्यम सहायता','व्यक्ति और पात्र किसान समूह विभाग से पुष्टि करें।','🐐'), id: 'nlm' },
+  { ...guideCard('pmfme','सूक्ष्म खाद्य प्रसंस्करण','खाद्य प्रसंस्करण इकाइयों के लिए सहायता','सूक्ष्म उद्यम और समूह राज्य से शर्तें जाँचें।','🏭'), id: 'pmfme' },
+  { ...guideCard('mechanisation','कृषि यंत्रीकरण','कृषि मशीन और किराया केंद्र सहायता','उद्यमी और किसान समूह राज्य की शर्तें जाँचें।','🚜'), id: 'mechanisation' },
   {
     id: 'pm-kisan',
     name: 'PM-KISAN (Pradhan Mantri Kisan Samman Nidhi)',
     nameHi: 'पीएम-किसान (प्रधानमंत्री किसान सम्मान निधि)',
     category: 'subsidy',
-    status: 'active',
+    status: 'check',
     description: 'Income support of ₹6,000 a year, in three instalments of ₹2,000, for landholding farmer families, paid straight into the bank account.',
     descriptionHi: 'भू-धारक किसान परिवारों को ₹2,000 की तीन किस्तों में प्रति वर्ष ₹6,000 की आय सहायता, सीधे बैंक खाते में।',
     benefits: ['₹2,000 every 4 months (3 instalments/year)', 'Direct Bank Transfer (DBT)', 'No intermediaries'],
@@ -56,7 +65,7 @@ const SCHEMES: Scheme[] = [
     name: 'PM Fasal Bima Yojana (PMFBY)',
     nameHi: 'प्रधानमंत्री फसल बीमा योजना (पीएमएफबीवाई)',
     category: 'insurance',
-    status: 'active',
+    status: 'check',
     description: 'Crop insurance against natural calamities, pests and diseases. For food and oilseed crops the farmer pays at most 2% premium in kharif and 1.5% in rabi.',
     descriptionHi: 'प्राकृतिक आपदा, कीट और बीमारियों से फसल नुकसान पर बीमा। खाद्य और तिलहन फसलों पर किसान का प्रीमियम खरीफ में अधिकतम 2% और रबी में 1.5%।',
     benefits: ['Kharif premium: up to 2%', 'Rabi premium: up to 1.5%', 'Commercial / horticultural crops: up to 5%', 'Covers prevented sowing, post-harvest losses (14 days) and localised calamities'],
@@ -73,7 +82,7 @@ const SCHEMES: Scheme[] = [
     name: 'Kisan Credit Card (KCC)',
     nameHi: 'किसान क्रेडिट कार्ड (केसीसी)',
     category: 'loan',
-    status: 'active',
+    status: 'check',
     description: 'Bank credit for crops, farm needs and allied activities on one card. Short-term crop loans cost an effective 4% a year when repaid on time.',
     descriptionHi: 'फसल, खेती की ज़रूरतों और संबद्ध गतिविधियों के लिए एक कार्ड पर बैंक ऋण। समय पर चुकाने पर अल्पकालिक फसल ऋण पर प्रभावी ब्याज 4% प्रति वर्ष।',
     benefits: ['2% interest subvention + 3% prompt repayment incentive', 'Card works at ATMs, micro-ATMs and PoS', 'Short-term crop loans and investment credit', 'Tenant farmers and sharecroppers eligible'],
@@ -87,44 +96,14 @@ const SCHEMES: Scheme[] = [
     states: 'all',
     icon: '🏦',
   },
-  {
-    id: 'pmksy',
-    name: 'PM Krishi Sinchai Yojana (PMKSY)',
-    nameHi: 'प्रधानमंत्री कृषि सिंचाई योजना (पीएमकेएसवाई)',
-    category: 'irrigation',
-    status: 'active',
-    description: '"Har Khet Ko Pani, More Crop Per Drop" — expanding irrigation coverage and improving water use efficiency.',
-    descriptionHi: '"हर खेत को पानी, हर बूंद से अधिक फसल" — सिंचाई क्षेत्र का विस्तार और जल उपयोग दक्षता।',
-    benefits: ['Subsidy on drip/sprinkler irrigation', 'Watershed development support', 'Water source creation & distribution', 'Up to 55% subsidy for small farmers'],
-    benefitsHi: ['ड्रिप/स्प्रिंकलर सिंचाई पर सब्सिडी', 'जलागम विकास सहायता', 'जल स्रोत निर्माण', 'छोटे किसानों को 55% तक अनुदान'],
-    eligibility: 'All farmers with or without land record (varies by state)',
-    eligibilityHi: 'सभी किसान (राज्य अनुसार शर्तें)',
-    website: 'https://pmksy.gov.in',
-    states: 'all',
-    icon: '💧',
-  },
-  {
-    id: 'soil-health-card',
-    name: 'Soil Health Card Scheme',
-    nameHi: 'मृदा स्वास्थ्य कार्ड योजना',
-    category: 'agriculture',
-    status: 'active',
-    description: 'Free soil testing and health cards with crop-wise fertiliser recommendations to reduce input costs and improve yield.',
-    descriptionHi: 'मुफ्त मिट्टी जांच और फसलवार उर्वरक सिफारिशों सहित स्वास्थ्य कार्ड — लागत घटाएं, उत्पादन बढ़ाएं।',
-    benefits: ['Free soil health card every 2 years', 'Nutrient status of soil', 'Fertiliser recommendations', 'Reduces overuse of chemicals'],
-    benefitsHi: ['हर 2 वर्ष में मुफ्त कार्ड', 'मिट्टी में पोषक तत्वों की जानकारी', 'उर्वरक सिफारिश', 'रसायनों के अत्यधिक उपयोग में कमी'],
-    eligibility: 'All farmers across India',
-    eligibilityHi: 'भारत के सभी किसान',
-    website: 'https://soilhealth.dac.gov.in',
-    states: 'all',
-    icon: '🌱',
-  },
+  { ...guideCard('pmksy', 'प्रधानमंत्री कृषि सिंचाई योजना', 'सिंचाई और जल प्रबंधन सहायता', 'स्थानीय कृषि विभाग से पात्रता जाँचें।', '💧'), id: 'pmksy', category: 'irrigation' },
+  { ...guideCard('soil-health-card', 'मृदा स्वास्थ्य कार्ड', 'मिट्टी की जांच और फसलवार सुझाव', 'स्थानीय कृषि विभाग से पात्रता जाँचें।', '🌱'), id: 'soil-health-card' },
   {
     id: 'pm-mandhan',
     name: 'PM Kisan Maandhan Yojana',
     nameHi: 'प्रधानमंत्री किसान मानधन योजना',
     category: 'subsidy',
-    status: 'active',
+    status: 'check',
     description: 'Pension scheme for small and marginal farmers — ₹3,000/month after age 60. Government contributes equal amount.',
     descriptionHi: 'छोटे और सीमांत किसानों के लिए पेंशन — 60 वर्ष के बाद ₹3,000/माह। सरकार बराबर अंशदान देती है।',
     benefits: ['₹3,000/month pension after 60', 'Matching contribution by Government of India', 'Entry age: 18–40 years', 'Monthly premium: ₹55–₹200 depending on age'],
@@ -142,7 +121,7 @@ const SCHEMES: Scheme[] = [
     name: 'e-NAM (National Agriculture Market)',
     nameHi: 'ई-नाम (राष्ट्रीय कृषि बाज़ार)',
     category: 'agriculture',
-    status: 'active',
+    status: 'check',
     description: 'Online trading platform connecting farmers directly to mandis across India for better price discovery.',
     descriptionHi: 'किसानों को सीधे मंडियों से जोड़ने वाला ऑनलाइन प्लेटफॉर्म — बेहतर मूल्य की जानकारी।',
     benefits: ['Transparent price discovery', 'More markets and buyers', 'Payment by RTGS, NEFT or UPI', 'No registration fee'],
@@ -154,30 +133,13 @@ const SCHEMES: Scheme[] = [
     states: 'all',
     icon: '🏪',
   },
-  {
-    id: 'pkvy',
-    name: 'Paramparagat Krishi Vikas Yojana (PKVY)',
-    nameHi: 'परम्परागत कृषि विकास योजना (पीकेवीवाई)',
-    category: 'agriculture',
-    status: 'active',
-    description: 'Financial support for organic farming clusters. Farmers get ₹50,000/hectare over 3 years for conversion to organic.',
-    descriptionHi: 'जैविक खेती समूहों के लिए वित्तीय सहायता। 3 वर्षों में ₹50,000/हेक्टेयर का अनुदान।',
-    benefits: ['₹50,000/hectare over 3 years', 'Training on organic farming', 'Certification support', 'Market linkage for organic produce'],
-    benefitsHi: ['3 वर्षों में ₹50,000/हेक्टेयर', 'जैविक खेती प्रशिक्षण', 'प्रमाणन सहायता', 'जैविक उपज के लिए बाज़ार'],
-    eligibility: 'Farmers forming clusters of 50 acres (20 hectares), preferably in organic farming villages',
-    eligibilityHi: '50 एकड़ (20 हेक्टेयर) के किसान समूह, अधिमानतः जैविक गांवों में',
-    amount: '₹50,000/hectare (3 yrs)',
-    amountHi: '₹50,000/हेक्टेयर (3 वर्ष)',
-    website: 'https://pgsindia-ncof.gov.in',
-    states: 'all',
-    icon: '🌿',
-  },
+  { ...guideCard('pkvy', 'परम्परागत कृषि विकास योजना', 'जैविक खेती समूहों को सहायता', 'स्थानीय कृषि विभाग से पात्रता जाँचें।', '🌿'), id: 'pkvy' },
   {
     id: 'rkvy',
     name: 'Rashtriya Krishi Vikas Yojana (RKVY)',
     nameHi: 'राष्ट्रीय कृषि विकास योजना (आरकेवीवाई)',
     category: 'agriculture',
-    status: 'active',
+    status: 'check',
     description: 'Flexible fund for state-specific agricultural development — infrastructure, agri-business, start-ups.',
     descriptionHi: 'राज्य-विशिष्ट कृषि विकास के लिए लचीला अनुदान — बुनियादी ढांचा, कृषि व्यापार, स्टार्टअप।',
     benefits: ['Infrastructure grants', 'Agribusiness incubation centres', 'Post-harvest management', 'Support to farmer cooperatives'],
@@ -193,7 +155,7 @@ const SCHEMES: Scheme[] = [
     name: 'Agricultural Technology Management Agency (ATMA)',
     nameHi: 'कृषि प्रौद्योगिकी प्रबंधन एजेंसी (आत्मा)',
     category: 'seeds',
-    status: 'active',
+    status: 'check',
     description: 'District-level extension activities, farmer training, field demonstrations and exposure visits.',
     descriptionHi: 'जिला स्तर पर विस्तार गतिविधियां, किसान प्रशिक्षण, प्रदर्शन और भ्रमण।',
     benefits: ['Free farmer training programmes', 'Field demonstrations on new technology', 'Farmer Interest Groups (FIGs)', 'Exposure visits to progressive farms'],
@@ -209,7 +171,7 @@ const SCHEMES: Scheme[] = [
     name: 'National Food Security Mission (NFSM)',
     nameHi: 'राष्ट्रीय खाद्य सुरक्षा मिशन (एनएफएसएम)',
     category: 'seeds',
-    status: 'active',
+    status: 'check',
     description: 'Subsidised HYV seeds, demonstrations, and incentives to increase production of rice, wheat, pulses and coarse cereals.',
     descriptionHi: 'उन्नत किस्म के बीज अनुदान, प्रदर्शन और प्रोत्साहन — चावल, गेहूं, दलहन और मोटे अनाज।',
     benefits: ['Subsidised certified seeds', 'Free distribution of micronutrients', 'Demonstration on improved varieties', 'Resource conservation technologies'],
@@ -225,7 +187,7 @@ const SCHEMES: Scheme[] = [
     name: 'Mahila Kisan Sashaktikaran Pariyojana (MKSP)',
     nameHi: 'महिला किसान सशक्तिकरण परियोजना (एमकेएसपी)',
     category: 'subsidy',
-    status: 'active',
+    status: 'check',
     description: 'Empowering women farmers through training, capacity building and technology access under DAY-NRLM.',
     descriptionHi: 'DAY-NRLM के तहत महिला किसानों को प्रशिक्षण, क्षमता निर्माण और तकनीकी पहुंच।',
     benefits: ['Training on sustainable agriculture', 'Seed banks for women SHGs', 'Natural farming support', 'Market linkages for women farmers'],
@@ -241,7 +203,7 @@ const SCHEMES: Scheme[] = [
     name: 'PM-KUSUM (solar pumps for farmers)',
     nameHi: 'पीएम-कुसुम (किसानों के लिए सोलर पंप)',
     category: 'irrigation',
-    status: 'active',
+    status: 'check',
     description: 'Central subsidy of up to 30% or 50% of the cost of solar pumps, and solar plants of up to 2 MW on fallow land that sell power to the DISCOM.',
     descriptionHi: 'सोलर पंप की लागत पर 30% या 50% तक केंद्रीय सब्सिडी, और बंजर/परती ज़मीन पर 2 MW तक के सोलर प्लांट जिनकी बिजली DISCOM खरीदती है।',
     benefits: ['Standalone solar pumps', 'Solarising grid-connected pumps', 'Sell solar power to the DISCOM', 'Apply only via your state agency'],
@@ -258,7 +220,7 @@ const SCHEMES: Scheme[] = [
     name: 'Agriculture Infrastructure Fund (AIF)',
     nameHi: 'कृषि अवसंरचना कोष (AIF)',
     category: 'loan',
-    status: 'active',
+    status: 'check',
     description: 'Bank loans for storage, processing and other farm infrastructure, with 3% interest subvention and a credit guarantee on loans up to ₹2 crore.',
     descriptionHi: 'भंडारण, प्रसंस्करण और अन्य कृषि अवसंरचना के लिए बैंक ऋण; ₹2 करोड़ तक के ऋण पर 3% ब्याज छूट और क्रेडिट गारंटी।',
     benefits: ['3% a year interest subvention (up to ₹2 crore)', 'Credit guarantee up to ₹2 crore', 'Capped lending rate'],
@@ -283,7 +245,7 @@ const CATEGORIES = [
 ];
 
 const STATUS_LABEL: Record<string, { label: string; labelHi: string; color: string }> = {
-  active: { label: 'Active', labelHi: 'सक्रिय', color: 'bg-green-100 text-green-800' },
+  check: { label: 'Check availability', labelHi: 'उपलब्धता जाँचें', color: 'bg-green-100 text-green-800' },
   upcoming: { label: 'Upcoming', labelHi: 'आगामी', color: 'bg-blue-100 text-blue-800' },
   expanded: { label: 'Expanded', labelHi: 'विस्तारित', color: 'bg-purple-100 text-purple-800' },
 };
@@ -322,6 +284,7 @@ export default function GovernmentSchemesPage() {
           <h1 className="mt-2 text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
             {bi('Government Schemes for Farmers', 'किसानों के लिए सरकारी योजनाएँ')}
           </h1>
+          <Link href="/schemes/finder" className="my-3 inline-block rounded-lg bg-white px-5 py-3 font-semibold text-green-900">{bi('Find schemes for my situation','मेरे लिए योजनाएँ खोजें')} →</Link>
           <p className="mt-4 max-w-2xl text-base text-green-100 sm:text-lg">
             {bi('Find subsidies, insurance, loans and support programmes you are entitled to.', 'वे सब्सिडी, बीमा, ऋण और सहायता कार्यक्रम खोजें जिनके आप हकदार हैं।')}
           </p>

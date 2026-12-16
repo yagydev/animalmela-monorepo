@@ -351,7 +351,7 @@ export default function ListingDetailPage() {
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">Specifications</h3>
                 <div className="bg-gray-50 rounded-lg p-4">
                   <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {Object.entries(listing.specifications).map(([key, value]) => (
+                    {Object.entries(listing.specifications).filter(([k]) => k !== "rental").map(([key, value]) => (
                       <div key={key}>
                         <dt className="text-sm font-medium text-gray-600 capitalize">
                           {key.replace(/([A-Z])/g, ' $1').trim()}
@@ -364,6 +364,8 @@ export default function ListingDetailPage() {
               </div>
             )}
 
+            {category === 'equipment' && listing.specifications?.rental && <Link className="block font-semibold text-green-800 underline"
+              href={{pathname:'/rentals',query:{search:listing.name}}}>Check rental availability →</Link>}
             {/* Seller Information */}
             <div className="bg-gray-50 rounded-lg p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Seller Information</h3>

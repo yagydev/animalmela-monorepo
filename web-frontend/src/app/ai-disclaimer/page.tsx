@@ -4,7 +4,7 @@ import { Bullets, ContactLine, PolicyPage, Section } from '@/components/legal/Po
 
 export const metadata: Metadata = {
   alternates: { canonical: '/ai-disclaimer' },
-  title: 'AI assistant disclaimer (PashuGyan) | Kisaan Mela',
+  title: 'AI assistant disclaimer (Kisaan AI and PashuGyan) | Kisaan Mela',
   description:
     'What the PashuGyan livestock assistant on Kisaan Mela is, how it works, its limits, and what happens to the questions you ask it.',
 };
@@ -21,7 +21,11 @@ export default function AiDisclaimerPage() {
         </p>
       }
     >
-      <Section title="How it works">
+      <Section title="Kisaan AI">
+        <p>The <Link href="/kisaan-ai" className="underline">farm assistant</Link> searches published calendars, checked scheme guides and service links. Matches can be wrong. Follow the linked source to confirm dates and eligibility.</p>
+        <p>With your consent, Anthropic can classify an unmatched question or identify visible plant symptoms in a resized photo. Images cannot establish a diagnosis or a treatment. Do not include private information. Browser dictation may use the browser provider’s servers.</p>
+      </Section>
+      <Section title="How PashuGyan works">
         <Bullets
           items={[
             'Your question, and short details of the listing you are viewing, are sent to an AI model provided by Anthropic (Claude), which writes the answer.',
