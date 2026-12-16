@@ -254,6 +254,9 @@ function LivestockMarketplaceContent() {
               className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-rose-300 hover:bg-rose-50">
               ♥ Saved
             </Link>
+            <Link href="/marketplace/livestock/support" className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-green-300">
+              🩺 {t('menu.i.vetSupport.t')}
+            </Link>
             <Link href="/marketplace/livestock/breeds" className="inline-flex items-center rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:border-green-300">
               🐄 {t('menu.i.breedGuides.t')}
             </Link>
