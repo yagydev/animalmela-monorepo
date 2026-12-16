@@ -12,11 +12,6 @@ type Tractor = {
   image: string; category: 'mini' | 'standard' | 'heavy'; popular?: boolean;
 };
 
-type UsedTractor = {
-  id: string; model: string; year: number; location: string;
-  usedPrice: number; newPrice: number; emi: number; certified: boolean; image: string;
-};
-
 type Implement = {
   id: string; name: string; category: string; hp: string;
   priceFrom: number; priceTo: number; image: string; icon: string;
@@ -35,13 +30,6 @@ const TRACTORS: Tractor[] = [
   { id: 'mah-jivo225', brand: 'Mahindra', model: 'JIVO 225 DI 4WD', hp: 20, cc: 1008, drive: '4WD', priceFrom: 345000, priceTo: 390000, image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&h=400&fit=crop', category: 'mini' },
   { id: 'vst-270', brand: 'VST', model: 'MT 270 Agrimaster', hp: 27, cc: 1306, drive: '2WD', priceFrom: 390000, priceTo: 430000, image: 'https://images.unsplash.com/photo-1517022812141-23620dba5c23?w=600&h=400&fit=crop', category: 'mini' },
   { id: 'jd-6120', brand: 'John Deere', model: '6120 B 4WD', hp: 120, cc: 4500, drive: '4WD', priceFrom: 2200000, priceTo: 2500000, image: 'https://images.unsplash.com/photo-1483664852095-d6cc6870702d?w=600&h=400&fit=crop', category: 'heavy' },
-];
-
-const USED_TRACTORS: UsedTractor[] = [
-  { id: 'used-1', model: 'Farmtrac 6055 Classic', year: 2023, location: 'Guna, Madhya Pradesh', usedPrice: 785000, newPrice: 825000, emi: 16808, certified: true, image: 'https://images.unsplash.com/photo-1562813733-b31f71025d54?w=600&h=400&fit=crop' },
-  { id: 'used-2', model: 'Swaraj 735 XT', year: 2023, location: 'Nashik, Maharashtra', usedPrice: 535000, newPrice: 633000, emi: 11455, certified: true, image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=600&h=400&fit=crop' },
-  { id: 'used-3', model: 'John Deere 5050 D', year: 2022, location: 'Hanumangarh, Rajasthan', usedPrice: 780000, newPrice: 867000, emi: 16701, certified: true, image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=600&h=400&fit=crop' },
-  { id: 'used-4', model: 'Mahindra YUVO 475 DI', year: 2022, location: 'Ludhiana, Punjab', usedPrice: 500000, newPrice: 689000, emi: 10700, certified: false, image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600&h=400&fit=crop' },
 ];
 
 const IMPLEMENTS: Implement[] = [
@@ -328,50 +316,19 @@ export default function EquipmentPage() {
 
           {/* ── Used Tractors ── */}
           {tab === 'used' && (
-            <div className="space-y-4">
-              <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
-                💡 <strong>Buy used, save big.</strong> All prices shown vs new MRP so you know exactly how much you save.
-              </div>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {USED_TRACTORS.map((u) => {
-                  const saving = u.newPrice - u.usedPrice;
-                  const savingPct = Math.round((saving / u.newPrice) * 100);
-                  return (
-                    <div key={u.id}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm hover:border-green-300 hover:shadow-md transition">
-                      <div className="relative h-44 overflow-hidden bg-gray-100">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={u.image} alt={u.model}
-                          className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
-                        {u.certified && (
-                          <span className="absolute left-2 top-2 rounded-full bg-green-600 px-2 py-0.5 text-xs font-bold text-white">✓ Certified</span>
-                        )}
-                        <span className="absolute right-2 top-2 rounded-full bg-green-100 border border-green-300 px-2 py-0.5 text-xs font-bold text-green-800">
-                          Save {savingPct}%
-                        </span>
-                      </div>
-                      <div className="flex flex-1 flex-col p-4">
-                        <h3 className="font-bold text-gray-900">{u.model}</h3>
-                        <p className="mt-0.5 text-xs text-gray-500">{u.year} · 📍 {u.location}</p>
-                        <div className="mt-3">
-                          <p className="text-xl font-bold text-green-800">{lakh(u.usedPrice)}</p>
-                          <p className="text-xs text-gray-400 line-through">New: {lakh(u.newPrice)}</p>
-                          <p className="mt-1 text-xs font-semibold text-amber-700">EMI from ₹{u.emi.toLocaleString('en-IN')}/mo</p>
-                        </div>
-                        <a href={`https://wa.me/919999778321?text=${encodeURIComponent(`नमस्ते! मुझे ${u.model} (${u.year}) ${lakh(u.usedPrice)} में खरीदना है। KisaanMela पर देखा — क्या यह अभी उपलब्ध है?`)}`}
-                          target="_blank" rel="noopener noreferrer"
-                          className="mt-auto pt-3 block w-full rounded-lg bg-[#25D366] py-2 text-center text-xs font-semibold text-white hover:bg-[#1ebe5d] transition">
-                          💬 WhatsApp Seller
-                        </a>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="text-center text-sm text-gray-500 pt-2">
-                Want to sell your old tractor? <Link href="/marketplace/sell?category=equipment" className="text-green-700 font-semibold hover:underline">List it free →</Link>
+            <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center text-gray-600">
+              <p className="text-lg font-medium text-gray-900">No used tractors listed right now</p>
+              <p className="mt-2 text-sm">
+                Browse equipment that sellers have listed, or list your own tractor.
               </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm">
+                <Link href="/marketplace?category=equipment" className="rounded-lg border border-gray-300 px-4 py-2 font-semibold text-gray-700 hover:bg-gray-50">
+                  Browse equipment listings
+                </Link>
+                <Link href="/marketplace/sell?category=equipment" className="rounded-lg bg-green-600 px-4 py-2 font-semibold text-white hover:bg-green-700">
+                  List your tractor free
+                </Link>
+              </div>
             </div>
           )}
 
@@ -421,11 +378,10 @@ export default function EquipmentPage() {
         {/* ── Why buy from KisaanMela ── */}
         <section className="rounded-3xl bg-green-700 px-8 py-10 text-white">
           <h2 className="text-2xl font-bold text-center mb-8">Why buy equipment here?</h2>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[
               { icon: '💰', title: 'EMI options', body: 'Calculate monthly EMI before you buy. Financing from ₹10,000/month.' },
               { icon: '⚖️', title: 'Compare side-by-side', body: 'HP, price, fuel efficiency — compare any 2 tractors at once.' },
-              { icon: '✅', title: 'Certified used', body: 'Used tractors inspected by our team. See savings vs new price.' },
               { icon: '🔧', title: 'Implements matched', body: 'Each implement shows compatible HP range so it fits your tractor.' },
             ].map((f) => (
               <div key={f.title} className="text-center">

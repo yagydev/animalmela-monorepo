@@ -35,17 +35,6 @@ interface MarketplaceData {
   };
 }
 
-const DEMO_LISTINGS: Listing[] = [
-  { _id: 'd1', name: 'Mahindra 265 DI Tractor', description: '2022 model, 1,200 hours, fully maintained, all documents clear.', category: 'equipment', condition: 'used', price: 420000, images: ['https://images.unsplash.com/photo-1590682680695-43b964a3ae17?w=600&h=400&fit=crop'], location: 'Ludhiana, Punjab', sellerId: 'demo', sellerName: 'Gurpreet Singh', createdAt: '2026-11-01', featured: true },
-  { _id: 'd2', name: 'Premium Basmati Rice (Pusa 1121)', description: 'Fresh kharif harvest, Grade A, 50 kg bags available. Delivery to major mandis.', category: 'product', condition: 'new', price: 3800, images: ['https://images.unsplash.com/photo-1536304993881-ff86e0c9b4ba?w=600&h=400&fit=crop'], location: 'Karnal, Haryana', sellerId: 'demo', sellerName: 'Ramesh Kumar', createdAt: '2026-11-05', featured: true },
-  { _id: 'd3', name: 'HF Dairy Cow (8 litres/day)', description: '4-year-old Holstein Friesian, vaccinated, healthy, 8 litres per day average yield.', category: 'livestock', condition: 'new', price: 55000, images: ['https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?w=600&h=400&fit=crop'], location: 'Anand, Gujarat', sellerId: 'demo', sellerName: 'Dhruv Patel', createdAt: '2026-11-08', featured: false },
-  { _id: 'd4', name: 'Rotavator 7 Feet – Fieldking', description: '7 ft heavy-duty rotavator, used 1 season, suits 50+ HP tractors.', category: 'equipment', condition: 'used', price: 85000, images: ['https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=600&h=400&fit=crop'], location: 'Jaipur, Rajasthan', sellerId: 'demo', sellerName: 'Mohan Sharma', createdAt: '2026-11-10', featured: false },
-  { _id: 'd5', name: 'Organic Turmeric Powder (5 kg lot)', description: 'Sun-dried, stone-ground turmeric, certified organic, Erode variety, strong colour and aroma.', category: 'product', condition: 'new', price: 950, images: ['https://images.unsplash.com/photo-1615485500704-8e990f9900f7?w=600&h=400&fit=crop'], location: 'Erode, Tamil Nadu', sellerId: 'demo', sellerName: 'Murugan Farms', createdAt: '2026-11-12', featured: false },
-  { _id: 'd6', name: 'Murrah Buffalo (12 litres/day)', description: '5-year-old Murrah buffalo, recently calved, 12 litres daily, healthy and calm temperament.', category: 'livestock', condition: 'new', price: 85000, images: ['https://images.unsplash.com/photo-1546032996-6dfacbacbf3f?w=600&h=400&fit=crop'], location: 'Rohtak, Haryana', sellerId: 'demo', sellerName: 'Suresh Yadav', createdAt: '2026-11-14', featured: false },
-  { _id: 'd7', name: 'Sprinkler Irrigation Set (1 acre)', description: 'Complete sprinkler set for 1 acre with pump, pipes and 8 nozzles. Used 1 season.', category: 'equipment', condition: 'used', price: 18000, images: ['https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600&h=400&fit=crop'], location: 'Nashik, Maharashtra', sellerId: 'demo', sellerName: 'Vijay Patil', createdAt: '2026-11-16', featured: false },
-  { _id: 'd8', name: 'Fresh Pomegranate – Bhagwa variety', description: 'Directly from orchard, 10 kg lot, Bhagwa variety, export quality, Nasik origin.', category: 'product', condition: 'new', price: 600, images: ['https://images.unsplash.com/photo-1615485020779-a8ed75ab0b08?w=600&h=400&fit=crop'], location: 'Nashik, Maharashtra', sellerId: 'demo', sellerName: 'Shanti Orchards', createdAt: '2026-11-18', featured: false },
-];
-
 const categories = [
   { id: 'all', name: 'All Items', icon: '🛒', count: 0 },
   { id: 'equipment', name: 'Equipment', icon: '🚜', count: 0 },
@@ -117,13 +106,13 @@ function MarketplacePageContent() {
         setPagination(result.pagination);
         setCurrentPage(page);
       } else {
-        // No live listings yet — show demo listings so the page is never blank
-        setListings(DEMO_LISTINGS);
-        setPagination({ currentPage: 1, totalPages: 1, totalCount: DEMO_LISTINGS.length, hasNextPage: false, hasPrevPage: false, limit: 12 });
+        // No live listings (or the API failed): show the empty state, never sample listings.
+        setListings([]);
+        setPagination({ currentPage: 1, totalPages: 0, totalCount: 0, hasNextPage: false, hasPrevPage: false, limit: 12 });
       }
     } catch {
-      setListings(DEMO_LISTINGS);
-      setPagination({ currentPage: 1, totalPages: 1, totalCount: DEMO_LISTINGS.length, hasNextPage: false, hasPrevPage: false, limit: 12 });
+      setListings([]);
+      setPagination({ currentPage: 1, totalPages: 0, totalCount: 0, hasNextPage: false, hasPrevPage: false, limit: 12 });
     } finally {
       setLoading(false);
     }

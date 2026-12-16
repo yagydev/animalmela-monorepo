@@ -74,73 +74,6 @@ export function ProductManagement({
   
   const router = useRouter();
 
-  // Mock data for demo
-  const mockProducts: Product[] = [
-    {
-      _id: '1',
-      title: 'Premium Organic Wheat - Grade A',
-      description: 'High-quality organic wheat grown using traditional farming methods.',
-      price: 2500,
-      unit: 'quintal',
-      quantity: 10,
-      category: 'crops',
-      subcategory: 'grains',
-      images: ['https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=300&h=200&fit=crop'],
-      rating: { average: 4.3, count: 15 },
-      status: 'active',
-      featured: true,
-      views: 1250,
-      likes: 89,
-      createdAt: '2024-01-15T10:30:00Z',
-      updatedAt: '2024-01-20T14:45:00Z',
-      negotiable: true,
-      minimumOrder: 1,
-      tags: ['organic', 'premium', 'wheat']
-    },
-    {
-      _id: '2',
-      title: 'Fresh Organic Rice - Basmati',
-      description: 'Premium quality Basmati rice grown organically.',
-      price: 1800,
-      unit: 'quintal',
-      quantity: 5,
-      category: 'crops',
-      subcategory: 'grains',
-      images: ['https://images.unsplash.com/photo-1586201375761-83865001e31c?w=300&h=200&fit=crop'],
-      rating: { average: 4.1, count: 12 },
-      status: 'active',
-      featured: false,
-      views: 890,
-      likes: 45,
-      createdAt: '2024-01-10T08:15:00Z',
-      updatedAt: '2024-01-18T12:30:00Z',
-      negotiable: true,
-      minimumOrder: 1,
-      tags: ['basmati', 'organic', 'aromatic']
-    },
-    {
-      _id: '3',
-      title: 'Fresh Vegetables Bundle',
-      description: 'Mixed seasonal vegetables freshly harvested.',
-      price: 500,
-      unit: 'kg',
-      quantity: 20,
-      category: 'vegetables',
-      subcategory: 'mixed',
-      images: ['https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=300&h=200&fit=crop'],
-      rating: { average: 4.5, count: 8 },
-      status: 'inactive',
-      featured: false,
-      views: 450,
-      likes: 23,
-      createdAt: '2024-01-05T14:20:00Z',
-      updatedAt: '2024-01-12T09:30:00Z',
-      negotiable: false,
-      minimumOrder: 2,
-      tags: ['fresh', 'seasonal', 'mixed']
-    }
-  ];
-
   useEffect(() => {
     const fetchProducts = async () => {
       setLoading(true);
@@ -162,9 +95,9 @@ export function ProductManagement({
           throw new Error('API request failed');
         }
       } catch (error) {
-        console.warn('Using mock data:', error);
-        // Fallback to mock data
-        setProducts(mockProducts);
+        console.warn('Failed to load products:', error);
+        // No sample products: show the empty state
+        setProducts([]);
       }
       setLoading(false);
     };
@@ -175,7 +108,7 @@ export function ProductManagement({
   const filteredProducts = products.filter(product => {
     const matchesSearch = product.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          product.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         product.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
+                         (product.tags ?? []).some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
     
     const matchesStatus = statusFilter === 'all' || product.status === statusFilter;
     const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
@@ -557,7 +490,7 @@ export function ProductManagement({
                   </div>
 
                   <div className="flex flex-wrap gap-1 mb-3">
-                    {product.tags.slice(0, 3).map((tag, index) => (
+                    {(product.tags ?? []).slice(0, 3).map((tag, index) => (
                       <span key={index} className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded">
                         #{tag}
                       </span>

@@ -96,69 +96,8 @@ function ShoppingCartTab() {
     try {
       const token = localStorage.getItem('token');
       if (!token) {
-        // Show demo cart data when not logged in
-        setCart({
-          items: [
-            {
-              listingId: 'demo1',
-              quantity: 2,
-              unitPrice: 2500,
-              totalPrice: 5000,
-              listingId: {
-                _id: 'demo1',
-                title: 'Fresh Organic Wheat',
-                unit: 'quintal',
-                images: ['https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=300&h=200&fit=crop'],
-                sellerId: { name: 'Rajesh Kumar' },
-                category: 'crops'
-              }
-            },
-            {
-              listingId: 'demo2',
-              quantity: 1,
-              unitPrice: 3000,
-              totalPrice: 3000,
-              listingId: {
-                _id: 'demo2',
-                title: 'Premium Rice',
-                unit: 'quintal',
-                images: ['https://images.unsplash.com/photo-1586201375761-83865001e31c?w=300&h=200&fit=crop'],
-                sellerId: { name: 'Priya Sharma' },
-                category: 'crops'
-              }
-            },
-            {
-              listingId: 'demo3',
-              quantity: 3,
-              unitPrice: 150,
-              totalPrice: 450,
-              listingId: {
-                _id: 'demo3',
-                title: 'Fresh Tomatoes',
-                unit: 'kg',
-                images: ['https://images.unsplash.com/photo-1546470427-5c4b1b4b8b8b?w=300&h=200&fit=crop'],
-                sellerId: { name: 'Amit Singh' },
-                category: 'crops'
-              }
-            },
-            {
-              listingId: 'demo4',
-              quantity: 1,
-              unitPrice: 800,
-              totalPrice: 800,
-              listingId: {
-                _id: 'demo4',
-                title: 'Fresh Milk',
-                unit: 'liter',
-                images: ['https://images.unsplash.com/photo-1550583724-b2692b85b150?w=300&h=200&fit=crop'],
-                sellerId: { name: 'Sunita Devi' },
-                category: 'livestock'
-              }
-            }
-          ],
-          totalAmount: 9250,
-          itemCount: 4
-        });
+        // Not signed in: the cart is empty
+        setCart(null);
         setLoading(false);
         return;
       }
@@ -171,51 +110,13 @@ function ShoppingCartTab() {
       if (data.success) {
         setCart(data.cart);
       } else {
-        // Show demo data if API fails
-        setCart({
-          items: [
-            {
-              listingId: 'demo1',
-              quantity: 1,
-              unitPrice: 2500,
-              totalPrice: 2500,
-              listingId: {
-                _id: 'demo1',
-                title: 'Fresh Organic Wheat',
-                unit: 'quintal',
-                images: ['https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=300&h=200&fit=crop'],
-                sellerId: { name: 'Rajesh Kumar' },
-                category: 'crops'
-              }
-            }
-          ],
-          totalAmount: 2500,
-          itemCount: 1
-        });
+        // No sample cart on failure: show the empty cart
+        setCart(null);
       }
     } catch (error) {
       console.error('Failed to fetch cart:', error);
-      // Show demo data on error
-      setCart({
-        items: [
-          {
-            listingId: 'demo1',
-            quantity: 1,
-            unitPrice: 2500,
-            totalPrice: 2500,
-            listingId: {
-              _id: 'demo1',
-              title: 'Fresh Organic Wheat',
-              unit: 'quintal',
-              images: ['https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=300&h=200&fit=crop'],
-              sellerId: { name: 'Rajesh Kumar' },
-              category: 'crops'
-            }
-          }
-        ],
-        totalAmount: 2500,
-        itemCount: 1
-      });
+      // No sample data on error: show the empty state
+      setCart(null);
     }
     setLoading(false);
   };

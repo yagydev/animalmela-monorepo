@@ -1,55 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-export async function GET(request: NextRequest) {
-  try {
-    // Mock cart data
-    const mockCart = {
-      items: [
-        {
-          listingId: {
-            id: 1,
-            title: 'Premium Organic Wheat',
-            price: 2500,
-            unit: 'quintal',
-            images: ['/api/placeholder/300/200'],
-            category: 'crops'
-          },
-          quantity: 2,
-          unitPrice: 2500,
-          totalPrice: 5000,
-          addedAt: new Date().toISOString()
-        },
-        {
-          listingId: {
-            id: 2,
-            title: 'Fresh Organic Rice',
-            price: 3000,
-            unit: 'quintal',
-            images: ['/api/placeholder/300/200'],
-            category: 'crops'
-          },
-          quantity: 1,
-          unitPrice: 3000,
-          totalPrice: 3000,
-          addedAt: new Date().toISOString()
-        }
-      ],
-      totalAmount: 8000,
-      itemCount: 3
-    };
-
-    return NextResponse.json({
-      success: true,
-      cart: mockCart
-    });
-
-  } catch (error) {
-    console.error('Cart GET error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Failed to fetch cart' },
-      { status: 500 }
-    );
-  }
+// There is no server-side cart store yet, so the cart is always empty here.
+// It must never be filled with sample products.
+export async function GET(_request: NextRequest) {
+  return NextResponse.json({
+    success: true,
+    cart: { items: [], totalAmount: 0, itemCount: 0 }
+  });
 }
 
 export async function POST(request: NextRequest) {
