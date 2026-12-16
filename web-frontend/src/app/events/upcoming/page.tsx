@@ -21,7 +21,8 @@ export default async function UpcomingMelasPage() {
   const all = await fetchPublishedEvents();
   const cutoff = startOfToday();
   const upcoming = sortEventsForListing(
-    all.filter((e: CmsEventListItem) => e.date && new Date(e.date) >= cutoff),
+    // A multi-day mela stays "upcoming" until its last day is over.
+    all.filter((e: CmsEventListItem) => e.date && new Date(e.endDate || e.date) >= cutoff),
   );
 
   return (

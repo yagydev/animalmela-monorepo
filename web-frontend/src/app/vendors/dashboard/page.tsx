@@ -73,7 +73,7 @@ const QUICK_LINKS = [
   },
   {
     label: 'Contact Support',
-    href: 'tel:+911800123456',
+    href: 'tel:+919999778321',
     icon: PhoneIcon,
     color: 'bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100',
   },

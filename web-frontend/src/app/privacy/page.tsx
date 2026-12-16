@@ -90,9 +90,9 @@ export default function PrivacyPage() {
               <p className="text-gray-700">
                 If you have questions about this Privacy Policy, please contact us at:
                 <br />
-                Email: privacy@kisaanmela.com
+                Email: support@kisaanmela.com
                 <br />
-                Phone: +91-XXXX-XXXXXX
+                Phone: +91-9999778321
                 <br />
                 Address: [Your Business Address]
               </p>

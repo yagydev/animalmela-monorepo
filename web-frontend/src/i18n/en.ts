@@ -217,11 +217,11 @@ const en = {
   } as Record<string, string>,
 
   home: {
-    eyebrow: 'For India’s farmers, vendors and buyers',
-    title: 'Melas, markets and farm learning in one place',
-    lead: 'Find Kisaan Melas near you, buy and sell farm produce directly, and learn about schemes and new methods, in your language.',
-    ctaMelas: 'See upcoming melas',
-    ctaSell: 'Sell your produce',
+    eyebrow: 'Grow Better. Sell Smarter. Earn More.',
+    title: 'Empowering Farmers. Connecting Markets. Growing India.',
+    lead: 'KisaanMela brings farmers, buyers, agricultural businesses and experts together. Discover agricultural melas, explore market opportunities and access practical farming information.',
+    ctaMelas: 'Find Kisaan Melas',
+    ctaMarket: 'Explore Marketplace',
     searchTitle: 'Find a mela near you',
     searchSub: 'Search by city or state',
     searchPh: 'City or state, e.g. Ludhiana',
@@ -374,7 +374,7 @@ const en = {
 
   footerX: {
     f1t: 'Trusted marketplace', f1d: 'Verified farmers and vendors',
-    f2t: '24/7 support', f2d: 'Help for farmers and vendors any time',
+    f2t: 'Friendly support', f2d: 'Help for farmers and vendors on phone and WhatsApp during business hours',
     f3t: 'Secure transactions', f3d: 'Safe payment processing',
     f4t: 'Community verified', f4d: 'Real reviews from farmers and experts',
     company: 'Company',
@@ -446,7 +446,7 @@ const en = {
   farmerStories: {
     eyebrow: '👨‍🌾 KisaanMela',
     heading: 'Farmer Success Stories',
-    lead: 'Real farmers, real transformations. Discover how growers across India are doubling and tripling their incomes through new techniques, government schemes, and community support.',
+    lead: 'Stories of how farmers across India are using new techniques, government schemes and community support. Results vary from farm to farm.',
     stat1Val: '150+',
     stat1Label: 'Farmer stories',
     stat2Val: '24',
