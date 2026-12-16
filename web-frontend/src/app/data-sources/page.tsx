@@ -69,6 +69,15 @@ export default function DataSourcesPage() {
           . Eligibility and amounts change; the official site is always the authority. Kisaan Mela is not part of the
           government and does not take applications.
         </p>
+        <p>
+          Schemes with a full guide (for example{' '}
+          <Link href="/schemes/pm-kisan" className="text-green-700 underline">
+            PM-KISAN
+          </Link>
+          ) list the official pages each fact came from and the date we last read them. We re-check a guide at least
+          every six months; after that it is marked as possibly out of date until someone checks it again. Scheme cards
+          without a checked date have not been checked yet.
+        </p>
       </Section>
 
       <Section title="Mandi prices and weather">

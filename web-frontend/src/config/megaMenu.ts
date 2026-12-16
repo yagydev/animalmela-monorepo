@@ -163,8 +163,7 @@ export const megaMenu: MegaMenuGroup[] = [
         id: 'support',
         items: [
           { id: 'schemes', href: '/schemes', icon: '🏛️' },
-          { id: 'subsidies', href: '/training/subsidies', icon: '💸' },
-          { id: 'subsidyTrack', href: '/training/subsidies/tracking', icon: '🔎', auth: true },
+          { id: 'subsidyTrack', href: '/training/subsidies/tracking', icon: '🔎' },
         ],
       },
     ],

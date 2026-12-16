@@ -59,7 +59,7 @@ const navigationConfig = {
       description: 'Learn modern farming techniques',
       dropdown: [
         { name: 'Workshops', path: '/training/workshops' },
-        { name: 'Subsidy Guidance', path: '/training/subsidies' },
+        { name: 'Government schemes', path: '/schemes' },
         { name: 'Agri Tech Updates', path: '/training/tech' }
       ]
     },

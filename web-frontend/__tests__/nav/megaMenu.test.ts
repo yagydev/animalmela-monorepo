@@ -86,7 +86,7 @@ describe('mega menu', () => {
     expect(activeGroupId('/marketplace/equipment/compare')).toBe('machinery');
     expect(activeGroupId('/events/upcoming')).toBe('mela');
     expect(activeGroupId('/schemes')).toBe('schemes');
-    expect(activeGroupId('/training/subsidies')).toBe('schemes');
+    expect(activeGroupId('/training/subsidies/tracking')).toBe('schemes');
     expect(activeGroupId('/training/workshops')).toBe('learning');
     expect(activeGroupId('/news/farmer-stories')).toBe('community');
     expect(activeGroupId('/contact')).toBe('community');
