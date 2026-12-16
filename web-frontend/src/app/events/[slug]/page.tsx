@@ -1,3 +1,4 @@
+import { calendarDates } from '@/lib/events/calendar';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Metadata } from 'next';
@@ -127,7 +128,7 @@ export default async function EventSlugPage({ params }: Props) {
 }
 
 function fmtDate(d: Date) {
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  return d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function hostOf(url: string) {
@@ -156,7 +157,7 @@ function EventDetail({ slug, doc }: { slug: string; doc: CmsEventListItem }) {
   if (start && trust.datesApproximate) {
     when = `Usually held in ${start.toLocaleDateString('en-IN', { month: 'long' })}. Dates for this year are not confirmed.`;
   } else if (start) {
-    when = fmtDate(start) + (end && end.toDateString() !== start.toDateString() ? ` – ${fmtDate(end)}` : '');
+    when = fmtDate(start) + (end && fmtDate(end) !== fmtDate(start) ? ` – ${fmtDate(end)}` : '');
   }
 
   const facts: { label: string; value: ReactNode }[] = [
@@ -296,6 +297,18 @@ function EventDetail({ slug, doc }: { slug: string; doc: CmsEventListItem }) {
               </div>
             ))}
           </dl>
+          {calendarDates(doc) && (
+            <div className="mt-5 rounded-xl bg-green-50 p-4">
+              <a href={`/api/events/${encodeURIComponent(slug)}/calendar`} download
+                className="inline-flex rounded-lg bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800">
+                Add to calendar (.ics)
+              </a>
+              <p className="mt-2 text-sm text-green-900">
+                Open the file in your calendar app. It includes a one-day reminder if supported.
+                Saved dates won’t update automatically. Check this page before travelling.
+              </p>
+            </div>
+          )}
         </section>
 
         <section
