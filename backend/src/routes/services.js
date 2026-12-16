@@ -306,7 +306,7 @@ router.put('/:id', [
     const updatedService = await Service.findByIdAndUpdate(
       req.params.id,
       updateData,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('provider_id', 'name email phone avatar_url verified user_type');
 
     res.json({
@@ -407,7 +407,7 @@ router.post('/:id/photos', [
         $push: { photos: { $each: photoUrls } },
         updatedAt: new Date()
       },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('provider_id', 'name email phone avatar_url verified user_type');
 
     res.status(201).json({
@@ -523,7 +523,7 @@ router.patch('/:id/toggle-active', [
     const updatedService = await Service.findByIdAndUpdate(
       req.params.id,
       { active: !service.active },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('provider_id', 'name email phone avatar_url verified user_type');
 
     res.json({

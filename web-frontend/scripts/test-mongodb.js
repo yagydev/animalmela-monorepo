@@ -117,7 +117,7 @@ async function testCRUDOperations() {
     const updatedFarmer = await Farmer.findByIdAndUpdate(
       savedFarmer._id,
       { name: 'Updated Test Farmer', updatedAt: new Date() },
-      { new: true }
+      { returnDocument: 'after' }
     );
     console.log(`✅ Updated farmer: ${updatedFarmer.name}`);
     

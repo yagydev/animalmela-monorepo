@@ -111,7 +111,7 @@ async function updateUser(req, res) {
     const updatedUser = await User.findByIdAndUpdate(
       req.query.id,
       updateData,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).select('-password');
 
     res.json({

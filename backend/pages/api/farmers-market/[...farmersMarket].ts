@@ -163,7 +163,7 @@ async function updateProfile(req: NextApiRequest, res: NextApiResponse) {
         profileComplete: true,
         updatedAt: new Date()
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     
     res.json({
@@ -225,7 +225,7 @@ async function updateListing(req: NextApiRequest, res: NextApiResponse) {
     const updatedListing = await Listing.findByIdAndUpdate(
       id,
       { ...req.body, updatedAt: new Date() },
-      { new: true }
+      { returnDocument: 'after' }
     );
     
     res.json({

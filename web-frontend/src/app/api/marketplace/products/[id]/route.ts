@@ -62,7 +62,7 @@ export async function PUT(
       );
     }
 
-    const updatedProduct = await Product.findByIdAndUpdate(params.id, { $set: pick(body, EDITABLE) }, { new: true, runValidators: true })
+    const updatedProduct = await Product.findByIdAndUpdate(params.id, { $set: pick(body, EDITABLE) }, { returnDocument: 'after', runValidators: true })
       .populate('farmerId', 'name rating location');
 
     return NextResponse.json({ success: true, product: updatedProduct, message: 'Product updated successfully' });

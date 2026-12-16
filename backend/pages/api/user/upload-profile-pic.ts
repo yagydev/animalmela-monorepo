@@ -68,7 +68,7 @@ async function uploadProfilePicHandler(req: NextApiRequest, res: NextApiResponse
       const updatedUser = await User.findByIdAndUpdate(
         userId,
         { profilePic: filePath },
-        { new: true }
+        { returnDocument: 'after' }
       );
 
       if (!updatedUser) {

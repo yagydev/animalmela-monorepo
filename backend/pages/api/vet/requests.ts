@@ -174,7 +174,7 @@ async function updateVetRequest(req, res) {
     const updatedRequest = await VetRequest.findByIdAndUpdate(
       requestId,
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('userId', 'name mobile email role');
 
     res.json({

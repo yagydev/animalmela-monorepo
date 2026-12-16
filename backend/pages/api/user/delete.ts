@@ -19,7 +19,7 @@ async function deleteAccountHandler(req: NextApiRequest, res: NextApiResponse) {
         mobile: `deleted_${Date.now()}_${userId}`,
         name: 'Deleted User'
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!updatedUser) {

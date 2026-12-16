@@ -20,7 +20,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   try {
     await dbConnect();
-    const review = await SellerReview.findByIdAndUpdate(id, { $set: { hidden: body.hidden } }, { new: true }).lean();
+    const review = await SellerReview.findByIdAndUpdate(id, { $set: { hidden: body.hidden } }, { returnDocument: 'after' }).lean();
     if (!review) return NextResponse.json({ success: false, error: 'Review not found' }, { status: 404 });
     return NextResponse.json({ success: true, data: review });
   } catch (error) {

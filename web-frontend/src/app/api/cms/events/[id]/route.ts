@@ -49,10 +49,10 @@ export async function PUT(
     let updated = null;
 
     if (mongoose.isValidObjectId(raw)) {
-      updated = await Event.findByIdAndUpdate(raw, { $set: data }, { new: true }).lean();
+      updated = await Event.findByIdAndUpdate(raw, { $set: data }, { returnDocument: 'after' }).lean();
     }
     if (!updated) {
-      updated = await Event.findOneAndUpdate({ slug: raw }, { $set: data }, { new: true }).lean();
+      updated = await Event.findOneAndUpdate({ slug: raw }, { $set: data }, { returnDocument: 'after' }).lean();
     }
 
     if (!updated) {

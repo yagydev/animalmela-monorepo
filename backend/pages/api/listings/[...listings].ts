@@ -367,7 +367,7 @@ async function updateListing(req: NextApiRequest, res: NextApiResponse) {
     const updatedListing = await Listing.findByIdAndUpdate(
       listingId,
       updateData,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('sellerId', 'name mobile email role rating');
 
     res.json({

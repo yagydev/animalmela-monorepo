@@ -291,7 +291,7 @@ async function verifyPayment(req: NextApiRequest, res: NextApiResponse, userId: 
           status: 'confirmed',
           'trackingInfo.paymentId': razorpayPaymentId
         },
-        { new: true }
+        { returnDocument: 'after' }
       );
       
       if (order) {

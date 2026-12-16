@@ -26,7 +26,7 @@ export async function hit(key: string, limit: number, message: string) {
   const doc = await RateWindow.findOneAndUpdate(
     { key, window },
     { $inc: { count: 1 }, $setOnInsert: { expireAt: new Date(Date.now() + 2 * 3600 * 1000) } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
   if (doc.count > limit) {
     throw new RateLimitError(message, secondsToNextHour());

@@ -280,7 +280,7 @@ async function updateOrder(req, res, orderId) {
     const updatedOrder = await Order.findByIdAndUpdate(
       orderId,
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('buyerId', 'name mobile email')
      .populate('sellerId', 'name mobile email')
      .populate('listingId', 'title category price');
@@ -364,7 +364,7 @@ async function updateOrderStatus(req, res, orderId) {
     const updatedOrder = await Order.findByIdAndUpdate(
       orderId,
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('buyerId', 'name mobile email')
      .populate('sellerId', 'name mobile email')
      .populate('listingId', 'title category price');
@@ -426,7 +426,7 @@ async function updateOrderTracking(req, res, orderId) {
     const updatedOrder = await Order.findByIdAndUpdate(
       orderId,
       { trackingInfo },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('buyerId', 'name mobile email')
      .populate('sellerId', 'name mobile email')
      .populate('listingId', 'title category price');
@@ -494,7 +494,7 @@ async function cancelOrder(req, res, orderId) {
         status: 'cancelled',
         notes: reason || 'Order cancelled'
       },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('buyerId', 'name mobile email')
      .populate('sellerId', 'name mobile email')
      .populate('listingId', 'title category price');

@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     const updated = await Order.findOneAndUpdate(
       { _id: order._id, paymentStatus: { $ne: 'paid' } },
       { $set: { paymentStatus: 'paid', orderStatus: 'confirmed', razorpayPaymentId } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) {
       const current = await Order.findById(order._id);

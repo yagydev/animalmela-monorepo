@@ -138,7 +138,7 @@ export async function verifyOtp(input: {
   const challenge = await OtpChallenge.findOneAndUpdate(
     { ...filter, attempts: { $lt: OTP_MAX_ATTEMPTS } },
     { $inc: { attempts: 1 } },
-    { new: true, sort: { createdAt: -1 } }
+    { returnDocument: 'after', sort: { createdAt: -1 } }
   ).select('+codeHash');
 
   if (!challenge) {
@@ -168,7 +168,7 @@ export async function verifyOtp(input: {
   const won = await OtpChallenge.findOneAndUpdate(
     { _id: challenge._id, status: 'pending' },
     { $set: { status: 'verified', verifiedAt: new Date() } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!won) throw new OtpError('OTP_NOT_FOUND', 'This code was already used. Request a new one.');
 
@@ -180,7 +180,7 @@ export async function consumeChallenge(challengeId: string): Promise<VerifiedCha
   const c = await OtpChallenge.findOneAndUpdate(
     { _id: challengeId, status: 'verified' },
     { $set: { status: 'consumed', consumedAt: new Date() } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!c) throw new OtpError('SIGNUP_EXPIRED', 'Verification expired. Please verify again.', 401);
   return { challengeId: String(c._id), channel: c.channel, identifier: c.identifier };

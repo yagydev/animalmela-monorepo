@@ -339,7 +339,7 @@ router.put('/:id', [
     const updatedPet = await Pet.findByIdAndUpdate(
       req.params.id,
       updateData,
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     ).populate('owner_id', 'name email phone avatar_url verified user_type');
 
     res.json({
@@ -440,7 +440,7 @@ router.post('/:id/photos', [
         $push: { photos: { $each: photoUrls } },
         updatedAt: new Date()
       },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('owner_id', 'name email phone avatar_url verified user_type');
 
     res.status(201).json({
@@ -500,7 +500,7 @@ router.post('/:id/vaccinations', [
         $push: { vaccinations: vaccination },
         updatedAt: new Date()
       },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('owner_id', 'name email phone avatar_url verified user_type');
 
     res.status(201).json({
@@ -723,7 +723,7 @@ router.patch('/:id/toggle-adoption', [
     const updatedPet = await Pet.findByIdAndUpdate(
       req.params.id,
       { available_for_adoption: !pet.available_for_adoption },
-      { new: true }
+      { returnDocument: 'after' }
     ).populate('owner_id', 'name email phone avatar_url verified user_type');
 
     res.json({

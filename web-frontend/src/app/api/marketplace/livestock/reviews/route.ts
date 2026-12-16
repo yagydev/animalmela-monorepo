@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
         },
         $setOnInsert: { hidden: false },
       },
-      { upsert: true, new: true, runValidators: true }
+      { upsert: true, returnDocument: 'after', runValidators: true }
     );
 
     return NextResponse.json({
