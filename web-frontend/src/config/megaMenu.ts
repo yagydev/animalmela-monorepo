@@ -177,6 +177,7 @@ export const megaMenu: MegaMenuGroup[] = [
       {
         id: 'training',
         items: [
+          { id: 'cropCentre', href: '/crops', icon: '🌱' },
           { id: 'workshops', href: '/training/workshops', icon: '🎓' },
           { id: 'agritech', href: '/training/tech', icon: '💡' },
           { id: 'progress', href: '/training/progress', icon: '✅', auth: true },

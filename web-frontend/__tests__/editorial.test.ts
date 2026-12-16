@@ -86,3 +86,32 @@ test('workshops close at midnight India time after their final day', () => {
   expect(pastWorkshop(w, Date.parse('2026-12-13T18:29:59Z'))).toBe(false);
   expect(pastWorkshop(w, Date.parse('2026-12-13T18:30:00Z'))).toBe(true);
 });
+
+test('crop drafts require an independent confirmation of agronomist review before publication', async () => {
+  const guide = {
+    ...common, slug: 'wheat', kind: 'crop', region: 'Punjab', agronomist: 'Test reviewer',
+    credentials: 'Test institution', description: 'Overview', climate: 'Soil', varieties: 'Seed',
+    sowing: 'Planting', water: 'Irrigation', health: 'Symptoms', harvest: 'Storage', economics: 'Costs',
+  };
+  function change(action: string, revision: number, content?: unknown, confirmedReview = false) {
+    return POST(new NextRequest('http://localhost/api/cms/editorial', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action, revision, content, kind: 'crop', slug: 'wheat', confirmedReview }),
+    }));
+  }
+  actor = 'writer';
+  expect((await change('save', 0, { ...guide, credentials: '' })).status).toBe(400);
+  expect((await change('save', 0, { ...guide, slug: 'unknown' })).status).toBe(400);
+  expect((await change('save', 0, guide)).status).toBe(200);
+  expect((await change('review', 1)).status).toBe(200);
+  expect((await change('approve', 2, undefined, true)).status).toBe(403);
+  actor = 'editor';
+  expect((await change('approve', 2)).status).toBe(400);
+  expect((await change('approve', 2, undefined, true)).status).toBe(200);
+  const guides = mongoose.connection.collection('cropguides');
+  expect(await guides.countDocuments(publicContent())).toBe(0);
+  expect((await change('publish', 3)).status).toBe(200);
+  expect(await guides.countDocuments(publicContent())).toBe(1);
+  expect((await change('archive', 4)).status).toBe(200);
+  expect(await guides.countDocuments(publicContent())).toBe(0);
+});

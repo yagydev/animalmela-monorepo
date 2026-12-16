@@ -16,11 +16,17 @@ import {
 
 const trainingCategories = [
   {
+    title: 'menu.i.cropCentre.t',
+    description: 'menu.i.cropCentre.d',
+    icon: BookOpenIcon,
+    href: '/crops',
+    color: 'bg-emerald-600'
+  },
+  {
     title: 'training.cat1t',
     description: 'training.cat1d',
     icon: PresentationChartBarIcon,
     href: '/training/workshops',
-    count: 6,
     color: 'bg-blue-500'
   },
   {
@@ -28,7 +34,6 @@ const trainingCategories = [
     description: 'training.cat2d',
     icon: BookOpenIcon,
     href: '/schemes',
-    count: 14, // cards on /schemes
     color: 'bg-green-500'
   },
   {
@@ -36,7 +41,6 @@ const trainingCategories = [
     description: 'training.cat3d',
     icon: AcademicCapIcon,
     href: '/training/tech',
-    count: 8,
     color: 'bg-purple-500'
   }
 ];
@@ -108,7 +112,7 @@ export default function TrainingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {trainingCategories.map((category, index) => (
               <Link
                 key={index}
@@ -123,9 +127,6 @@ export default function TrainingPage() {
                     <h3 className="text-xl font-semibold text-gray-900 group-hover:text-green-600 transition-colors">
                       {t(category.title)}
                     </h3>
-                    <p className="text-sm text-gray-500">
-                      {category.count} programs available
-                    </p>
                   </div>
                 </div>
                 <p className="text-gray-600 mb-4">

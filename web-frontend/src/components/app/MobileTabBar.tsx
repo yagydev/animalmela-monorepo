@@ -11,7 +11,7 @@ const TABS = [
   { href: '/', icon: '🏠', key: 'home', match: (p: string) => p === '/' },
   { href: '/events', icon: '🎪', key: 'melas', match: (p: string) => p.startsWith('/events') },
   { href: '/marketplace', icon: '🛒', key: 'market', match: (p: string) => p.startsWith('/marketplace') },
-  { href: '/training', icon: '📚', key: 'learn', match: (p: string) => p.startsWith('/training') || p.startsWith('/schemes') || p.startsWith('/news') },
+  { href: '/training', icon: '📚', key: 'learn', match: (p: string) => p.startsWith('/crops') || p.startsWith('/training') || p.startsWith('/schemes') || p.startsWith('/news') },
 ] as const;
 
 /** Phone-only bottom navigation, the main way around the installed app. */

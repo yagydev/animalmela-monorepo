@@ -4,6 +4,7 @@ import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import { fetchPublishedEvents } from '@/lib/cmsEvents';
 import { SITE_URL } from '@/lib/seo/site';
 import { eventYears, groupEventsByCity, groupEventsByState, isPastEvent } from '@/lib/events/eventVerification';
+import { cropKeys } from '@/lib/crops';
 import { SCHEME_GUIDES } from '@/lib/schemes/schemeGuides';
 
 type Freq = NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>;
@@ -20,6 +21,8 @@ const STATIC_ROUTES: [path: string, changeFrequency: Freq, priority: number][] =
   ['/marketplace/livestock/price-guide', 'weekly', 0.6],
   ['/safety', 'monthly', 0.5],
   ['/schemes', 'weekly', 0.7],
+  ['/crops', 'monthly', 0.8],
+  ...cropKeys.map((slug): [string, Freq, number] => [`/crops/${slug}`, 'monthly', 0.7]),
   ['/mandi-prices', 'daily', 0.8],
   ['/training/subsidies/tracking', 'monthly', 0.4],
   ['/help', 'monthly', 0.5],
