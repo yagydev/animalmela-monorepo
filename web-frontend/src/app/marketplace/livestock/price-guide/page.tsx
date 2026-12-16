@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/marketplace/livestock/price-guide' },
   title: 'Livestock Price Guide 2026 — KisaanMela',
   description: 'Find fair market prices for cows, buffaloes, goats, sheep and poultry in India. Updated breed-wise price ranges for 2026.',
 };

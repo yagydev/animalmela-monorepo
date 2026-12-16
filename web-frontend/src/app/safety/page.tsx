@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/safety' },
   title: 'Safety & Security - Kisaan Mela',
   description: 'Learn about safety measures and security features on Kisaan Mela platform',
 };

@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/news/innovation' },
   title: 'Innovation Hub - Kisaanmela',
   description: 'Explore the latest agricultural innovations, research, and technological advancements in farming.',
 };

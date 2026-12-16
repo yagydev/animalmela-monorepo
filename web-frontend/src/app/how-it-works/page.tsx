@@ -1,13 +1,27 @@
 import { Metadata } from 'next';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { SITE_FAQS } from '@/lib/seo/faq';
+import { breadcrumbJsonLd, faqJsonLd } from '@/lib/seo/site';
 
 export const metadata: Metadata = {
-  title: 'How It Works - Kisaan Mela',
-  description: 'Learn how Kisaan Mela connects farmers, buyers, and service providers for livestock trading',
+  alternates: { canonical: '/how-it-works' },
+  title: 'What is Kisaan Mela and how does it work? | FAQ',
+  description:
+    'Kisaan Mela (kisaanmela.com) is an Indian marketplace where farmers buy and sell cows, buffaloes, goats and sheep directly. How buying and selling works, what it costs, and answers to common questions.',
 };
 
 export default function HowItWorksPage() {
   return (
     <div className="min-h-screen bg-gray-50 py-12">
+      <JsonLd
+        data={[
+          faqJsonLd(SITE_FAQS),
+          breadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'How it works', path: '/how-it-works' },
+          ]),
+        ]}
+      />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center mb-16">
@@ -159,6 +173,21 @@ export default function HowItWorksPage() {
             </div>
           </div>
         </div>
+
+        {/* FAQ: plain, quotable answers (also emitted as FAQPage JSON-LD above) */}
+        <section id="faq" aria-labelledby="faq-heading" className="bg-white rounded-lg shadow-lg p-8 mb-16">
+          <h2 id="faq-heading" className="text-3xl font-bold text-gray-900 text-center mb-8">
+            Frequently asked questions
+          </h2>
+          <div className="mx-auto max-w-3xl divide-y divide-gray-200">
+            {SITE_FAQS.map((faq) => (
+              <div key={faq.question} className="py-5">
+                <h3 className="text-lg font-semibold text-gray-900">{faq.question}</h3>
+                <p className="mt-2 text-gray-700 leading-relaxed">{faq.answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* CTA Section */}
         <div className="bg-gradient-to-r from-green-600 to-blue-600 rounded-lg shadow-lg p-8 text-center text-white">

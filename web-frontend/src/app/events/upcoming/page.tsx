@@ -5,6 +5,7 @@ import { T } from '@/components/i18n/T';
 import { fetchPublishedEvents, sortEventsForListing, type CmsEventListItem } from '@/lib/cmsEvents';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/events/upcoming' },
   title: 'Upcoming Melas - Kisaanmela',
   description:
     'Discover upcoming agricultural fairs and exhibitions near you. Join farmers, vendors, and agricultural enthusiasts.'
