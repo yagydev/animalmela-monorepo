@@ -17,6 +17,7 @@ const STATIC_ROUTES: [path: string, changeFrequency: Freq, priority: number][] =
   ['/events/upcoming', 'daily', 0.7],
   ['/how-it-works', 'monthly', 0.7],
   ['/about', 'monthly', 0.6],
+  ['/marketplace/livestock/support', 'monthly', 0.6],
   ['/marketplace/livestock/breeds', 'monthly', 0.6],
   ['/marketplace/livestock/tools/dairy', 'monthly', 0.6],
   ['/marketplace/livestock/guide', 'monthly', 0.6],

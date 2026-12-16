@@ -75,6 +75,7 @@ export default function BreedComparison() {
           ))}
       </div>
       <div className="mt-6 flex flex-wrap gap-6 text-green-800 underline">
+        <Link href="/marketplace/livestock/support">{t('menu.i.vetSupport.t')}</Link>
         <Link href="/marketplace/livestock/guide">{t('menu.i.guide.t')}</Link>
         <Link href="/marketplace/livestock/tools/dairy">{t('menu.i.dairy.t')}</Link>
       </div>
