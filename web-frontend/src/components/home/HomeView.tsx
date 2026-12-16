@@ -96,6 +96,12 @@ export function HomeView({ upcoming, hasEvents }: { upcoming: React.ReactNode; h
         )}
       </section>
 
+      <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
+        <Link href="/crops" className="block rounded-xl border border-green-200 bg-green-50 p-5 text-green-900">
+          <strong>{t('menu.i.cropCentre.t')} →</strong>
+          <span className="mt-1 block">{t('menu.i.cropCentre.d')}</span>
+        </Link>
+      </div>
       <section className="border-y border-gray-200 bg-white" aria-labelledby="offer-title">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <h2 id="offer-title" className="text-xl font-bold text-gray-900 sm:text-2xl">

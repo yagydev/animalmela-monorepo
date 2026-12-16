@@ -1,3 +1,4 @@
+import { cropKeys, type Crop } from './crops';
 import { z } from 'zod';
 
 const short = z
@@ -87,7 +88,14 @@ const news = z.object({
   featured: z.boolean().default(false),
   readTime: short
 });
-export const draft = z.discriminatedUnion('kind', [workshop, news]).refine(d => {
+const section = z.string().trim().min(1).max(4000);
+export const cropGuide = z.object({
+  ...common, kind: z.literal('crop'), slug: z.enum(cropKeys as [Crop, ...Crop[]]),
+  region: short, agronomist: short, credentials: short, description: section,
+  climate: section, varieties: section, sowing: section, water: section,
+  health: section, harvest: section, economics: section,
+});
+export const draft = z.discriminatedUnion('kind', [workshop, news, cropGuide]).refine(d => {
   const checked = Date.parse(d.checkedOn + 'T00:00:00+05:30');
   return (
     checked <= Date.now() && Date.parse(d.expiresAt) > Math.max(Date.now(), Date.parse(d.publishedAt))

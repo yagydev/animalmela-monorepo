@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { cropKeys, crops, topics } from '@/lib/crops';
 import type { z } from 'zod';
 import type { draft } from '@/lib/editorial';
 
@@ -39,6 +40,7 @@ export default function Editorial() {
   const [error, setError] = useState('');
   const data = entry?.snapshot;
   const news = data?.kind === 'news' ? data : undefined;
+  const guide = data?.kind === 'crop' ? data : undefined;
   const course = data?.kind === 'workshop' ? data : undefined;
   const status = entry?.status || '';
   const locked = status === 'published';
@@ -76,15 +78,17 @@ export default function Editorial() {
         tags: value('tags').split(',').map(t => t.trim()).filter(Boolean),
         featured: form.has('featured'),
         image: value('image') ? { url: value('image'), alt: value('alt') } : undefined,
-      } : {
+      } : kind === 'workshop' ? {
         price: Number(value('price')), durationDays: Number(value('durationDays')),
         recording: value('recording') || undefined, location: value('location') || undefined
-      })
+      } : {})
     };
     void load(kind, slug, { action: 'save', revision: entry?.revision || 0, content });
   }
   function change(action: string) {
-    if (entry) void load(kind, entry.slug, { action, kind, slug: entry.slug, revision: entry.revision || 0 });
+    const confirmedReview = kind === 'crop' && action === 'approve';
+    if (confirmedReview && !window.confirm('Have you verified that the named qualified agronomist reviewed this exact revision?')) return;
+    if (entry) void load(kind, entry.slug, { action, confirmedReview, kind, slug: entry.slug, revision: entry.revision || 0 });
   }
   function control(name: string, label: string, value?: string | number, type = 'text', optional = false) {
     return <label>{label}<input className={field} name={name} type={type} required={!optional}
@@ -104,7 +108,7 @@ export default function Editorial() {
       <aside className="space-y-3">
         <select className={field} aria-label="Collection" value={kind}
           onChange={e => load(e.target.value as Content['kind'])}>
-          <option value="news">News</option><option value="workshop">Workshops</option>
+          <option value="crop">Crop guides</option><option value="news">News</option><option value="workshop">Workshops</option>
         </select>
         <button className={button} onClick={() => setEntry(undefined)}>New {kind}</button>
         {entries.map(row => <button key={row.slug} onClick={() => load(kind, row.slug)}
@@ -126,12 +130,23 @@ export default function Editorial() {
         <form key={kind + (entry?.slug || '') + (entry?.revision || 0)} onSubmit={save}>
           <fieldset disabled={locked} className="grid gap-4 sm:grid-cols-2">
             {control('title','Title', data?.title || entry?.title)}
-            {control('slug','Slug (lowercase letters, digits and hyphens)', entry?.slug)}
+            {kind === 'crop' && !entry ? <label>Crop<select className={field} name="slug" required defaultValue="">
+              <option value="">Choose crop</option>
+              {cropKeys.map(k => <option key={k} value={k}>{crops[k][0]}</option>)}
+            </select></label> : control('slug','Slug (lowercase letters, digits and hyphens)', entry?.slug)}
             {control('source','Source (HTTPS)',data?.source,'url')}
             {control('checkedOn','Checked on',data?.checkedOn,'date')}
             {control('publishedAt','Publish from (local time)',localDate(data?.publishedAt),'datetime-local')}
             {control('expiresAt','Remove at (local time)',localDate(data?.expiresAt),'datetime-local')}
-            {kind === 'news' ? <>
+            {kind === 'crop' ? <>
+              {control('region','Applicable region',guide?.region)}
+              {control('agronomist','Reviewing agronomist',guide?.agronomist)}
+              {control('credentials','Credentials or affiliation',guide?.credentials)}
+              {Object.entries(topics).map(([key, label]) => <label key={key} className="sm:col-span-2">
+                {label}<textarea className={field} name={key} required rows={3} maxLength={4000}
+                  defaultValue={guide?.[key as keyof typeof topics]} />
+              </label>)}
+            </> : kind === 'news' ? <>
               {control('author','Author',news?.author.name)}
               <label>Category<select name="category" className={field} defaultValue={news?.category}>
                 {['agriculture','technology','policy','market','weather','events','livestock','export','farmer-stories'].map(v => <option key={v}>{v}</option>)}
@@ -155,8 +170,8 @@ export default function Editorial() {
               {control('registration','Registration URL',course?.registration,'url')}
               {control('recording','Recording URL (optional)',course?.recording,'url',true)}
             </>}
-            <label className="sm:col-span-2">Full text<textarea className={field} rows={9} required
-              name={kind === 'news' ? 'content' : 'description'} defaultValue={news?.content || course?.description}/></label>
+            <label className="sm:col-span-2">{kind === 'crop' ? 'Overview' : 'Full text'}<textarea className={field} rows={9} required
+              name={kind === 'news' ? 'content' : 'description'} defaultValue={news?.content || course?.description || guide?.description}/></label>
             {!locked && <button className={button}>Save as draft</button>}
           </fieldset>
         </form>

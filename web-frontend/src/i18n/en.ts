@@ -96,6 +96,7 @@ const en = {
       schemes: { t: 'Government Schemes', d: 'Central and state schemes for farmers' },
       subsidies: { t: 'Subsidy Guidance', d: 'Who qualifies and how to apply' },
       subsidyTrack: { t: 'Check application status', d: 'Links to the official status pages' },
+      cropCentre: { t: 'Crop calendar', d: 'Compare sowing and harvest months by state' },
       workshops: { t: 'Workshops', d: 'Hands-on sessions with experts' },
       agritech: { t: 'Agri-Tech Updates', d: 'New tools and practices' },
       progress: { t: 'My Learning Progress', d: 'Courses you have completed' },

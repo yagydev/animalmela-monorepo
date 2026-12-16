@@ -33,3 +33,9 @@ Run `npm test -- --runInBand` from web-frontend. Integration tests use an isolat
 - The daily task rotates through up to 20 distinct market and commodity combinations, oldest attempts first. Multiple subscribers share a feed request. For more than 20 combinations, checks can take multiple days. Check scheduler logs for HTTP 503 and provider quota issues. No email or SMS provider is used.
 - Searches and scheduled checks store validated observations by arrival date, market, district, state, crop, grade and variety. Windows cover up to 365 days and start empty. No missing dates are interpolated. A later report for the same day replaces the stored prices. Only same-day observations can produce new matches. The most recent match remains visible with its date until a target is changed or removed.
 - [Official MSP reference for 2026–27](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182&lang=1&reg=3). Review rates and labels in `lib/mandi.ts` before changing seasons. Unsupported crops or ambiguous grades link to the source.
+
+## Crop knowledge centre
+
+The public calendar at `/crops` uses the ministry's Agricultural Statistics at a Glance 2024–25, appendices V and VII. Source page numbers refer to the PDF. Sowing and harvesting months are inclusive and approximate. Potato entries have harvest data only. Missing crops or seasons do not indicate unsuitable conditions.
+
+Use **Crop guides** in `/admin/editorial` for a regional guide. Each crop has one guide slot. Record the source, audience region, agronomist, credentials and all subject sections. A second administrator must confirm that the named agronomist reviewed this revision before approval. This is a human attestation. The application cannot check professional credentials independently. Expired, archived and draft guides stay off public pages. The sourced calendar remains available without a published guide.
