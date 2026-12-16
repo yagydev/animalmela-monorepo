@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { STATIC_NEWS_ARTICLES, type NewsArticle } from '@/data/staticNews';
+import type { NewsArticle } from '@/data/staticNews';
 
 const CAT_META: Record<string, { name: string; emoji: string; color: string }> = {
   policy:           { name: 'Govt Schemes',   emoji: '🏛️', color: 'bg-blue-100 text-blue-800' },
@@ -38,38 +38,21 @@ export default function NewsDetailPage() {
 
   useEffect(() => {
     if (!id) return;
+    const controller = new AbortController();
     setLoading(true);
-    fetch(`/api/news/${encodeURIComponent(id)}`)
-      .then((r) => r.json())
-      .then((j) => {
-        if (j.success && j.data?.article) {
-          setArticle(j.data.article);
-          setRelated(j.data.related || []);
-        } else {
-          // fall back to static articles if the DB has no matching entry
-          const staticMatch = STATIC_NEWS_ARTICLES.find(
-            (a) => a.slug === id || a.id === id
-          );
-          if (staticMatch) {
-            setArticle(staticMatch);
-            setRelated(STATIC_NEWS_ARTICLES.filter((a) => a.slug !== id && a.category === staticMatch.category).slice(0, 3));
-          } else {
-            setNotFound(true);
-          }
-        }
+    setNotFound(false);
+    setArticle(null);
+    fetch(`/api/news/${encodeURIComponent(id)}`, { signal: controller.signal })
+      .then(r => r.json())
+      .then(j => {
+        if (controller.signal.aborted) return;
+        if (!j.success || !j.data?.article) return setNotFound(true);
+        setArticle(j.data.article);
+        setRelated(j.data.related || []);
       })
-      .catch(() => {
-        const staticMatch = STATIC_NEWS_ARTICLES.find(
-          (a) => a.slug === id || a.id === id
-        );
-        if (staticMatch) {
-          setArticle(staticMatch);
-          setRelated(STATIC_NEWS_ARTICLES.filter((a) => a.slug !== id && a.category === staticMatch.category).slice(0, 3));
-        } else {
-          setNotFound(true);
-        }
-      })
-      .finally(() => setLoading(false));
+      .catch(() => { if (!controller.signal.aborted) setNotFound(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [id]);
 
   if (loading) {
@@ -140,7 +123,7 @@ export default function NewsDetailPage() {
               <span>{article.readTime}</span>
               <span>·</span>
               <span>By <strong className="text-gray-700">{getAuthor(article)}</strong></span>
-              {article.source && <><span>·</span><span className="font-medium text-green-700">{article.source}</span></>}
+              {article.source && <><span>·</span><a className="font-medium text-green-700 underline" href={article.source}>Source · checked {article.checkedOn}</a></>}
             </div>
 
             <h1 className="mt-4 text-2xl font-extrabold leading-snug text-gray-900 sm:text-3xl">

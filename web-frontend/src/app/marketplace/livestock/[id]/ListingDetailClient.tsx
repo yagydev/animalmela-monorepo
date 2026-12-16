@@ -10,7 +10,7 @@ type Review = { rating: number; comment?: string; buyerName: string; createdAt: 
 
 const REPORT_REASONS = [
   { value: 'fraud', label: 'Looks like a scam / asks for advance payment' },
-  { value: 'wrong_info', label: 'Wrong details (breed, age, milk yield, photos)' },
+  { value: 'wrong_info', label: 'Wrong description, price or photos' },
   { value: 'animal_welfare', label: 'Animal welfare concern' },
   { value: 'already_sold', label: 'Already sold' },
   { value: 'duplicate', label: 'Duplicate listing' },
@@ -145,7 +145,7 @@ export function LeadForm({ listingId }: { listingId: string }) {
 }
 
 /* ── Report section ─────────────────────────────────────────── */
-export function ReportSection({ listingId }: { listingId: string }) {
+export function ReportSection({ listingId, category = 'livestock' }: { listingId: string; category?: string }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
@@ -157,7 +157,7 @@ export function ReportSection({ listingId }: { listingId: string }) {
     if (!reason) { setMsg({ ok: false, text: 'Ek reason choose karo.' }); return; }
     setSending(true);
     try {
-      const res = await fetch(`/api/marketplace/livestock/${listingId}/report`, {
+      const res = await fetch(`/api/marketplace/${category}/${listingId}/report`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason, details: details.trim() || undefined }),
       });
@@ -177,9 +177,9 @@ export function ReportSection({ listingId }: { listingId: string }) {
   return (
     <div className="rounded-xl border border-red-100 bg-red-50/40 p-4">
       <h2 className="font-semibold text-gray-900">Report this listing</h2>
-      <p className="mt-1 text-xs text-gray-600">Reports are private. Advance payment kabhi mat karo animal dekhe bina.</p>
+      <p className="mt-1 text-xs text-gray-600">Reports are private. Inspect the item before paying.</p>
       <div className="mt-3 space-y-2">
-        {REPORT_REASONS.map((r) => (
+        {REPORT_REASONS.filter(r => category === 'livestock' || r.value !== 'animal_welfare').map((r) => (
           <label key={r.value} className="flex items-center gap-2 text-sm cursor-pointer">
             <input type="radio" name="report-reason" value={r.value} checked={reason === r.value} onChange={() => setReason(r.value)} />
             {r.label}

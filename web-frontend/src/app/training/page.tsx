@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useTranslation } from '@/lib/useTranslation';
 import { 
   AcademicCapIcon, 
@@ -14,7 +13,6 @@ import {
   ArrowRightIcon,
   StarIcon
 } from '@heroicons/react/24/outline';
-import { StarIcon as StarSolidIcon } from '@heroicons/react/24/solid';
 
 const trainingCategories = [
   {
@@ -43,39 +41,6 @@ const trainingCategories = [
   }
 ];
 
-const featuredWorkshops = [
-  {
-    id: '1',
-    title: 'training.w1',
-    instructor: 'Dr. Rajesh Kumar',
-    date: 'Feb 15, 2024',
-    rating: 4.8,
-    reviews: 124,
-    price: 0,
-    image: 'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=400&h=300&fit=crop'
-  },
-  {
-    id: '2',
-    title: 'training.w2',
-    instructor: 'Prof. Sunita Sharma',
-    date: 'Feb 20, 2024',
-    rating: 4.6,
-    reviews: 89,
-    price: 500,
-    image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400&h=300&fit=crop'
-  },
-  {
-    id: '3',
-    title: 'training.w3',
-    instructor: 'Amit Patel',
-    date: 'Feb 25, 2024',
-    rating: 4.7,
-    reviews: 156,
-    price: 0,
-    image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=400&h=300&fit=crop'
-  }
-];
-
 const benefits = [
   {
     icon: UserGroupIcon,
@@ -101,17 +66,6 @@ const benefits = [
 
 export default function TrainingPage() {
   const { t } = useTranslation();
-  const renderStars = (rating: number) => {
-    return Array.from({ length: 5 }, (_, i) => (
-      <StarSolidIcon
-        key={i}
-        className={`h-4 w-4 ${
-          i < Math.floor(rating) ? 'text-yellow-400' : 'text-gray-300'
-        }`}
-      />
-    ));
-  };
-
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hero Section */}
@@ -183,86 +137,6 @@ export default function TrainingPage() {
                 </div>
               </Link>
             ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Featured Workshops */}
-      <div className="bg-gray-100 py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              {t('training.featured')}
-            </h2>
-            <p className="text-xl text-gray-600">
-              {t('training.featuredSub')}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {featuredWorkshops.map((workshop) => (
-              <div key={workshop.id} className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
-                <div className="h-48 bg-gray-100 relative">
-                  <Image
-                    src={workshop.image}
-                    alt={t(workshop.title)}
-                    fill
-                    className="object-cover"
-                  />
-                  <div className="absolute top-4 left-4">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      workshop.price === 0 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-blue-100 text-blue-800'
-                    }`}>
-                      {workshop.price === 0 ? t('training.free') : `₹${workshop.price}`}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="p-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                    {t(workshop.title)}
-                  </h3>
-                  
-                  <div className="flex items-center text-sm text-gray-600 mb-2">
-                    <UserGroupIcon className="h-4 w-4 mr-2" />
-                    <span>{workshop.instructor}</span>
-                  </div>
-
-                  <div className="flex items-center text-sm text-gray-600 mb-3">
-                    <ClockIcon className="h-4 w-4 mr-2" />
-                    <span>{workshop.date}</span>
-                  </div>
-
-                  <div className="flex items-center mb-4">
-                    <div className="flex items-center">
-                      {renderStars(workshop.rating)}
-                    </div>
-                    <span className="ml-2 text-sm text-gray-600">
-                      {workshop.rating} ({t('training.reviews', { n: workshop.reviews })})
-                    </span>
-                  </div>
-
-                  <Link
-                    href={`/training/workshops#${workshop.id}`}
-                    className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors font-medium text-center block"
-                  >
-                    {t('pages.readMore')}
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="text-center mt-8">
-            <Link
-              href="/training/workshops"
-              className="inline-flex items-center px-6 py-3 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium"
-            >
-              {t('training.allWorkshops')}
-              <ArrowRightIcon className="h-4 w-4 ml-2" />
-            </Link>
           </div>
         </div>
       </div>

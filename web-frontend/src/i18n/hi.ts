@@ -231,6 +231,8 @@ const hi: Messages = {
     searchPh: 'शहर या राज्य, जैसे लुधियाना',
     search: 'खोजें',
     quickTitle: 'आप क्या करना चाहते हैं?',
+    qMandi: 'मंडी भाव',
+    qRequests: 'खरीद अनुरोध',
     qMelas: 'मेला खोजें',
     qBuy: 'बीज और औज़ार खरीदें',
     qSell: 'उपज बेचें',

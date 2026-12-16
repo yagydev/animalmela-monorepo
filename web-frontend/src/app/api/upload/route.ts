@@ -21,8 +21,7 @@ function sniffImage(buf: Uint8Array): AllowedMime | null {
 
 /**
  * POST /api/upload — validates + uploads an image.
- * Uploads to Cloudflare R2 when env vars are set, otherwise returns a placeholder
- * (useful during local dev without R2 credentials).
+ * Uploads to Cloudflare R2 when env vars are set, otherwise fails without substituting a stock photo.
  */
 export async function POST(request: NextRequest) {
   const limited = checkRateLimit(request, { limit: 30, windowMs: 60 * 60 * 1000, prefix: 'upload' });
@@ -69,16 +68,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Local dev fallback — no real storage
-    const placeholderUrl = `https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=800&h=600&fit=crop`;
-    return NextResponse.json({
-      success: true,
-      url: placeholderUrl,
-      key,
-      size: image.size,
-      type: sniffed,
-      storage: 'placeholder',
-    });
+    return NextResponse.json({ error: 'Photo storage is unavailable. Please try again later.' }, { status: 503 });
   } catch (error) {
     console.error('Upload error:', error);
     return NextResponse.json({ error: 'Upload failed' }, { status: 500 });

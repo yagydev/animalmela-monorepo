@@ -10,102 +10,8 @@ import {
   FunnelIcon,
 } from '@heroicons/react/24/outline';
 
-interface Workshop {
-  id: string;
-  title: string;
-  category: string;
-  mode: 'Online' | 'Offline' | 'Hybrid';
-  location?: string;
-  durationDays: number;
-  price: number;
-  instructor: string;
-  enrolled: number;
-  date: string;
-  description: string;
-}
-
-const workshops: Workshop[] = [
-  {
-    id: '1',
-    title: 'Modern Drip Irrigation Techniques',
-    category: 'Crop Management',
-    mode: 'Online',
-    durationDays: 2,
-    price: 0,
-    instructor: 'Dr. Ramesh Yadav',
-    enrolled: 245,
-    date: '2026-05-10',
-    description:
-      'Learn water-efficient drip irrigation setups, scheduling, and maintenance to maximise yield while conserving water resources.',
-  },
-  {
-    id: '2',
-    title: 'Organic Farming Certification',
-    category: 'Organic Farming',
-    mode: 'Hybrid',
-    durationDays: 5,
-    price: 500,
-    instructor: 'Priya Joshi',
-    enrolled: 89,
-    date: '2026-05-18',
-    description:
-      'A comprehensive course covering soil health, natural pest management, composting, and the organic certification process.',
-  },
-  {
-    id: '3',
-    title: 'Drone Technology in Agriculture',
-    category: 'Technology',
-    mode: 'Online',
-    durationDays: 1,
-    price: 0,
-    instructor: 'AgriTech Labs',
-    enrolled: 412,
-    date: '2026-05-25',
-    description:
-      'Hands-on introduction to agricultural drones — from crop surveillance and spraying to data interpretation using drone imagery.',
-  },
-  {
-    id: '4',
-    title: 'Kisan Credit Card & Loan Management',
-    category: 'Finance',
-    mode: 'Offline',
-    location: 'Pune',
-    durationDays: 1,
-    price: 0,
-    instructor: 'NABARD',
-    enrolled: 167,
-    date: '2026-06-02',
-    description:
-      'Understand Kisan Credit Card eligibility, application procedures, loan limits, repayment options, and interest subvention benefits.',
-  },
-  {
-    id: '5',
-    title: 'Hydroponics for Small Farmers',
-    category: 'Technology',
-    mode: 'Online',
-    durationDays: 3,
-    price: 1200,
-    instructor: 'HydroGrow India',
-    enrolled: 78,
-    date: '2026-06-08',
-    description:
-      'Set up low-cost hydroponic systems, select the right nutrient solutions, and grow high-value crops without soil in limited spaces.',
-  },
-  {
-    id: '6',
-    title: 'Goat Farming Best Practices',
-    category: 'Livestock',
-    mode: 'Offline',
-    location: 'Delhi',
-    durationDays: 2,
-    price: 0,
-    instructor: 'CIRG',
-    enrolled: 234,
-    date: '2026-06-14',
-    description:
-      'Covers breed selection, feeding management, health care, disease prevention, and profitable marketing strategies for goat farmers.',
-  },
-];
+import { pastWorkshop as isPastWorkshop } from '@/lib/editorial';
+import type { Workshop } from '@/lib/editorial';
 
 const CATEGORIES = ['All', 'Crop Management', 'Livestock', 'Organic Farming', 'Technology', 'Finance'];
 const MODES = ['All', 'Online', 'Offline', 'Hybrid'];
@@ -126,17 +32,10 @@ const modeColors: Record<string, string> = {
 
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('en-IN', {
-    day: 'numeric',
+    timeZone: 'Asia/Kolkata', day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
-}
-
-/** A workshop is past once its last day has ended. */
-function isPastWorkshop(w: Workshop, now: Date = new Date()): boolean {
-  const end = new Date(w.date);
-  end.setDate(end.getDate() + Math.max(1, w.durationDays));
-  return end.getTime() <= now.getTime();
 }
 
 function WorkshopCard({ workshop, past }: { workshop: Workshop; past: boolean }) {
@@ -193,6 +92,7 @@ function WorkshopCard({ workshop, past }: { workshop: Workshop; past: boolean })
           )}
         </div>
   
+        <a className="mb-3 text-sm text-green-800 underline" href={workshop.source}>Source · checked {workshop.checkedOn}</a>
         <div className="mt-auto flex items-center justify-between pt-4 border-t border-gray-100">
           <span
             className={`text-lg font-bold ${
@@ -201,16 +101,18 @@ function WorkshopCard({ workshop, past }: { workshop: Workshop; past: boolean })
           >
             {workshop.price === 0 ? 'Free' : `₹${workshop.price.toLocaleString()}`}
           </span>
-          {past ? (
+          {past && workshop.recording ? (
+            <a className="text-green-800 underline" href={workshop.recording}>Watch recording</a>
+          ) : past ? (
             <span className="px-3 py-1 rounded-full bg-gray-100 text-gray-600 text-sm font-medium">Completed</span>
           ) : (
             <a
-              href={`https://wa.me/919999778321?text=${encodeURIComponent(`Hi KisaanMela, I want to register for the workshop "${workshop.title}" on ${formatDate(workshop.date)}.`)}`}
+              href={workshop.registration}
               target="_blank"
               rel="noopener noreferrer"
               className="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium text-sm"
             >
-              Register on WhatsApp
+              Registration details
             </a>
           )}
         </div>
@@ -219,7 +121,7 @@ function WorkshopCard({ workshop, past }: { workshop: Workshop; past: boolean })
   );
 }
 
-export default function WorkshopsPageClient() {
+export default function WorkshopsPageClient({ workshops }: { workshops: Workshop[] }) {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [modeFilter, setModeFilter] = useState('All');
@@ -246,7 +148,8 @@ export default function WorkshopsPageClient() {
   });
 
   const upcoming = filtered.filter((w) => !isPastWorkshop(w));
-  const past = filtered.filter((w) => isPastWorkshop(w));
+  const past = filtered.filter(w => isPastWorkshop(w) && !w.recording);
+  const recorded = filtered.filter(w => isPastWorkshop(w) && w.recording);
   const allUpcoming = workshops.filter((w) => !isPastWorkshop(w));
   const freeCount = allUpcoming.filter((w) => w.price === 0).length;
   const onlineCount = allUpcoming.filter((w) => w.mode === 'Online').length;
@@ -365,7 +268,7 @@ export default function WorkshopsPageClient() {
         {upcoming.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {upcoming.map((workshop) => (
-              <WorkshopCard key={workshop.id} workshop={workshop} past={false} />
+              <WorkshopCard key={workshop.slug} workshop={workshop} past={false} />
             ))}
           </div>
         ) : (
@@ -373,7 +276,7 @@ export default function WorkshopsPageClient() {
             <AcademicCapIcon className="h-16 w-16 text-gray-300 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-gray-700 mb-2">No upcoming workshops match</h3>
             <p className="text-gray-500 mb-6">
-              New workshops are added regularly. Try other filters, or ask us on WhatsApp at +91-9999778321.
+              Try other filters, or ask us on WhatsApp at +91-9999778321.
             </p>
             <button
               onClick={() => {
@@ -390,13 +293,21 @@ export default function WorkshopsPageClient() {
           </div>
         )}
 
+        {recorded.length > 0 && (
+          <section className="mt-14">
+            <h2 className="mb-4 text-2xl font-bold">Recorded workshops</h2>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {recorded.map(w => <WorkshopCard key={w.slug} workshop={w} past />)}
+            </div>
+          </section>
+        )}
         {past.length > 0 && (
           <section className="mt-14" aria-labelledby="past-workshops">
             <h2 id="past-workshops" className="text-2xl font-bold text-gray-900 mb-2">Completed workshops</h2>
             <p className="text-gray-600 mb-6">These have already taken place and are kept here for reference.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {past.map((workshop) => (
-                <WorkshopCard key={workshop.id} workshop={workshop} past />
+                <WorkshopCard key={workshop.slug} workshop={workshop} past />
               ))}
             </div>
           </section>

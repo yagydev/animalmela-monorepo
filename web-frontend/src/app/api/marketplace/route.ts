@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { activeListing, listingExpiry } from '@/lib/marketplace/listingInput';
 import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import MarketplaceUser from '@/lib/models/MarketplaceUser';
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
     const sortOrder = searchParams.get('sortOrder') || 'desc';
 
     // Build query
-    const query: any = { status: 'approved' };
+    const query: any = { ...activeListing() };
     
     if (category && category !== 'all' && ['equipment', 'livestock', 'product'].includes(category)) {
       query.category = category;
@@ -59,16 +60,20 @@ export async function GET(request: NextRequest) {
       query.$or = [
         { name: containsRegex(search) },
         { description: containsRegex(search) },
+        { 'specifications.variety': containsRegex(search) },
+        { 'specifications.grade': containsRegex(search) },
         { tags: containsRegex(search) }
       ];
     }
 
     // Build sort
     let sort: any = {};
-    if (sortBy === 'price') {
+    if (sortBy === 'price-asc' || sortBy === 'price-desc') {
+      sort.price = sortBy === 'price-asc' ? 1 : -1;
+    } else if (sortBy === 'price') {
       sort.price = sortOrder === 'asc' ? 1 : -1;
     } else if (sortBy === 'name') {
-      sort.name = sortOrder === 'asc' ? 1 : -1;
+      sort.name = searchParams.get('sortOrder') === 'desc' ? -1 : 1;
     } else {
       sort.featured = -1; // Featured first
       sort.createdAt = sortOrder === 'asc' ? 1 : -1;
@@ -80,6 +85,7 @@ export async function GET(request: NextRequest) {
     // Execute query
     const [listings, totalCount] = await Promise.all([
       MarketplaceListing.find(query)
+        .select('-sellerPhone -moderationNote -verificationNote -verifiedBy')
         .sort(sort)
         .skip(skip)
         .limit(limit)
@@ -157,7 +163,8 @@ export async function POST(request: NextRequest) {
       category: body.category,
       sellerId: auth.user.id,
       sellerName: auth.user.name,
-      sellerPhone: auth.user.mobile || undefined,
+      sellerPhone: body.sharePhone === true ? auth.user.mobile || undefined : undefined,
+      expiresAt: listingExpiry(body.category),
       status: 'pending', // New listings need approval
       featured: false,
     });

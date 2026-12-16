@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { activeListing, listingExpiry } from '@/lib/marketplace/listingInput';
 import dbConnect from '@/lib/dbConnect';
-import MarketplaceListing from '@/lib/models/MarketplaceListing';
+import MarketplaceListing, { type IMarketplaceListing } from '@/lib/models/MarketplaceListing';
 import mongoose from 'mongoose';
 import { requireUser, ownsOrAdmin } from '@/lib/auth/guard';
 import { parseListingInput } from '@/lib/marketplace/listingInput';
@@ -9,7 +10,7 @@ import { getSellerRating, withTrustedBadge } from '@/lib/marketplace/trust';
 // GET /api/marketplace/[category]/[id] - Get single listing
 export async function GET(
   request: NextRequest,
-  { params }: { params: { category: string; id: string } }
+  { params }: { params: Promise<{ category: string; id: string }> }
 ) {
   try {
     await dbConnect();
@@ -36,8 +37,8 @@ export async function GET(
     const listing = await MarketplaceListing.findOne({
       _id: id,
       category,
-      status: 'approved'
-    }).lean();
+      ...activeListing()
+    }).select('-moderationNote -verificationNote -verifiedBy').lean<IMarketplaceListing>();
 
     if (!listing) {
       return NextResponse.json(
@@ -62,7 +63,7 @@ export async function GET(
     const relatedListings = await MarketplaceListing.find({
       sellerId: listing.sellerId,
       _id: { $ne: id },
-      status: 'approved'
+      ...activeListing()
     })
     .limit(4)
     .select('_id name price images category condition location')
@@ -91,7 +92,7 @@ export async function GET(
 // PUT /api/marketplace/[category]/[id] - Update listing
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { category: string; id: string } }
+  { params }: { params: Promise<{ category: string; id: string }> }
 ) {
   try {
     const auth = await requireUser(request);
@@ -142,7 +143,7 @@ export async function PUT(
 
     // Update only seller-editable fields. Any edit sends the listing back to
     // review, and an edited listing loses its verified badge until re-checked.
-    const update: Record<string, unknown> = { ...parsed.data, status: 'pending' };
+    const update: Record<string, unknown> = { ...parsed.data, status: 'pending', expiresAt: listingExpiry(category) };
     if (listing.verificationStatus === 'verified') update.verificationStatus = 'requested';
     if (!update.specifications) update['specifications.verifiedListing'] = false;
     const updatedListing = await MarketplaceListing.findByIdAndUpdate(
@@ -171,7 +172,7 @@ export async function PUT(
 // DELETE /api/marketplace/[category]/[id] - Delete listing
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { category: string; id: string } }
+  { params }: { params: Promise<{ category: string; id: string }> }
 ) {
   try {
     const auth = await requireUser(request);

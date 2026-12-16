@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Message received. We will respond within 24 hours.',
+      message: 'Message received. Thank you for contacting Kisaan Mela.',
     });
   } catch (error) {
     console.error('Contact API error:', error);

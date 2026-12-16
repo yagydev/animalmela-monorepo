@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
-export interface IMarketplaceListing extends Document {
+export interface IMarketplaceListing extends Document<string> {
   _id: string;
   name: string;
   description: string;
@@ -12,6 +12,7 @@ export interface IMarketplaceListing extends Document {
   sellerId: string;
   sellerName?: string;
   sellerPhone?: string;
+  expiresAt?: Date;
   status: 'pending' | 'approved' | 'rejected' | 'sold';
   featured: boolean;
   tags: string[];
@@ -82,6 +83,7 @@ const MarketplaceListingSchema = new Schema<IMarketplaceListing>({
     type: String,
     trim: true
   },
+  expiresAt: { type: Date, index: true },
   sellerPhone: {
     type: String,
     trim: true

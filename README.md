@@ -1,6 +1,6 @@
-# AnimalMela Platform - Monorepo
+# Kisaan Mela - Monorepo
 
-A comprehensive pet services platform built with Next.js, React Native, and MongoDB. This monorepo contains the backend API, web frontend, mobile app, and shared code.
+An agricultural marketplace, livestock directory and mela discovery platform built with Next.js, React Native, and MongoDB. This monorepo contains the backend API, web frontend, mobile app, and shared code.
 
 ## 🏗️ Project Structure
 

@@ -229,6 +229,8 @@ const en = {
     searchPh: 'City or state, e.g. Ludhiana',
     search: 'Search',
     quickTitle: 'What do you want to do?',
+    qMandi: 'Mandi prices',
+    qRequests: 'Buyer requests',
     qMelas: 'Find a mela',
     qBuy: 'Buy seeds & tools',
     qSell: 'Sell produce',

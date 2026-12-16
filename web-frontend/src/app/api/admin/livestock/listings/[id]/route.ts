@@ -70,7 +70,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         break;
     }
 
-    const listing = await MarketplaceListing.findOneAndUpdate({ _id: id, category: 'livestock' }, update, { returnDocument: 'after' })
+    const listing = await MarketplaceListing.findOneAndUpdate({ _id: id }, update, { returnDocument: 'after' })
       .select('_id status verificationStatus name sellerPhone moderationNote')
       .lean<{ _id: unknown; status: string; verificationStatus?: string; name?: string; sellerPhone?: string; moderationNote?: string }>();
     if (!listing) return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });

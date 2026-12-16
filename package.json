@@ -1,7 +1,7 @@
 {
   "name": "animall-monorepo",
   "version": "1.0.0",
-  "description": "AnimalMela Platform - Pet Services Monorepo",
+  "description": "Kisaan Mela agricultural marketplace monorepo",
   "private": true,
   "workspaces": [
     "backend",
