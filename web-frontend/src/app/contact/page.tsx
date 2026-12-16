@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import {
-  MapPinIcon,
   PhoneIcon,
   EnvelopeIcon,
   ClockIcon,
@@ -69,13 +68,6 @@ export default function ContactPage() {
   };
 
   const contactInfo = [
-    {
-      icon: MapPinIcon,
-      title: 'Visit Us',
-      details: ['Plot 5, Agri Hub', 'Baner Road, Pune - 411045', 'Maharashtra, India'],
-      action: 'Get Directions',
-      href: 'https://www.google.com/maps/search/?api=1&query=Baner+Road+Pune+411045',
-    },
     {
       icon: PhoneIcon,
       title: 'Call Us',
