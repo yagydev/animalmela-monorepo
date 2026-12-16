@@ -106,6 +106,7 @@ const en = {
       agritech: { t: 'Agri-Tech Updates', d: 'New tools and practices' },
       progress: { t: 'My Learning Progress', d: 'Courses you have completed' },
       guide: { t: 'Buying & Selling Guide', d: 'Check health, papers and price' },
+      breedGuides: { t: 'Dairy breed guides', d: 'Compare five breeds and prepare questions for sellers' },
       dairy: { t: 'Dairy profit calculator', d: 'Estimate monthly income, costs and break-even milk price' },
       ration: { t: 'Feed / Ration Calculator', d: 'A balanced feed plan for your animals' },
       news: { t: 'Farming News', d: 'Latest updates for farmers' },
