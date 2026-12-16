@@ -49,3 +49,11 @@ Set server secrets in the deployment environment and redeploy. Keep them out of 
 - Use the application's MongoDB connection with index creation privileges. On staging create an equipment listing with rental rates, approve it, request dates using another account, quote as the owner and confirm as the renter. Check that overlapping dates disappear and cancellation releases them. Payments and handover are arranged between the parties.
 - Sign in as an administrator to verify /admin/insights. Daily service counts use India dates. No questions or photos are needed in the analytics collection.
 - Review scheme sources and update checked dates only after editorial verification. The finder suggests guides and does not adjudicate eligibility.
+
+## Exhibitor applications
+
+Sign in at /vendors/book-stall to apply for one stall per confirmed mela. Applications use the account contact with consent. Published events with stale verification or changed dates or venues require review before proceeding. For a changed schedule, withdraw the old application and reapply.
+
+Administrators can open /vendors/book-stall?review=1 from the livestock admin dashboard. Confirm availability with the organiser before offering a stall. Use the same official stall code consistently, including any leading zeros. Enter the total fee in whole rupees and include size, facilities, cancellation terms and organiser contact. Administrators cannot approve their own applications.
+
+Offers hold a stall until withdrawal or administrative decline. Confirmed exhibitors can cancel. Check the review queue regularly for unanswered offers. No automatic reminders, payment collection or refunds are provided. MongoDB needs index creation privileges for the two unique partial indexes on mela_exhibitors.

@@ -171,6 +171,7 @@ export default function AdminLivestockTrustPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-bold text-gray-900">Marketplace moderation</h1>
+      <Link href="/vendors/book-stall?review=1" className="mr-5 text-green-800 underline">Review exhibitors</Link>
       <Link href="/admin/insights" className="mr-5 text-green-800 underline">Service metrics</Link>
       <Link href="/admin/editorial" className="text-green-800 underline">Manage news and workshops</Link>
       <p className="mt-1 text-sm text-gray-600">

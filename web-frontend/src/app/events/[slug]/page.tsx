@@ -297,6 +297,9 @@ function EventDetail({ slug, doc }: { slug: string; doc: CmsEventListItem }) {
               </div>
             ))}
           </dl>
+          {calendarDates(doc) && doc._id && /^[a-f0-9]{24}$/.test(doc._id) && (
+            <Link className="mt-5 inline-block font-semibold text-green-800 underline" href={`/vendors/book-stall?event=${doc._id}`}>Apply for an exhibitor stall →</Link>
+          )}
           {calendarDates(doc) && (
             <div className="mt-5 rounded-xl bg-green-50 p-4">
               <a href={`/api/events/${encodeURIComponent(slug)}/calendar`} download
