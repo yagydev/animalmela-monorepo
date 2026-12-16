@@ -2,16 +2,11 @@ import { NextApiRequest, NextApiResponse } from 'next';
 import { Cart, Order, Listing, User } from '@/models';
 import connectDB from '@/lib/mongodb';
 import jwt from 'jsonwebtoken';
-import Razorpay from 'razorpay';
+import mongoose from 'mongoose';
+import { getRazorpay, verifyRazorpaySignature, PaymentsNotConfiguredError } from '@/lib/razorpay';
 
 // Connect to database
 connectDB();
-
-// Initialize Razorpay
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID || '',
-  key_secret: process.env.RAZORPAY_KEY_SECRET || ''
-});
 
 // Middleware to authenticate user
 const authenticateUser = (req: NextApiRequest) => {
@@ -153,11 +148,33 @@ async function placeOrder(req: NextApiRequest, res: NextApiResponse, userId: str
       });
     }
     
-    // Create individual orders for each seller
-    const orders = [];
-    let totalOrderValue = 0;
-    
+    if (!Array.isArray(orderItems) || orderItems.length === 0) {
+      return res.status(400).json({ success: false, error: 'Order items are required' });
+    }
+
+    // Fail before creating any order if online payment can't be taken.
+    let razorpay = null;
+    if (paymentMethod === 'razorpay') {
+      try {
+        razorpay = getRazorpay();
+      } catch (err) {
+        if (err instanceof PaymentsNotConfiguredError) {
+          return res.status(503).json({ success: false, error: 'Online payments are not available right now' });
+        }
+        throw err;
+      }
+    }
+
+    // Price every item from the listing, never from the request body.
+    const pricedItems = [];
     for (const item of orderItems) {
+      const quantity = Number(item?.quantity);
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        return res.status(400).json({ success: false, error: 'Each item needs a whole-number quantity of at least 1' });
+      }
+      if (!mongoose.isValidObjectId(item?.listingId)) {
+        return res.status(400).json({ success: false, error: 'Invalid listing id' });
+      }
       const listing = await Listing.findById(item.listingId);
       if (!listing) {
         return res.status(404).json({
@@ -165,16 +182,27 @@ async function placeOrder(req: NextApiRequest, res: NextApiResponse, userId: str
           error: `Listing ${item.listingId} not found`
         });
       }
-      
+      const unitPrice = Number(listing.price);
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        return res.status(400).json({ success: false, error: `Listing ${item.listingId} has no valid price` });
+      }
+      pricedItems.push({ listing, quantity, unitPrice, totalPrice: unitPrice * quantity });
+    }
+
+    // Create individual orders for each seller
+    const orders = [];
+    let totalOrderValue = 0;
+
+    for (const { listing, quantity, unitPrice, totalPrice } of pricedItems) {
       const orderData = {
-        listingId: item.listingId,
+        listingId: listing._id,
         buyerId: userId,
         sellerId: listing.sellerId,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        amount: item.totalPrice,
+        quantity,
+        unitPrice,
+        amount: totalPrice,
         shippingCost: 0, // Calculate based on distance
-        totalAmount: item.totalPrice,
+        totalAmount: totalPrice,
         status: 'pending',
         paymentStatus: 'pending',
         paymentMethod,
@@ -184,7 +212,7 @@ async function placeOrder(req: NextApiRequest, res: NextApiResponse, userId: str
       
       const order = await Order.create(orderData);
       orders.push(order);
-      totalOrderValue += item.totalPrice;
+      totalOrderValue += totalPrice;
     }
     
     // Process payment based on method
@@ -207,7 +235,7 @@ async function placeOrder(req: NextApiRequest, res: NextApiResponse, userId: str
     } else if (paymentMethod === 'razorpay') {
       // Create Razorpay order
       const razorpayOrder = await razorpay.orders.create({
-        amount: totalOrderValue * 100, // Convert to paise
+        amount: Math.round(totalOrderValue * 100), // Convert to paise
         currency: 'INR',
         receipt: `order_${Date.now()}`,
         notes: {
@@ -215,6 +243,11 @@ async function placeOrder(req: NextApiRequest, res: NextApiResponse, userId: str
           orderIds: orders.map(o => o._id).join(',')
         }
       });
+      // Remember which Razorpay order pays for these orders, so verify-payment can check it.
+      await Order.updateMany(
+        { _id: { $in: orders.map(o => o._id) } },
+        { razorpayOrderId: razorpayOrder.id }
+      );
       
       paymentResult = {
         success: true,
@@ -264,40 +297,48 @@ async function verifyPayment(req: NextApiRequest, res: NextApiResponse, userId: 
         error: 'Payment verification details are required'
       });
     }
+
+    const orderIdArray: string[] = Array.isArray(orderIds) ? orderIds : [orderIds];
+    if (orderIdArray.length === 0 || !orderIdArray.every((id) => mongoose.isValidObjectId(id))) {
+      return res.status(400).json({ success: false, error: 'Invalid order ids' });
+    }
     
-    // Verify Razorpay signature
-    const crypto = require('crypto');
-    const expectedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || '')
-      .update(`${razorpayOrderId}|${razorpayPaymentId}`)
-      .digest('hex');
-    
-    if (expectedSignature !== razorpaySignature) {
+    // Verify Razorpay signature (fails closed when RAZORPAY_KEY_SECRET is unset)
+    let signatureOk = false;
+    try {
+      signatureOk = verifyRazorpaySignature(razorpayOrderId, razorpayPaymentId, razorpaySignature);
+    } catch (err) {
+      if (err instanceof PaymentsNotConfiguredError) {
+        return res.status(503).json({ success: false, error: 'Online payments are not available right now' });
+      }
+      throw err;
+    }
+    if (!signatureOk) {
       return res.status(400).json({
         success: false,
         error: 'Invalid payment signature'
       });
     }
-    
-    // Update order status
-    const orderIdArray = Array.isArray(orderIds) ? orderIds : [orderIds];
-    const updatedOrders = [];
-    
-    for (const orderId of orderIdArray) {
-      const order = await Order.findByIdAndUpdate(
-        orderId,
-        {
-          paymentStatus: 'paid',
-          status: 'confirmed',
-          'trackingInfo.paymentId': razorpayPaymentId
-        },
-        { returnDocument: 'after' }
-      );
-      
-      if (order) {
-        updatedOrders.push(order);
-      }
+
+    // The signed Razorpay order must be the one created for these orders, and they must be
+    // this buyer's. Otherwise one small genuine payment could mark anyone's orders paid.
+    const orders = await Order.find({ _id: { $in: orderIdArray }, buyerId: userId });
+    const allMatch =
+      orders.length === new Set(orderIdArray.map(String)).size &&
+      orders.every((o: any) => o.paymentMethod === 'razorpay' && o.razorpayOrderId === razorpayOrderId);
+    if (!allMatch) {
+      return res.status(400).json({
+        success: false,
+        error: 'Payment does not match these orders'
+      });
     }
+    
+    // Update order status (idempotent: already-paid orders are left alone)
+    await Order.updateMany(
+      { _id: { $in: orders.map((o: any) => o._id) }, paymentStatus: { $ne: 'paid' } },
+      { paymentStatus: 'paid', status: 'confirmed', razorpayPaymentId }
+    );
+    const updatedOrders = await Order.find({ _id: { $in: orders.map((o: any) => o._id) } });
     
     res.status(200).json({
       success: true,
