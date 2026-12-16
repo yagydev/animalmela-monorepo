@@ -26,3 +26,10 @@ The CMS API is `/api/cms/editorial`. GET accepts kind (news or workshop) and opt
 ## Checks
 
 Run `npm test -- --runInBand` from web-frontend. Integration tests use an isolated MongoDB 7.0.24 process. The first run may download a test binary. Do not point tests at production.
+
+## Mandi observations and alerts
+
+- Configure a random server-only `CRON_SECRET` alongside `DATA_GOV_IN_API_KEY`. The web project's Vercel configuration requests a daily refresh at 12:30 UTC (18:00 IST). When deploying from another root, configure one scheduler to GET `/api/mandi/refresh` with a bearer token matching the secret. A missing secret disables access.
+- The daily task rotates through up to 20 distinct market and commodity combinations, oldest attempts first. Multiple subscribers share a feed request. For more than 20 combinations, checks can take multiple days. Check scheduler logs for HTTP 503 and provider quota issues. No email or SMS provider is used.
+- Searches and scheduled checks store validated observations by arrival date, market, district, state, crop, grade and variety. Windows cover up to 365 days and start empty. No missing dates are interpolated. A later report for the same day replaces the stored prices. Only same-day observations can produce new matches. The most recent match remains visible with its date until a target is changed or removed.
+- [Official MSP reference for 2026–27](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182&lang=1&reg=3). Review rates and labels in `lib/mandi.ts` before changing seasons. Unsupported crops or ambiguous grades link to the source.

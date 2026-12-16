@@ -63,3 +63,26 @@ export async function getPrices(filters: Record<string, string>, today: string) 
     return null;
   }
 }
+
+export type Report = ReturnType<typeof marketRows>[number];
+export function indiaDay(now = Date.now()) {
+  return new Date(now + 330 * 60000).toISOString().slice(0, 10);
+}
+
+// Compare only exact commodity names. Do not infer a grade from a generic commodity.
+export const mspSource = 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2269182&lang=1&reg=3';
+const rates = new Map<string, number>([
+  ['wheat', 2585], ['barley', 2150], ['gram', 5875], ['bengal gram(gram)(whole)', 5875],
+  ['lentil (masur)(whole)', 7000], ['masur', 7000], ['mustard', 6200], ['rapeseed', 6200],
+  ['safflower', 6540], ['maize', 2410], ['bajra', 2900], ['bajra(pearl millet/cumbu)', 2900],
+  ['ragi', 5205], ['tur', 8450], ['arhar (tur/red gram)(whole)', 8450],
+  ['moong', 8780], ['green gram (moong)(whole)', 8780], ['urad', 8200],
+  ['black gram (urd beans)(whole)', 8200], ['groundnut-in-shell', 7517],
+  ['sunflower seed', 8343], ['sesamum', 10346], ['nigerseed', 10052],
+  ['paddy (common)', 2441], ['paddy (grade a)', 2461], ['jowar (hybrid)', 4023],
+  ['jowar (maldandi)', 4073], ['soyabean (yellow)', 5708],
+  ['cotton (medium staple)', 8267], ['cotton (long staple)', 8667]
+]);
+export function benchmark(commodity: string) {
+  return rates.get(commodity.trim().toLowerCase());
+}
