@@ -1,3 +1,4 @@
+import { additional } from './additional';
 /**
  * Scheme guides: one page per government scheme at /schemes/<slug>.
  *
@@ -45,6 +46,7 @@ export const SCHEME_REVIEW_DAYS = 180;
 const CHECKED = '2026-12-16';
 
 export const SCHEME_GUIDES: SchemeGuide[] = [
+  ...additional,
   {
     slug: 'pm-kisan',
     name: 'Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)',

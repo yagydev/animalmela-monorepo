@@ -83,6 +83,7 @@ function SellListingPageContent() {
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get('category');
   
+  const [hire, setHire] = useState(searchParams.get('rent') === '1');
   const [sharePhone, setSharePhone] = useState(false);
   const [formData, setFormData] = useState<FormData>({
     name: '',
@@ -132,7 +133,7 @@ function SellListingPageContent() {
   };
 
   // Handle form submission
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     
     if (!formData.name || !formData.description || !formData.price || !formData.location) {
@@ -149,8 +150,15 @@ function SellListingPageContent() {
       setLoading(true);
       setError(null);
 
+      const fields = new FormData(e.currentTarget);
+      const rental = hire && formData.category === 'equipment' ? {
+        dailyRate: Number(fields.get('dailyRate')), radius: Number(fields.get('radius')),
+        from: fields.get('from'), until: fields.get('until'), operator: fields.get('operator'),
+        fuel: fields.get('fuel'), terms: fields.get('terms'),
+      } : undefined;
       const listingData = {
         ...formData,
+        specifications: { ...formData.specifications, rental },
         sharePhone,
         price: Number(formData.price),
         quantity: formData.quantity ? Number(formData.quantity) : undefined,
@@ -466,6 +474,17 @@ function SellListingPageContent() {
               </div>
             </div>
           )}
+
+          {formData.category === 'equipment' && <section className="rounded-lg border bg-green-50 p-5">
+            <label className="font-semibold"><input type="checkbox" checked={hire} onChange={e=>setHire(e.target.checked)} /> Also offer this item for rent</label>
+            {hire && <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label>Daily rental rate (₹)<input className="block w-full rounded border p-2" name="dailyRate" type="number" required min="0.01" step="0.01"/></label>
+              <label>Service radius (km)<input className="block w-full rounded border p-2" name="radius" type="number" required min="1" max="2000"/></label>
+              {['from','until'].map(n=><label key={n}>Available {n}<input className="block w-full rounded border p-2" name={n} type="date" required/></label>)}
+              {['operator','fuel'].map(n=><label key={n} className="capitalize">{n}<select className="block w-full rounded border p-2" name={n}><option>Not included</option><option>Included</option></select></label>)}
+              <label className="sm:col-span-2">Booking and return terms<textarea className="block w-full rounded border p-2" name="terms" required minLength={5} maxLength={500}/></label>
+            </div>}
+          </section>}
 
           {/* Error Message */}
           {error && (

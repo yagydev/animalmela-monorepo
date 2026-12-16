@@ -1,0 +1,127 @@
+import type { SchemeGuide } from './schemeGuides';
+
+const agriculture = 'Department of Agriculture and Farmers Welfare';
+function guide(
+  slug: string,
+  name: string,
+  shortName: string,
+  authority: string,
+  purpose: string,
+  benefit: string,
+  eligibility: string,
+  steps: string[],
+  url: string,
+  reference: string,
+): SchemeGuide {
+  return {
+    slug,
+    name,
+    shortName,
+    authority,
+    purpose,
+    benefits: [benefit],
+    eligibility: [eligibility],
+    howToApply: steps,
+    applyAt: { label: 'Official information and application routes', url },
+    warnings: [
+      'Confirm current enrolment dates and local requirements with the implementing agency before spending money.',
+    ],
+    sources: [
+      { label: name, url },
+      { label: 'Programme reference', url: reference },
+    ],
+    checkedOn: '2026-12-16',
+  };
+}
+export const additional: SchemeGuide[] = [
+  guide(
+    'nlm',
+    'National Livestock Mission',
+    'NLM',
+    'Department of Animal Husbandry and Dairying',
+    'Explore enterprise support for livestock and fodder projects.',
+    'Support depends on the approved activity, such as rural poultry, sheep, goats or fodder production.',
+    'Individuals, self-help groups, producer organisations and eligible cooperatives can check the entrepreneurship component for their project.',
+    [
+      'Identify your activity in the mission guidelines and check the required unit size.',
+      'Discuss a project plan and financing with your state livestock department. Follow the application link from the department.',
+    ],
+    'https://monitor.dahd.gov.in/national-livestock-mission',
+    'https://dahd.gov.in/sites/default/files/2026-01/NLM-03-01-2025.pdf',
+  ),
+  guide(
+    'pmfme',
+    'PM Formalisation of Micro Food Processing Enterprises',
+    'PMFME',
+    'Ministry of Food Processing Industries',
+    'Find support for a micro food processing business.',
+    'The programme covers credit-linked support and capacity building. Group projects may have different application routes.',
+    'Micro food processors and groups such as SHGs and FPOs should check the relevant component and current state intake.',
+    [
+      'Ask the state nodal agency whether applications are open for your product and applicant type.',
+      'Review the project and bank documentation required by that component before submitting through the official channel.',
+    ],
+    'https://www.mofpi.gov.in/schemes/pmfme',
+    'https://pmfme.mofpi.gov.in/newsletters/groupapp.html',
+  ),
+  guide(
+    'mechanisation',
+    'Agricultural mechanisation and custom hiring centres',
+    'Farm machinery',
+    agriculture,
+    'Explore assistance for shared farm machinery and custom hiring centres.',
+    'State programmes can help eligible applicants establish machinery services for nearby farms.',
+    'Rural entrepreneurs and farmer groups should check their state’s eligible machinery list and current invitation.',
+    [
+      'Choose your state and the relevant farmer or custom hiring registration on the mechanisation portal.',
+      'Confirm any prior approval requirement with the district agriculture office before purchasing equipment.',
+    ],
+    'https://agrimachinery.nic.in/',
+    'https://agrimachinery.nic.in/Files/CHC.pdf',
+  ),
+  guide(
+    'soil-health-card',
+    'Soil Health Card',
+    'Soil Health Card',
+    agriculture,
+    'Access a soil test record for a farm plot.',
+    'A card summarises the soil testing laboratory’s findings for the sampled land.',
+    'Farmers can ask the local agriculture office about coverage of their plot and the collection schedule.',
+    [
+      'Contact the district soil testing laboratory or agriculture office to arrange collection.',
+      'Keep the sample reference and request the card once the laboratory has recorded results.',
+    ],
+    'https://soilhealth.dac.gov.in/',
+    'https://soilhealth.dac.gov.in/files/SHC_MobileApp_Guide.pdf',
+  ),
+  guide(
+    'pmksy',
+    'Pradhan Mantri Krishi Sinchayee Yojana and micro-irrigation',
+    'PMKSY',
+    agriculture,
+    'Find the correct state channel for drip or sprinkler irrigation support.',
+    'Micro-irrigation assistance can help farmers install suitable irrigation equipment. Programme names and rates vary by state.',
+    'Ask the implementing department which crops, water sources, land records and plots qualify in your district.',
+    [
+      'Check the current state micro-irrigation scheme and whether your plot was previously supported.',
+      'Request the application checklist and approval sequence before selecting a supplier.',
+    ],
+    'https://pmksy.gov.in/',
+    'https://pmksy.gov.in/pdfLinks/FAQ.pdf',
+  ),
+  guide(
+    'pkvy',
+    'Paramparagat Krishi Vikas Yojana',
+    'PKVY',
+    agriculture,
+    'Explore cluster-based organic farming.',
+    'Participating groups may receive training and assistance with organic production and certification.',
+    'Farmers interested in organic practices should check whether an approved local cluster is enrolling members.',
+    [
+      'Ask the block agriculture office which agency manages local clusters.',
+      'Check conversion, record keeping and group certification commitments before joining.',
+    ],
+    'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2294368&lang=1&reg=1',
+    'https://lakhpatididi.gov.in/wp-content/uploads/2024/02/Advisory_organic_village_clusters.pdf',
+  ),
+];

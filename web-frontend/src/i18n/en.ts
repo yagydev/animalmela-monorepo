@@ -96,6 +96,11 @@ const en = {
       schemes: { t: 'Government Schemes', d: 'Central and state schemes for farmers' },
       subsidies: { t: 'Subsidy Guidance', d: 'Who qualifies and how to apply' },
       subsidyTrack: { t: 'Check application status', d: 'Links to the official status pages' },
+      rentals: { t: 'Machinery rentals', d: 'Find equipment and request a quote' },
+      finder: { t: 'Scheme finder', d: 'Match your role and needs' },
+      weather: { t: 'Weather', d: 'Five-day forecast and alerts' },
+      assistant: { t: 'Kisaan AI', d: 'Ask about crops and farm services' },
+      marketPrices: { t: 'Mandi prices', d: 'Compare prices and set targets' },
       cropCentre: { t: 'Crop calendar', d: 'Compare sowing and harvest months by state' },
       workshops: { t: 'Workshops', d: 'Hands-on sessions with experts' },
       agritech: { t: 'Agri-Tech Updates', d: 'New tools and practices' },
@@ -136,7 +141,7 @@ const en = {
     toggleMenu: 'Open menu',
   },
 
-  tabs: { home: 'Home', melas: 'Melas', market: 'Market', learn: 'Learn', account: 'Profile', signIn: 'Sign in' },
+  tabs: { ai: 'Kisaan AI', home: 'Home', melas: 'Melas', market: 'Market', learn: 'Learn', account: 'Profile', signIn: 'Sign in' },
 
   auth: {
     signInTitle: 'Sign in to KisaanMela',
@@ -230,6 +235,7 @@ const en = {
     searchPh: 'City or state, e.g. Ludhiana',
     search: 'Search',
     quickTitle: 'What do you want to do?',
+    qWeather: 'Weather', qRentals: 'Machinery rentals', qAssistant: 'Kisaan AI', qFinder: 'Scheme finder',
     qMandi: 'Mandi prices',
     qRequests: 'Buyer requests',
     qMelas: 'Find a mela',

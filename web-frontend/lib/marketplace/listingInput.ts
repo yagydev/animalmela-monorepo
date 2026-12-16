@@ -1,3 +1,4 @@
+import { rentalTerms } from '../rentalTerms';
 import { isHttpUrl, stripMongoOperators } from '../security/input';
 import { stripTrustFields } from './trustFields';
 
@@ -85,6 +86,11 @@ export function parseListingInput(body: unknown, { partial = false } = {}): Pars
       return { ok: false, error: 'Minimum order must be positive and within the available quantity' };
     }
     out.specifications = stripTrustFields(stripMongoOperators(b.specifications as Record<string, unknown>));
+    if (out.specifications.rental !== undefined) {
+      const parsed = rentalTerms.safeParse(out.specifications.rental);
+      if (!parsed.success) return { ok: false, error: 'Check rental dates, daily rate, service radius and terms.' };
+      out.specifications.rental = parsed.data;
+    }
   }
   return { ok: true, data: out };
 }

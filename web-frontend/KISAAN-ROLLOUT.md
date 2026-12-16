@@ -39,3 +39,13 @@ Run `npm test -- --runInBand` from web-frontend. Integration tests use an isolat
 The public calendar at `/crops` uses the ministry's Agricultural Statistics at a Glance 2024–25, appendices V and VII. Source page numbers refer to the PDF. Sowing and harvesting months are inclusive and approximate. Potato entries have harvest data only. Missing crops or seasons do not indicate unsuitable conditions.
 
 Use **Crop guides** in `/admin/editorial` for a regional guide. Each crop has one guide slot. Record the source, audience region, agronomist, credentials and all subject sections. A second administrator must confirm that the named agronomist reviewed this revision before approval. This is a human attestation. The application cannot check professional credentials independently. Expired, archived and draft guides stay off public pages. The sourced calendar remains available without a published guide.
+
+## Farmer services rollout
+
+Set server secrets in the deployment environment and redeploy. Keep them out of public Next.js variables.
+
+- For /weather configure OPENWEATHER_API_KEY with geocoding and five-day forecast access. Check a known Indian town and verify the displayed location and dates. Threshold warnings apply while viewing the forecast. There is no background alert delivery.
+- For /kisaan-ai configure ANTHROPIC_API_KEY for optional classification and crop photo observations. Verify local guide lookup with consent off. With consent on, use a non-sensitive sample and verify the observation and expert referral. Browser speech features depend on device support.
+- Use the application's MongoDB connection with index creation privileges. On staging create an equipment listing with rental rates, approve it, request dates using another account, quote as the owner and confirm as the renter. Check that overlapping dates disappear and cancellation releases them. Payments and handover are arranged between the parties.
+- Sign in as an administrator to verify /admin/insights. Daily service counts use India dates. No questions or photos are needed in the analytics collection.
+- Review scheme sources and update checked dates only after editorial verification. The finder suggests guides and does not adjudicate eligibility.

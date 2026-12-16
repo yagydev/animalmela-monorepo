@@ -113,6 +113,7 @@ export default function EquipmentPage() {
 
           <Link className="mt-2 inline-block underline" href="/marketplace?category=equipment">Browse approved equipment listings</Link>
 
+          <Link className="mt-2 block font-semibold underline" href="/rentals">Find machinery for rent →</Link>
           {/* Smart filter */}
           <div className="mt-6 flex flex-col gap-3 rounded-2xl bg-white/10 p-4 backdrop-blur sm:flex-row sm:items-end">
             <div className="flex-1">
