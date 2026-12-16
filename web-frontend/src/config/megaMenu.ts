@@ -1,8 +1,11 @@
 import type { AppRole } from './appMatrix';
 
 /**
- * Header menu, grouped by what the visitor wants to do (buy, sell, attend a
- * mela, learn, get help) rather than by site section.
+ * Header menu, organised by topic as in the website improvement plan (phase 2):
+ * Marketplace, Melas, Mandi, Livestock, Machinery, Schemes, Learning, Kisaan AI
+ * and Community. Menus and links appear only for features that exist today, so
+ * Mandi prices and Kisaan AI are left out until they have pages (see
+ * `plannedGroups`); add them here when they ship.
  *
  * Labels live in the i18n files: group `g` → `menu.g.<g>.t` / `.d`, section
  * `s` → `menu.s.<s>`, item `i` → `menu.i.<i>.t` / `.d`, featured box →
@@ -25,8 +28,17 @@ export interface MegaMenuSection {
   items: MegaMenuItem[];
 }
 
+export type MegaMenuGroupId =
+  | 'marketplace'
+  | 'mela'
+  | 'livestock'
+  | 'machinery'
+  | 'schemes'
+  | 'learning'
+  | 'community';
+
 export interface MegaMenuGroup {
-  id: 'buy' | 'sell' | 'mela' | 'learn' | 'help';
+  id: MegaMenuGroupId;
   icon: string;
   /** Landing page for the group, used for active-state matching. */
   href: string;
@@ -34,59 +46,37 @@ export interface MegaMenuGroup {
   featured?: { href: string; icon: string; auth?: boolean };
 }
 
+/** Menus in the plan that are hidden until the feature exists. */
+export const plannedGroups = ['mandi', 'kisaanAi'] as const;
+
 export const megaMenu: MegaMenuGroup[] = [
   {
-    id: 'buy',
+    id: 'marketplace',
     icon: '🛒',
     href: '/marketplace',
     sections: [
       {
         id: 'browse',
         items: [
-          { id: 'livestock', href: '/marketplace/livestock', icon: '🐄' },
-          { id: 'equipment', href: '/marketplace/equipment', icon: '🚜' },
           { id: 'produce', href: '/marketplace/product', icon: '🌾' },
           { id: 'seeds', href: '/marketplace/buy', icon: '🛍️' },
           { id: 'organic', href: '/marketplace/organic', icon: '🌿' },
         ],
       },
       {
-        id: 'decide',
-        items: [
-          { id: 'priceGuide', href: '/marketplace/livestock/price-guide', icon: '📈' },
-          { id: 'compare', href: '/marketplace/equipment/compare', icon: '⚖️' },
-          { id: 'emi', href: '/marketplace/equipment/emi-calculator', icon: '🧮' },
-          { id: 'favorites', href: '/favorites', icon: '❤️', auth: true },
-          { id: 'buySafe', href: '/safety', icon: '🛡️' },
-        ],
-      },
-    ],
-    featured: { href: '/marketplace/livestock', icon: '📍' },
-  },
-  {
-    id: 'sell',
-    icon: '💰',
-    href: '/marketplace/sell',
-    sections: [
-      {
         id: 'post',
-        items: [
-          { id: 'sellCattle', href: '/marketplace/livestock/sell', icon: '🐄', auth: true },
-          { id: 'sellEquipment', href: '/marketplace/equipment/sell', icon: '🚜', auth: true },
-          { id: 'sellItems', href: '/marketplace/sell', icon: '🌾', auth: true },
-        ],
+        items: [{ id: 'sellItems', href: '/marketplace/sell', icon: '🧺', auth: true }],
       },
       {
         id: 'manage',
         items: [
           { id: 'myListings', href: '/marketplace/my-listings', icon: '📋', auth: true },
           { id: 'messages', href: '/marketplace/my-chats', icon: '💬', auth: true },
-          { id: 'sellerDashboard', href: '/marketplace/livestock/dashboard', icon: '📊', auth: true },
-          { id: 'demand', href: '/marketplace/livestock/demand', icon: '📢' },
+          { id: 'favorites', href: '/favorites', icon: '❤️', auth: true },
         ],
       },
     ],
-    featured: { href: '/marketplace/livestock/sell', icon: '✨', auth: true },
+    featured: { href: '/marketplace/sell', icon: '✨', auth: true },
   },
   {
     id: 'mela',
@@ -114,9 +104,60 @@ export const megaMenu: MegaMenuGroup[] = [
     featured: { href: '/events', icon: '🗓️' },
   },
   {
-    id: 'learn',
-    icon: '📚',
-    href: '/training',
+    id: 'livestock',
+    icon: '🐄',
+    href: '/marketplace/livestock',
+    sections: [
+      {
+        id: 'browse',
+        items: [
+          { id: 'livestock', href: '/marketplace/livestock', icon: '🐃' },
+          { id: 'demand', href: '/marketplace/livestock/demand', icon: '📢' },
+        ],
+      },
+      {
+        id: 'post',
+        items: [
+          { id: 'sellCattle', href: '/marketplace/livestock/sell', icon: '🐄', auth: true },
+          { id: 'sellerDashboard', href: '/marketplace/livestock/dashboard', icon: '📊', auth: true },
+        ],
+      },
+      {
+        id: 'care',
+        items: [
+          { id: 'priceGuide', href: '/marketplace/livestock/price-guide', icon: '📈' },
+          { id: 'guide', href: '/marketplace/livestock/guide', icon: '📘' },
+          { id: 'ration', href: '/marketplace/livestock/tools/ration', icon: '🧪' },
+        ],
+      },
+    ],
+    featured: { href: '/marketplace/livestock', icon: '📍' },
+  },
+  {
+    id: 'machinery',
+    icon: '🚜',
+    href: '/marketplace/equipment',
+    sections: [
+      {
+        id: 'browse',
+        items: [
+          { id: 'equipment', href: '/marketplace/equipment', icon: '🚜' },
+          { id: 'sellEquipment', href: '/marketplace/equipment/sell', icon: '🏷️', auth: true },
+        ],
+      },
+      {
+        id: 'decide',
+        items: [
+          { id: 'compare', href: '/marketplace/equipment/compare', icon: '⚖️' },
+          { id: 'emi', href: '/marketplace/equipment/emi-calculator', icon: '🧮' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'schemes',
+    icon: '🏛️',
+    href: '/schemes',
     sections: [
       {
         id: 'support',
@@ -126,6 +167,14 @@ export const megaMenu: MegaMenuGroup[] = [
           { id: 'subsidyTrack', href: '/training/subsidies/tracking', icon: '🔎', auth: true },
         ],
       },
+    ],
+    featured: { href: '/schemes', icon: '📜' },
+  },
+  {
+    id: 'learning',
+    icon: '📚',
+    href: '/training',
+    sections: [
       {
         id: 'training',
         items: [
@@ -134,29 +183,21 @@ export const megaMenu: MegaMenuGroup[] = [
           { id: 'progress', href: '/training/progress', icon: '✅', auth: true },
         ],
       },
-      {
-        id: 'care',
-        items: [
-          { id: 'guide', href: '/marketplace/livestock/guide', icon: '📘' },
-          { id: 'ration', href: '/marketplace/livestock/tools/ration', icon: '🧪' },
-        ],
-      },
+    ],
+  },
+  {
+    id: 'community',
+    icon: '🤝',
+    href: '/news',
+    sections: [
       {
         id: 'stories',
         items: [
-          { id: 'news', href: '/news', icon: '📰' },
           { id: 'farmerStories', href: '/news/farmer-stories', icon: '👨‍🌾' },
+          { id: 'news', href: '/news', icon: '📰' },
           { id: 'innovation', href: '/news/innovation', icon: '🚀' },
         ],
       },
-    ],
-    featured: { href: '/schemes', icon: '🏛️' },
-  },
-  {
-    id: 'help',
-    icon: '🤝',
-    href: '/contact',
-    sections: [
       {
         id: 'help',
         items: [
@@ -184,10 +225,10 @@ export function visibleSections(group: MegaMenuGroup, role: AppRole): MegaMenuSe
 
 /**
  * The group the current page belongs to: the one with the longest link that
- * matches the path, so /marketplace/livestock/sell is "sell", not "buy".
+ * matches the path, so /marketplace/livestock/sell is "livestock", not "marketplace".
  */
-export function activeGroupId(pathname: string): MegaMenuGroup['id'] | null {
-  let best: { id: MegaMenuGroup['id']; len: number } | null = null;
+export function activeGroupId(pathname: string): MegaMenuGroupId | null {
+  let best: { id: MegaMenuGroupId; len: number } | null = null;
   for (const g of megaMenu) {
     const hrefs = [g.href, ...g.sections.flatMap((s) => s.items.map((i) => i.href))];
     for (const h of hrefs) {

@@ -56,7 +56,7 @@ export function PashuGyanChat({ listingContext }: { listingContext?: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 left-6 z-40 flex items-center gap-2 rounded-full bg-green-600 px-4 py-3 text-sm font-bold text-white shadow-lg hover:bg-green-700 transition"
+        className="fixed bottom-[calc(72px+env(safe-area-inset-bottom))] left-4 lg:bottom-6 lg:left-6 z-40 flex items-center gap-2 rounded-full bg-green-600 px-4 py-3 text-sm font-bold text-white shadow-lg hover:bg-green-700 transition"
         aria-label="Open PashuGyan AI"
       >
         🐄 PashuGyan AI

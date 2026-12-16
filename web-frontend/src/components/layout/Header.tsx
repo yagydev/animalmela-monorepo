@@ -279,7 +279,7 @@ export function Header() {
                 className="bg-yellow-400 hover:bg-yellow-300 text-green-900 px-4 py-3 rounded-lg text-base font-bold transition-colors duration-200 shadow-md flex items-center justify-center space-x-2"
               >
                 <span>💰</span>
-                <span>{t('menu.f.sell.cta')}</span>
+                <span>{t('menu.f.marketplace.cta')}</span>
               </Link>
             </div>
           </div>

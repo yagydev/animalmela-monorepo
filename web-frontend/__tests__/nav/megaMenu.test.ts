@@ -3,7 +3,7 @@ import path from 'path';
 import en from '../../src/i18n/en';
 import hi from '../../src/i18n/hi';
 import pa from '../../src/i18n/pa';
-import { activeGroupId, megaMenu, menuHref, visibleSections } from '../../src/config/megaMenu';
+import { activeGroupId, megaMenu, menuHref, plannedGroups, visibleSections } from '../../src/config/megaMenu';
 
 type Tree = { [k: string]: string | Tree };
 
@@ -69,14 +69,27 @@ describe('mega menu', () => {
     expect(ids('vendor')).toContain('catalog');
   });
 
+  it('follows the website plan: topic menus in plan order, unbuilt ones hidden', () => {
+    expect(megaMenu.map((g) => g.id)).toEqual(['marketplace', 'mela', 'livestock', 'machinery', 'schemes', 'learning', 'community']);
+    // Mandi prices and Kisaan AI have no pages yet; they must not show up as empty menus.
+    expect(plannedGroups).toEqual(['mandi', 'kisaanAi']);
+    for (const id of plannedGroups) expect(megaMenu.map((g) => g.id as string)).not.toContain(id);
+    for (const g of megaMenu) expect(g.sections.some((s) => s.items.length > 0)).toBe(true);
+  });
+
   it('highlights the most specific group for the current page', () => {
-    expect(activeGroupId('/marketplace/livestock')).toBe('buy');
-    expect(activeGroupId('/marketplace/livestock/abc123')).toBe('buy');
-    expect(activeGroupId('/marketplace/livestock/sell')).toBe('sell');
-    expect(activeGroupId('/marketplace/my-listings')).toBe('sell');
+    expect(activeGroupId('/marketplace')).toBe('marketplace');
+    expect(activeGroupId('/marketplace/my-listings')).toBe('marketplace');
+    expect(activeGroupId('/marketplace/livestock')).toBe('livestock');
+    expect(activeGroupId('/marketplace/livestock/abc123')).toBe('livestock');
+    expect(activeGroupId('/marketplace/livestock/sell')).toBe('livestock');
+    expect(activeGroupId('/marketplace/equipment/compare')).toBe('machinery');
     expect(activeGroupId('/events/upcoming')).toBe('mela');
-    expect(activeGroupId('/schemes')).toBe('learn');
-    expect(activeGroupId('/contact')).toBe('help');
+    expect(activeGroupId('/schemes')).toBe('schemes');
+    expect(activeGroupId('/training/subsidies')).toBe('schemes');
+    expect(activeGroupId('/training/workshops')).toBe('learning');
+    expect(activeGroupId('/news/farmer-stories')).toBe('community');
+    expect(activeGroupId('/contact')).toBe('community');
     expect(activeGroupId('/')).toBeNull();
   });
 });
