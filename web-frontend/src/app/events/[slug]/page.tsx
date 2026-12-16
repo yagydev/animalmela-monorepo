@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fetchPublishedEventBySlug } from '@/lib/cmsEvents';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { breadcrumbJsonLd, eventJsonLd } from '@/lib/seo/site';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -13,7 +15,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   return {
     title: `${doc.title ?? 'Event'} | Kisan Mela`,
-    description: typeof doc.description === 'string' ? doc.description : undefined
+    description: typeof doc.description === 'string' ? doc.description : undefined,
+    alternates: { canonical: `/events/${encodeURIComponent(slug)}` },
   };
 }
 
@@ -48,8 +51,20 @@ export default async function EventDetailPage({ params }: Props) {
       }
     | undefined;
 
+  const eventLd = eventJsonLd(doc);
+
   return (
     <div className="min-h-screen bg-gray-50">
+      <JsonLd
+        data={[
+          ...(eventLd ? [eventLd] : []),
+          breadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'Events', path: '/events' },
+            { name: title, path: `/events/${encodeURIComponent(slug)}` },
+          ]),
+        ]}
+      />
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
         <div className="flex flex-wrap gap-2 text-sm">
           <Link href="/events" className="text-green-700 hover:underline">

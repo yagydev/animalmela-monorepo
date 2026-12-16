@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/marketplace/buy' },
   title: 'Buy Seeds & Tools - Kisaanmela',
   description: 'Browse and buy quality seeds, farming equipment, and agricultural tools from verified suppliers.',
 };

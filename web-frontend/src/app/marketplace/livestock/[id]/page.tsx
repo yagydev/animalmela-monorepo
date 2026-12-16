@@ -1,6 +1,8 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { absoluteUrl, breadcrumbJsonLd } from '@/lib/seo/site';
 import { parseLivestockSpec } from '@/lib/livestock/livestockSpecifications';
 import { LivestockAnimalCard, PashuGyanChat, type LivestockListingCard } from '@/components/marketplace/livestock';
 import { ImageGallery, SaveButton, LeadForm, ReportSection, ReviewsList, ReviewForm, ChatButton } from './ListingDetailClient';
@@ -60,6 +62,7 @@ export async function generateMetadata(
     openGraph: {
       title,
       description,
+      url: `/marketplace/livestock/${id}`,
       images: L.images?.[0] ? [{ url: L.images[0], width: 800, height: 600 }] : [],
       type: 'website',
     },
@@ -104,25 +107,44 @@ export default async function LivestockDetailPage(
         <span className="truncate max-w-[200px]">{L.name}</span>
       </nav>
 
-      {/* JSON-LD structured data for Google */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+      {/* JSON-LD for search engines and AI assistants: the listing as a Product with an Offer, plus breadcrumbs */}
+      <JsonLd
+        data={[
+          {
             '@context': 'https://schema.org',
             '@type': 'Product',
+            '@id': `${absoluteUrl(`/marketplace/livestock/${id}`)}#product`,
             name: L.name,
             description: L.description,
-            image: L.images,
+            url: absoluteUrl(`/marketplace/livestock/${id}`),
+            image: (L.images ?? []).map((src) => absoluteUrl(src)),
+            category: ['Livestock', spec.animalType && String(spec.animalType)].filter(Boolean).join(' > '),
+            sku: id,
+            additionalProperty: [
+              spec.breed && { '@type': 'PropertyValue', name: 'Breed', value: String(spec.breed) },
+              spec.ageYears != null && { '@type': 'PropertyValue', name: 'Age', value: spec.ageYears, unitText: 'years' },
+              spec.milkYieldPerDay != null && { '@type': 'PropertyValue', name: 'Milk yield', value: spec.milkYieldPerDay, unitText: 'litres per day' },
+            ].filter(Boolean),
             offers: {
               '@type': 'Offer',
+              url: absoluteUrl(`/marketplace/livestock/${id}`),
               price: L.price,
               priceCurrency: 'INR',
               availability: 'https://schema.org/InStock',
-              seller: { '@type': 'Person', name: L.sellerId.name },
+              areaServed: L.location,
+              seller: {
+                '@type': 'Person',
+                name: L.sellerId.name,
+                url: absoluteUrl(`/marketplace/livestock/seller/${encodeURIComponent(String(L.sellerId._id))}`),
+              },
             },
-          }),
-        }}
+          },
+          breadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'Livestock', path: '/marketplace/livestock' },
+            { name: L.name, path: `/marketplace/livestock/${id}` },
+          ]),
+        ]}
       />
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">

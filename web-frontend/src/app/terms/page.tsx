@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/terms' },
   title: 'Terms of Service - Kisaan Mela',
   description: 'Terms of Service for Kisaan Mela livestock trading platform',
 };

@@ -7,6 +7,7 @@ import { fetchPublishedEvents, sortEventsForListing, type CmsEventListItem } fro
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/events' },
   title: 'Agricultural Events & Fairs | KisaanMela',
   description:
     'Discover kisan melas, krishi expos, and agricultural fairs across India. Dates, mandis, and visitor info in one place.',

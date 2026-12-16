@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 
 export const metadata = {
+  alternates: { canonical: '/training/subsidies' },
   title: 'Subsidy Guidance - Kisaanmela',
   description: 'Government schemes and subsidy information for farmers',
 };

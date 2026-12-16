@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { breadcrumbJsonLd, faqJsonLd } from '@/lib/seo/site';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/marketplace/livestock/guide' },
   title: 'How to Buy & Sell Livestock — KisaanMela Guide',
   description: 'Step-by-step guide to buying or selling cows, buffaloes and other animals on KisaanMela. Tips for fair deals, photos, WhatsApp contact and more.',
 };
@@ -96,6 +99,16 @@ const FAQS = [
 export default function LivestockGuidePage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50/60 to-gray-50 pb-16">
+      <JsonLd
+        data={[
+          faqJsonLd(FAQS.map((f) => ({ question: f.q, answer: f.a }))),
+          breadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'Livestock', path: '/marketplace/livestock' },
+            { name: 'Buying & selling guide', path: '/marketplace/livestock/guide' },
+          ]),
+        ]}
+      />
       {/* Header */}
       <div className="bg-white border-b border-green-100">
         <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">

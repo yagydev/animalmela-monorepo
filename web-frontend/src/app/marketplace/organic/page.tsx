@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/marketplace/organic' },
   title: 'Organic Products - Kisaanmela',
   description: 'Discover certified organic products, natural fertilizers, and eco-friendly farming solutions.',
 };

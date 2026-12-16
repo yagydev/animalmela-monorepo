@@ -3,6 +3,7 @@ import { Metadata } from 'next';
 import { fetchPublishedEvents, type CmsEventListItem } from '@/lib/cmsEvents';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/events/past' },
   title: 'Past Highlights - Kisaanmela',
   description:
     'Explore past agricultural fairs, exhibitions, and farmer success stories from previous events.'
