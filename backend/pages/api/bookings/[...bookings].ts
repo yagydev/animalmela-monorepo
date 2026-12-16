@@ -2,16 +2,29 @@ import { NextApiRequest, NextApiResponse } from 'next';
 const { Order, User, Listing } = require('../../../models');
 import { protect, authorize } from '../../../middleware/auth';
 import { connectDB } from '../../../lib/database';
-import Razorpay from 'razorpay';
+const { getRazorpay, verifyRazorpaySignature, PaymentsNotConfiguredError } = require('../../../lib/razorpay');
 
 // Connect to database
 connectDB();
 
-// Initialize Razorpay
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID || '',
-  key_secret: process.env.RAZORPAY_KEY_SECRET || ''
-});
+// Run the `protect` JWT middleware; resolves true only if it authenticated the request
+// (it has already sent a 401 otherwise).
+async function requireUser(req: NextApiRequest, res: NextApiResponse): Promise<boolean> {
+  let passed = false;
+  await protect(req, res, () => {
+    passed = true;
+  });
+  return passed;
+}
+
+function isBuyer(booking: any, user: any): boolean {
+  const buyer = booking?.buyerId ?? booking?.buyer_id;
+  return !!buyer && !!user && String(buyer) === String(user.id ?? user._id);
+}
+
+function paymentsUnavailable(res: NextApiResponse) {
+  return res.status(503).json({ success: false, error: 'Online payments are not available right now' });
+}
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { method } = req;
@@ -256,6 +269,7 @@ async function createBooking(req: NextApiRequest, res: NextApiResponse) {
 // @access  Private
 async function createPaymentOrder(req: NextApiRequest, res: NextApiResponse) {
   try {
+    if (!(await requireUser(req, res))) return;
     const { booking_id, amount } = req.query;
 
     if (!booking_id || !amount) {
@@ -272,9 +286,26 @@ async function createPaymentOrder(req: NextApiRequest, res: NextApiResponse) {
         error: 'Booking not found'
       });
     }
+    if (!isBuyer(booking, (req as any).user)) {
+      return res.status(403).json({ success: false, error: 'Unauthorized' });
+    }
+
+    const total = Number(booking.totalAmount ?? booking.amount);
+    const requested = Number(amount);
+    if (!Number.isFinite(requested) || requested <= 0 || !Number.isFinite(total) || requested > total) {
+      return res.status(400).json({ success: false, error: 'Amount must be more than 0 and at most the booking total' });
+    }
+
+    let razorpay;
+    try {
+      razorpay = getRazorpay();
+    } catch (err) {
+      if (err instanceof PaymentsNotConfiguredError) return paymentsUnavailable(res);
+      throw err;
+    }
 
     const options = {
-      amount: Number(amount) * 100, // Razorpay expects amount in paise
+      amount: Math.round(requested * 100), // Razorpay expects amount in paise
       currency: 'INR',
       receipt: `booking_${booking_id}`,
       notes: {
@@ -285,6 +316,9 @@ async function createPaymentOrder(req: NextApiRequest, res: NextApiResponse) {
     };
 
     const order = await razorpay.orders.create(options);
+    // Only a signature for this Razorpay order is accepted later for this booking.
+    booking.razorpayOrderId = order.id;
+    await booking.save();
 
     res.status(200).json({
       success: true,
@@ -316,6 +350,7 @@ async function verifyPayment(req: NextApiRequest, res: NextApiResponse) {
       razorpay_signature
     } = req.query;
 
+    if (!(await requireUser(req, res))) return;
     if (!booking_id || !razorpay_payment_id || !razorpay_order_id || !razorpay_signature) {
       return res.status(400).json({
         success: false,
@@ -331,14 +366,20 @@ async function verifyPayment(req: NextApiRequest, res: NextApiResponse) {
       });
     }
 
-    // Verify payment signature
-    const crypto = require('crypto');
-    const expectedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || '')
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest('hex');
+    if (!isBuyer(booking, (req as any).user)) {
+      return res.status(403).json({ success: false, error: 'Unauthorized' });
+    }
 
-    if (expectedSignature !== razorpay_signature) {
+    // Verify payment signature (fails closed when RAZORPAY_KEY_SECRET is unset), and that it
+    // is for the Razorpay order created for this booking.
+    let signatureOk = false;
+    try {
+      signatureOk = verifyRazorpaySignature(razorpay_order_id, razorpay_payment_id, razorpay_signature);
+    } catch (err) {
+      if (err instanceof PaymentsNotConfiguredError) return paymentsUnavailable(res);
+      throw err;
+    }
+    if (!signatureOk || booking.razorpayOrderId !== razorpay_order_id) {
       return res.status(400).json({
         success: false,
         error: 'Invalid payment signature'
@@ -406,32 +447,42 @@ async function processAdvancePayment(req: NextApiRequest, res: NextApiResponse) 
       });
     }
 
-    if (booking.buyer_id.toString() !== req.user.id) {
+    if (!isBuyer(booking, (req as any).user)) {
       return res.status(403).json({
         success: false,
         error: 'Unauthorized'
       });
     }
 
-    // Verify payment if Razorpay details provided
-    if (razorpay_payment_id && razorpay_order_id && razorpay_signature) {
-      const crypto = require('crypto');
-      const expectedSignature = crypto
-        .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || '')
-        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-        .digest('hex');
-
-      if (expectedSignature !== razorpay_signature) {
-        return res.status(400).json({
-          success: false,
-          error: 'Invalid payment signature'
-        });
+    // A booking is only confirmed against a verified Razorpay payment for the order created
+    // for it. (Before, omitting the Razorpay fields skipped verification entirely.)
+    let signatureOk = false;
+    let paidAmount = 0;
+    try {
+      signatureOk = verifyRazorpaySignature(razorpay_order_id, razorpay_payment_id, razorpay_signature);
+      if (signatureOk && booking.razorpayOrderId === razorpay_order_id) {
+        // Trust Razorpay's record of what was paid, not the advance_amount in the request.
+        const rpOrder = await getRazorpay().orders.fetch(razorpay_order_id);
+        paidAmount = Number(rpOrder?.amount_paid || 0) / 100;
       }
+    } catch (err) {
+      if (err instanceof PaymentsNotConfiguredError) return paymentsUnavailable(res);
+      throw err;
+    }
+    if (!signatureOk || booking.razorpayOrderId !== razorpay_order_id) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid payment signature'
+      });
+    }
+    if (!(paidAmount > 0)) {
+      return res.status(400).json({ success: false, error: 'Payment not captured yet' });
     }
 
     // Update booking with advance payment
-    booking.advance_amount = advance_amount;
-    booking.payment_status = advance_amount >= booking.amount ? 'paid' : 'partial';
+    const bookingTotal = Number(booking.totalAmount ?? booking.amount);
+    booking.advance_amount = paidAmount;
+    booking.payment_status = paidAmount >= bookingTotal ? 'paid' : 'partial';
     booking.booking_status = 'confirmed';
     booking.payment_details = {
       transaction_id: razorpay_payment_id,
@@ -449,7 +500,7 @@ async function processAdvancePayment(req: NextApiRequest, res: NextApiResponse) 
       data: {
         booking_status: 'confirmed',
         payment_status: booking.payment_status,
-        advance_amount: advance_amount
+        advance_amount: paidAmount
       }
     });
   } catch (error) {

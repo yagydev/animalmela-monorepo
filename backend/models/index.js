@@ -420,6 +420,17 @@ const orderSchema = new mongoose.Schema({
     enum: ['cash_on_delivery', 'upi', 'bank_transfer', 'wallet', 'card', 'razorpay'],
     trim: true
   },
+  // Razorpay order created for this order at checkout; verify-payment only accepts a
+  // signature for this exact Razorpay order.
+  razorpayOrderId: {
+    type: String,
+    trim: true,
+    index: true
+  },
+  razorpayPaymentId: {
+    type: String,
+    trim: true
+  },
   shippingAddress: {
     fullName: {
       type: String,
