@@ -43,10 +43,10 @@ export function HomeView({ upcoming, hasEvents }: { upcoming: React.ReactNode; h
               {t('home.ctaMelas')}
             </Link>
             <Link
-              href="/marketplace/sell"
+              href="/marketplace"
               className="inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-white px-6 text-base font-semibold text-white hover:bg-white/15"
             >
-              {t('home.ctaSell')}
+              {t('home.ctaMarket')}
             </Link>
           </div>
         </div>

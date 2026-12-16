@@ -78,9 +78,9 @@ export default function TermsPage() {
               <p className="text-gray-700">
                 For questions about these Terms of Service, please contact us at:
                 <br />
-                Email: legal@kisaanmela.com
+                Email: support@kisaanmela.com
                 <br />
-                Phone: +91-XXXX-XXXXXX
+                Phone: +91-9999778321
               </p>
             </section>
           </div>
