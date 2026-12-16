@@ -1,36 +1,24 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
-import { STATIC_NEWS_ARTICLES } from '@/data/staticNews';
+import type { NewsArticle } from '@/data/staticNews';
 import { useTranslation } from '@/lib/useTranslation';
 
-const FARMER_STORIES = STATIC_NEWS_ARTICLES.filter((a) => a.category === 'farmer-stories');
+
 
 function unique(arr: string[]) {
   const seen: Record<string, boolean> = {};
   return arr.filter((x) => { if (seen[x]) return false; seen[x] = true; return true; }).sort();
 }
 
-const STATES = unique(
-  FARMER_STORIES.flatMap((a) => a.tags.filter((tag) =>
-    ['Rajasthan', 'Maharashtra', 'Madhya Pradesh', 'Telangana', 'Uttar Pradesh', 'Karnataka', 'Punjab', 'Haryana', 'Gujarat'].includes(tag)
-  ))
-);
-
-const CROPS = unique(
-  FARMER_STORIES.flatMap((a) => a.tags.filter((tag) =>
-    ['Tomato', 'Grapes', 'Soybean', 'Millets', 'Wheat', 'Groundnut', 'Dairy', 'Organic', 'Drip Irrigation'].includes(tag)
-  ))
-);
-
-function getImage(a: (typeof FARMER_STORIES)[0]): string {
+function getImage(a: NewsArticle): string {
   if (!a.image) return 'https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&h=500&fit=crop';
   if (typeof a.image === 'string') return a.image;
   return (a.image as { url: string }).url || '';
 }
 
-function getKey(a: (typeof FARMER_STORIES)[0]) { return a.slug || a.id || ''; }
+function getKey(a: NewsArticle) { return a.slug || a.id || ''; }
 
 export default function FarmerStoriesPage() {
   const { t } = useTranslation();
@@ -38,17 +26,32 @@ export default function FarmerStoriesPage() {
   const [state, setState] = useState('');
   const [crop, setCrop] = useState('');
 
-  const featured = FARMER_STORIES.find((a) => a.featured) ?? FARMER_STORIES[0];
+  const [stories, setStories] = useState<NewsArticle[]>([]);
+  useEffect(() => {
+    fetch('/api/news?category=farmer-stories&limit=50').then(r => r.json())
+      .then(j => setStories(j.data?.articles || [])).catch(() => setStories([]));
+  }, []);
+  const STATES = unique(
+    stories.flatMap((a) => a.tags.filter((tag) =>
+      ['Rajasthan', 'Maharashtra', 'Madhya Pradesh', 'Telangana', 'Uttar Pradesh', 'Karnataka', 'Punjab', 'Haryana', 'Gujarat'].includes(tag)
+    ))
+  );
+  const CROPS = unique(
+    stories.flatMap((a) => a.tags.filter((tag) =>
+      ['Tomato', 'Grapes', 'Soybean', 'Millets', 'Wheat', 'Groundnut', 'Dairy', 'Organic', 'Drip Irrigation'].includes(tag)
+    ))
+  );
+  const featured = stories.find((a) => a.featured) ?? stories[0];
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return FARMER_STORIES.filter((a) => {
+    return stories.filter((a) => {
       if (state && !a.tags.includes(state)) return false;
       if (crop && !a.tags.includes(crop)) return false;
       if (q && !a.title.toLowerCase().includes(q) && !a.excerpt.toLowerCase().includes(q) && !a.tags.some((tag) => tag.toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [search, state, crop]);
+  }, [stories, search, state, crop]);
 
 
   return (
@@ -129,9 +132,9 @@ export default function FarmerStoriesPage() {
 
         {/* Count */}
         <p className="mb-5 text-sm text-gray-500">
-          {filtered.length === FARMER_STORIES.length
-            ? t('farmerStories.storyCount', { n: FARMER_STORIES.length })
-            : t('farmerStories.storyCountFiltered', { n: filtered.length, total: FARMER_STORIES.length })}
+          {filtered.length === stories.length
+            ? t('farmerStories.storyCount', { n: stories.length })
+            : t('farmerStories.storyCountFiltered', { n: filtered.length, total: stories.length })}
         </p>
 
         {/* Story grid */}

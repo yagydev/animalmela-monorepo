@@ -149,6 +149,7 @@ function MarketplacePageContent() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h1 className="text-3xl font-bold text-gray-900">{t('pages.marketTitle')}</h1>
+              <a className="text-green-800 underline" href="/marketplace/requests">Post a buyer request or offer a quote</a>
               <p className="mt-2 text-gray-600">
                 {t('pages.marketSub')}
               </p>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
+import { activeListing } from '@/lib/marketplace/listingInput';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import { clampInt, containsRegex, scalar } from '@/lib/security/input';
 
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
   const page = clampInt(searchParams.get('page'), 1, 1, 1000);
   const limit = clampInt(searchParams.get('limit'), 20, 1, 50);
 
-  const query: Record<string, unknown> = { status: 'approved' };
+  const query: Record<string, unknown> = activeListing();
   const category = scalar(searchParams.get('category'));
   if (typeof category === 'string' && category) query.category = category;
   const location = searchParams.get('location');

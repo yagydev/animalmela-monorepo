@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from '@/lib/useTranslation';
-import { STATIC_NEWS_ARTICLES, type NewsArticle } from '@/data/staticNews';
+import type { NewsArticle } from '@/data/staticNews';
 
 const CATEGORIES = [
   { id: 'all',            name: 'All News',       emoji: '📰', dbCat: null },
@@ -65,7 +65,7 @@ export default function NewsPage() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Fetch from DB; fall back to static articles so the page is never blank
+  // Fetch from DB; show an empty state when no published stories are available
   useEffect(() => {
     async function load() {
       setLoading(true);
@@ -75,10 +75,10 @@ export default function NewsPage() {
         if (j.success && j.data?.articles?.length > 0) {
           setArticles(j.data.articles);
         } else {
-          setArticles(STATIC_NEWS_ARTICLES);
+          setArticles([]);
         }
       } catch {
-        setArticles(STATIC_NEWS_ARTICLES);
+        setArticles([]);
       } finally {
         setLoading(false);
       }

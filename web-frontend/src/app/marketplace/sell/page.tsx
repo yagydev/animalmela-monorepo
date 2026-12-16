@@ -1,4 +1,5 @@
 'use client';
+import { ImageUploader } from '@/components/marketplace/ImageUploader';
 
 import { Suspense } from 'react';
 
@@ -6,7 +7,6 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { 
-  PhotoIcon, 
   MapPinIcon, 
   TagIcon,
   DocumentTextIcon,
@@ -21,7 +21,6 @@ interface FormData {
   price: number;
   images: string[];
   location: string;
-  sellerId: string;
   tags: string[];
   quantity?: number;
   unit?: string;
@@ -67,6 +66,9 @@ const categorySpecs = {
     { key: 'healthStatus', label: 'Health Status', type: 'text' },
   ],
   product: [
+    { key: 'moisture', label: 'Moisture (%)', type: 'number' },
+    { key: 'minimumOrder', label: 'Minimum order (listing units)', type: 'number' },
+    { key: 'delivery', label: 'Delivery or pickup arrangements', type: 'text' },
     { key: 'variety', label: 'Variety', type: 'text' },
     { key: 'grade', label: 'Grade', type: 'select', options: ['A', 'B', 'C', 'Premium'] },
     { key: 'harvestDate', label: 'Harvest Date', type: 'date' },
@@ -81,6 +83,7 @@ function SellListingPageContent() {
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get('category');
   
+  const [sharePhone, setSharePhone] = useState(false);
   const [formData, setFormData] = useState<FormData>({
     name: '',
     description: '',
@@ -89,7 +92,6 @@ function SellListingPageContent() {
     price: 0,
     images: [],
     location: '',
-    sellerId: 'temp-seller-id', // This would come from auth context
     tags: [],
     quantity: undefined,
     unit: '',
@@ -100,26 +102,6 @@ function SellListingPageContent() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [tagInput, setTagInput] = useState('');
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-
-  // Handle image upload
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length > 0) {
-      setImageFiles(prev => [...prev, ...files]);
-      
-      // Create previews
-      const newPreviews = files.map(file => URL.createObjectURL(file));
-      setImagePreviews(prev => [...prev, ...newPreviews]);
-    }
-  };
-
-  const removeImage = (index: number) => {
-    setImageFiles(prev => prev.filter((_, i) => i !== index));
-    setImagePreviews(prev => prev.filter((_, i) => i !== index));
-  };
-
   // Handle tag input
   const handleTagAdd = () => {
     if (tagInput.trim() && !formData.tags.includes(tagInput.trim())) {
@@ -158,7 +140,7 @@ function SellListingPageContent() {
       return;
     }
 
-    if (imageFiles.length === 0) {
+    if (formData.images.length === 0) {
       setError('Please upload at least one image');
       return;
     }
@@ -167,12 +149,9 @@ function SellListingPageContent() {
       setLoading(true);
       setError(null);
 
-      // Upload images first (in a real app, you'd upload to Cloudinary or similar)
-      const imageUrls = imagePreviews; // For now, use preview URLs
-
       const listingData = {
         ...formData,
-        images: imageUrls,
+        sharePhone,
         price: Number(formData.price),
         quantity: formData.quantity ? Number(formData.quantity) : undefined,
       };
@@ -180,6 +159,7 @@ function SellListingPageContent() {
       const response = await fetch(`/api/marketplace/${formData.category}`, {
         method: 'POST',
         headers: {
+          ...(localStorage.getItem('token') ? { Authorization: `Bearer ${localStorage.getItem('token')}` } : {}),
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(listingData),
@@ -396,47 +376,11 @@ function SellListingPageContent() {
             </div>
           </div>
 
-          {/* Images */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">Images</h2>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {imagePreviews.map((preview, index) => (
-                  <div key={index} className="relative">
-                    <img
-                      src={preview}
-                      alt={`Preview ${index + 1}`}
-                      className="w-full h-32 object-cover rounded-lg"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeImage(index)}
-                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-                
-                {imagePreviews.length < 8 && (
-                  <label className="w-full h-32 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-gray-400 transition-colors">
-                    <PhotoIcon className="h-8 w-8 text-gray-400 mb-2" />
-                    <span className="text-sm text-gray-600">Add Image</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handleImageUpload}
-                      className="hidden"
-                    />
-                  </label>
-                )}
-              </div>
-              <p className="text-sm text-gray-600">
-                Upload up to 8 images. First image will be the main photo.
-              </p>
-            </div>
-          </div>
+          <section className="rounded-lg bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-xl font-semibold">Images</h2>
+            <ImageUploader images={formData.images} maxImages={8}
+              onChange={(images) => setFormData(prev => ({ ...prev, images }))} />
+          </section>
 
           {/* Tags */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
@@ -508,6 +452,9 @@ function SellListingPageContent() {
                     ) : (
                       <input
                         type={spec.type}
+                        step={spec.type === 'number' ? 'any' : undefined}
+                        min={spec.key === 'moisture' ? 0 : spec.key === 'minimumOrder' ? 0.01 : undefined}
+                        max={spec.key === 'moisture' ? 100 : undefined}
                         value={formData.specifications[spec.key] || ''}
                         onChange={(e) => handleSpecChange(spec.key, e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
@@ -526,6 +473,12 @@ function SellListingPageContent() {
               <p className="text-red-600">{error}</p>
             </div>
           )}
+
+          <label className="block text-gray-800">
+            <input type="checkbox" checked={sharePhone} onChange={e => setSharePhone(e.target.checked)} />
+            {' '}Show my account phone number publicly so buyers can call me.
+          </label>
+          {formData.category !== 'livestock' && <p>Listings expire 30 days after submission. Edit and resubmit to renew.</p>}
 
           {/* Submit Button */}
           <div className="flex justify-end space-x-4">

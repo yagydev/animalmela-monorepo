@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useTranslation } from '@/lib/useTranslation';
 
 const QUICK = [
+  { href: '/mandi-prices', icon: '📈', key: 'qMandi' },
+  { href: '/marketplace/requests', icon: '🤝', key: 'qRequests' },
   { href: '/events/upcoming', icon: '🎪', key: 'qMelas' },
   { href: '/marketplace/buy', icon: '🌱', key: 'qBuy' },
   { href: '/marketplace/sell', icon: '💰', key: 'qSell' },
@@ -56,7 +58,7 @@ export function HomeView({ upcoming, hasEvents }: { upcoming: React.ReactNode; h
         <h2 id="quick-title" className="text-lg font-bold text-gray-900 sm:text-xl">
           {t('home.quickTitle')}
         </h2>
-        <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
+        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {QUICK.map((q) => (
             <li key={q.href}>
               <Link

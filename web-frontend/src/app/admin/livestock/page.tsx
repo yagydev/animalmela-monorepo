@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 
 type AdminListing = {
+  category: string;
   _id: string;
   name: string;
   price: number;
@@ -69,7 +70,7 @@ function ListingSummary({ l }: { l: AdminListing }) {
           {money(l.price)} <span className="text-gray-500">· 📍 {l.location}</span>
         </p>
         <p className="text-xs text-gray-500">
-          {[spec.animalType, spec.breed, spec.milkYieldPerDay != null ? `${spec.milkYieldPerDay} L/day` : null]
+          {[l.category, spec.variety, spec.grade, spec.animalType, spec.breed, spec.milkYieldPerDay != null ? `${spec.milkYieldPerDay} L/day` : null]
             .filter(Boolean)
             .join(' · ')}
         </p>
@@ -78,7 +79,7 @@ function ListingSummary({ l }: { l: AdminListing }) {
           {new Date(l.createdAt).toLocaleDateString('en-IN')}
         </p>
         {l.status === 'approved' && (
-          <Link href={`/marketplace/livestock/${l._id}`} target="_blank" className="text-xs text-green-700 underline">
+          <Link href={`/marketplace/${l.category}/${l._id}`} target="_blank" className="text-xs text-green-700 underline">
             Open listing ↗
           </Link>
         )}
@@ -169,7 +170,8 @@ export default function AdminLivestockTrustPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-gray-900">Livestock moderation</h1>
+      <h1 className="text-2xl font-bold text-gray-900">Marketplace moderation</h1>
+      <Link href="/admin/editorial" className="text-green-800 underline">Manage news and workshops</Link>
       <p className="mt-1 text-sm text-gray-600">
         Approve listings, grant the ✓ Verified badge, handle reports and hide abusive reviews.
       </p>

@@ -6,7 +6,7 @@ import SellerReview from '@/lib/models/SellerReview';
 import { requireAdmin } from '@/lib/auth/guard';
 
 const LISTING_FIELDS =
-  '_id name price images location sellerId sellerName sellerPhone status verificationStatus verificationNote specifications createdAt updatedAt';
+  '_id category name price images location sellerId sellerName sellerPhone status verificationStatus verificationNote specifications createdAt updatedAt';
 
 /**
  * GET /api/admin/livestock/trust — admin moderation queue:
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   try {
     await dbConnect();
     const [pendingListings, verificationRequests, openReports, recentReviews] = await Promise.all([
-      MarketplaceListing.find({ category: 'livestock', status: 'pending' }).sort({ createdAt: 1 }).limit(100).select(LISTING_FIELDS).lean(),
+      MarketplaceListing.find({ status: 'pending' }).sort({ createdAt: 1 }).limit(100).select(LISTING_FIELDS).lean(),
       MarketplaceListing.find({ category: 'livestock', verificationStatus: 'requested' })
         .sort({ updatedAt: 1 })
         .limit(100)

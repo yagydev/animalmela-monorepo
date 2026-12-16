@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { activeListing, listingExpiry } from '@/lib/marketplace/listingInput';
 import dbConnect from '@/lib/dbConnect';
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import { requireUser } from '@/lib/auth/guard';
@@ -17,7 +18,7 @@ function isDbUnavailableError(error: unknown): boolean {
 // GET /api/marketplace/[category] - Fetch listings by category
 export async function GET(
   request: NextRequest,
-  { params }: { params: { category: string } }
+  { params }: { params: Promise<{ category: string }> }
 ) {
   try {
     await dbConnect();
@@ -46,7 +47,7 @@ export async function GET(
     // Build filter object
     const filters: any = { 
       category, 
-      status: 'approved' 
+      ...activeListing()
     };
     
     if (condition && ['new', 'used'].includes(condition)) {
@@ -67,16 +68,20 @@ export async function GET(
       filters.$or = [
         { name: containsRegex(search) },
         { description: containsRegex(search) },
+        { 'specifications.variety': containsRegex(search) },
+        { 'specifications.grade': containsRegex(search) },
         { tags: containsRegex(search) }
       ];
     }
 
     // Build sort object
     const sort: any = {};
-    if (sortBy === 'price') {
+    if (sortBy === 'price-asc' || sortBy === 'price-desc') {
+      sort.price = sortBy === 'price-asc' ? 1 : -1;
+    } else if (sortBy === 'price') {
       sort.price = sortOrder === 'asc' ? 1 : -1;
     } else if (sortBy === 'name') {
-      sort.name = sortOrder === 'asc' ? 1 : -1;
+      sort.name = searchParams.get('sortOrder') === 'desc' ? -1 : 1;
     } else {
       sort.featured = -1;
       sort.createdAt = sortOrder === 'asc' ? 1 : -1;
@@ -88,6 +93,7 @@ export async function GET(
     // Execute query
     const [listings, totalCount] = await Promise.all([
       MarketplaceListing.find(filters)
+        .select('-sellerPhone -moderationNote -verificationNote -verifiedBy')
         .sort(sort)
         .skip(skip)
         .limit(limit)
@@ -142,7 +148,7 @@ export async function GET(
 // POST /api/marketplace/[category] - Create new listing in specific category
 export async function POST(
   request: NextRequest,
-  { params }: { params: { category: string } }
+  { params }: { params: Promise<{ category: string }> }
 ) {
   try {
     const auth = await requireUser(request);
@@ -172,7 +178,8 @@ export async function POST(
       category,
       sellerId: auth.user.id,
       sellerName: auth.user.name,
-      sellerPhone: auth.user.mobile || undefined,
+      sellerPhone: body.sharePhone === true ? auth.user.mobile || undefined : undefined,
+      expiresAt: listingExpiry(category),
       status: 'pending', // New listings need approval
       featured: false,
     });

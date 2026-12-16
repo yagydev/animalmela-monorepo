@@ -13,30 +13,34 @@ export function ImageUploader({ images, onChange, maxImages = 5 }: Props) {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const upload = async (file: File) => {
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || uploading) return;
+    const batch = Array.from(files).slice(0, maxImages - images.length);
+    const uploaded = [...images];
     setError(null);
     setUploading(true);
     try {
-      const form = new FormData();
-      form.append('image', file);
-      const res = await fetch('/api/upload', { method: 'POST', body: form });
-      if (res.status === 401) { setError('Sign in to upload photos.'); return; }
-      const j = await res.json();
-      if (!j.success) { setError(j.error || 'Upload failed'); return; }
-      onChange([...images, j.url]);
+      for (const file of batch) {
+        const form = new FormData();
+        form.append('image', file);
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/upload', {
+          method: 'POST', body: form, headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const j = await res.json();
+        if (!res.ok || !j.success || !j.url) {
+          setError(j.error || 'Upload failed');
+          break;
+        }
+        uploaded.push(j.url);
+      }
     } catch {
-      setError('Upload failed — please try again.');
+      setError('Upload failed. Please try again.');
     } finally {
+      if (uploaded.length > images.length) onChange(uploaded);
+      if (inputRef.current) inputRef.current.value = '';
       setUploading(false);
     }
-  };
-
-  const handleFiles = (files: FileList | null) => {
-    if (!files) return;
-    const remaining = maxImages - images.length;
-    Array.from(files)
-      .slice(0, remaining)
-      .forEach((f) => upload(f));
   };
 
   const remove = (idx: number) => {
@@ -52,7 +56,7 @@ export function ImageUploader({ images, onChange, maxImages = 5 }: Props) {
             <img src={url} alt="" className="h-full w-full object-cover" />
             <button
               type="button"
-              onClick={() => remove(i)}
+              disabled={uploading} onClick={() => remove(i)}
               className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white text-xs hover:bg-black/80"
               aria-label="Remove image"
             >

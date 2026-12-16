@@ -20,6 +20,7 @@ const STATIC_ROUTES: [path: string, changeFrequency: Freq, priority: number][] =
   ['/marketplace/livestock/price-guide', 'weekly', 0.6],
   ['/safety', 'monthly', 0.5],
   ['/schemes', 'weekly', 0.7],
+  ['/mandi-prices', 'daily', 0.8],
   ['/training/subsidies/tracking', 'monthly', 0.4],
   ['/help', 'monthly', 0.5],
   ['/buyer-safety', 'monthly', 0.5],

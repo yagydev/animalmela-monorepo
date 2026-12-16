@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 
 import MarketplaceListing from '@/lib/models/MarketplaceListing';
 import { ownsOrAdmin, requireUser } from '@/lib/auth/guard';
-import { parseListingInput } from '@/lib/marketplace/listingInput';
+import { listingExpiry, parseListingInput } from '@/lib/marketplace/listingInput';
 
 // No sample/demo fallback: if the listing is not in the database, this returns
 // 404, and a database outage returns 503. Invented products, sellers, counts,
@@ -30,8 +30,8 @@ export async function GET(
   }
 
   try {
-    const listing = await MarketplaceListing.findById(listingId).select('-__v');
-    if (!listing) {
+    const listing = await MarketplaceListing.findById(listingId).select('-__v -moderationNote -verificationNote -verifiedBy');
+    if (!listing || listing.status !== 'approved' || (listing.expiresAt && listing.expiresAt <= new Date())) {
       return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
     }
     return NextResponse.json({ success: true, listing });
@@ -67,8 +67,8 @@ export async function PUT(
       }
       
       const existing = await MarketplaceListing.findById(listingId)
-        .select('sellerId verificationStatus')
-        .lean<{ sellerId?: string; verificationStatus?: string }>();
+        .select('sellerId category verificationStatus')
+        .lean<{ sellerId?: string; category: string; verificationStatus?: string }>();
       if (!existing) {
         return NextResponse.json({ success: false, error: 'Listing not found' }, { status: 404 });
       }
@@ -82,6 +82,7 @@ export async function PUT(
           $set: {
             ...parsed.data,
             status: 'pending',
+            expiresAt: listingExpiry(existing.category),
             // An edited listing loses its verified badge until an admin re-checks it.
             ...(existing.verificationStatus === 'verified' ? { verificationStatus: 'requested' } : {}),
             ...(parsed.data.specifications ? {} : { 'specifications.verifiedListing': false }),
@@ -103,7 +104,7 @@ export async function PUT(
         message: 'Listing updated successfully'
       });
     } catch (dbError) {
-      console.warn('MongoDB connection failed:', dbError.message);
+      console.warn('MongoDB connection failed:', dbError instanceof Error ? dbError.message : String(dbError));
       
       return NextResponse.json({
         success: false,
@@ -159,7 +160,7 @@ export async function DELETE(
         message: 'Listing deleted successfully'
       });
     } catch (dbError) {
-      console.warn('MongoDB connection failed:', dbError.message);
+      console.warn('MongoDB connection failed:', dbError instanceof Error ? dbError.message : String(dbError));
       
       return NextResponse.json({
         success: false,

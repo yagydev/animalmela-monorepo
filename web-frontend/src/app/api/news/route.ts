@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { publicContent } from '@/lib/editorial';
 import dbConnect from '@/lib/dbConnect';
 import { escapeRegex } from '@/lib/security/input';
 import { NewsUpdate } from '@/lib/models/CMSModels';
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
       $or?: Array<{ title?: RegexCond; excerpt?: RegexCond; tags?: RegexCond }>;
     };
 
-    const filter: NewsListFilter = { status: 'published' };
+    const filter: NewsListFilter = { ...publicContent() };
 
     if (category) filter.category = category;
     if (featured === 'true') filter.featured = true;
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
         .sort({ publishedAt: -1 })
         .skip(skip)
         .limit(limit)
-        .select('-content') // list view — exclude body
+        .select('title slug excerpt author.name category tags image featured publishedAt readTime source checkedOn views')
         .lean(),
       NewsUpdate.countDocuments(filter),
     ]);

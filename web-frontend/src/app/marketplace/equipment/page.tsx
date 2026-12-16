@@ -109,7 +109,9 @@ export default function EquipmentPage() {
             <span>Agricultural Equipment</span>
           </div>
           <h1 className="text-3xl font-extrabold sm:text-4xl">🚜 Agricultural Equipment</h1>
-          <p className="mt-2 text-green-200 text-base">Tractors, implements, and farm machinery — new, used, and on EMI</p>
+          <p className="mt-2 text-green-200 text-base">Illustrative equipment guide. Prices and specifications are estimates. Confirm them with a dealer.</p>
+
+          <Link className="mt-2 inline-block underline" href="/marketplace?category=equipment">Browse approved equipment listings</Link>
 
           {/* Smart filter */}
           <div className="mt-6 flex flex-col gap-3 rounded-2xl bg-white/10 p-4 backdrop-blur sm:flex-row sm:items-end">
@@ -294,7 +296,7 @@ export default function EquipmentPage() {
                         </div>
                         <div className="mt-3">
                           <p className="text-lg font-bold text-green-800">{lakh(tractor.priceFrom)} – {lakh(tractor.priceTo)}</p>
-                          <p className="text-xs text-gray-400">ex-showroom price</p>
+                          <p className="text-xs text-gray-400">illustrative price</p>
                         </div>
                         <div className="mt-auto pt-3 flex gap-2">
                           <Link href={`/marketplace/equipment/compare?a=${tractor.id}`}
@@ -380,7 +382,7 @@ export default function EquipmentPage() {
           <h2 className="text-2xl font-bold text-center mb-8">Why buy equipment here?</h2>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { icon: '💰', title: 'EMI options', body: 'Calculate monthly EMI before you buy. Financing from ₹10,000/month.' },
+              { icon: '💰', title: 'EMI options', body: 'Estimate instalments with the calculator. Check rates and fees with your lender.' },
               { icon: '⚖️', title: 'Compare side-by-side', body: 'HP, price, fuel efficiency — compare any 2 tractors at once.' },
               { icon: '🔧', title: 'Implements matched', body: 'Each implement shows compatible HP range so it fits your tractor.' },
             ].map((f) => (

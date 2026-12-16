@@ -81,7 +81,7 @@ export default function DataSourcesPage() {
       </Section>
 
       <Section title="Mandi prices and weather">
-        <p>We do not show live mandi prices or weather yet. When we do, each figure will carry its source and date.</p>
+        <p>Our <Link className="underline" href="/mandi-prices">mandi comparison</Link> uses daily reports from the Government of India open data portal. Each price shows its market arrival date. Historical reports may differ from current offers. Transport and fee estimates come from your input. Weather data is unavailable.</p>
       </Section>
 
       <Section title="Spotted a mistake?">

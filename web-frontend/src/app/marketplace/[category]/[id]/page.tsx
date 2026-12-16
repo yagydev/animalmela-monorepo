@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { ReportSection } from '../../livestock/[id]/ListingDetailClient';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { 
@@ -39,7 +40,7 @@ interface Seller {
   name: string;
   phone: string;
   location: string;
-  rating: number;
+  rating: number | null;
   profileImage?: string;
 }
 
@@ -373,32 +374,20 @@ export default function ListingDetailPage() {
                 <div>
                   <h4 className="font-medium text-gray-900">{seller.name}</h4>
                   <p className="text-sm text-gray-600">{seller.location}</p>
-                  <div className="flex items-center mt-1">
-                    <span className="text-sm text-gray-600">Rating: </span>
-                    <div className="flex items-center ml-1">
-                      {[...Array(5)].map((_, i) => (
-                        <span
-                          key={i}
-                          className={`text-sm ${
-                            i < Math.floor(seller.rating) ? 'text-yellow-400' : 'text-gray-300'
-                          }`}
-                        >
-                          ★
-                        </span>
-                      ))}
-                      <span className="text-sm text-gray-600 ml-1">({seller.rating})</span>
-                    </div>
-                  </div>
+                  <p className="text-sm text-gray-600">
+                    {seller.rating == null ? 'No buyer reviews yet' : `Buyer rating · ${seller.rating}/5`}
+                  </p>
                 </div>
               </div>
               
-              <button
+              {listing.sellerPhone && <button
                 onClick={handleContactSeller}
                 className="w-full bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center"
               >
                 <PhoneIcon className="h-5 w-5 mr-2" />
                 Contact Seller
-              </button>
+              </button>}
+              <ReportSection listingId={id} category={category} />
             </div>
           </div>
         </div>

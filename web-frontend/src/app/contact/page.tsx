@@ -4,7 +4,6 @@ import { useState } from 'react';
 import {
   PhoneIcon,
   EnvelopeIcon,
-  ClockIcon,
   ChatBubbleLeftRightIcon,
   PaperAirplaneIcon,
   CheckCircleIcon,
@@ -71,7 +70,7 @@ export default function ContactPage() {
     {
       icon: PhoneIcon,
       title: 'Call Us',
-      details: ['+91-9999778321', 'Mon-Fri: 8AM-8PM', 'Sat-Sun: 9AM-6PM'],
+      details: ['+91-9999778321'],
       action: 'Call Now',
       href: 'tel:+919999778321',
     },
@@ -85,7 +84,7 @@ export default function ContactPage() {
     {
       icon: ChatBubbleLeftRightIcon,
       title: 'WhatsApp',
-      details: ['+91-9999778321', 'Replies during business hours'],
+      details: ['+91-9999778321'],
       action: 'Chat on WhatsApp',
       href: 'https://wa.me/919999778321',
     },
@@ -147,7 +146,7 @@ export default function ContactPage() {
                 <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center">
                   <CheckCircleIcon className="h-5 w-5 text-green-600 mr-3 flex-shrink-0" />
                   <span className="text-green-800">
-                    Message received. We will respond within 24 hours.
+                    Message received. Thank you for contacting Kisaan Mela.
                   </span>
                 </div>
               )}
@@ -308,27 +307,6 @@ export default function ContactPage() {
               </div>
             </div>
 
-            {/* Business Hours */}
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
-                <ClockIcon className="h-5 w-5 mr-2" />
-                Business Hours
-              </h3>
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Monday - Friday</span>
-                  <span className="font-medium">8:00 AM - 8:00 PM</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Saturday</span>
-                  <span className="font-medium">9:00 AM - 6:00 PM</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Sunday</span>
-                  <span className="font-medium">9:00 AM - 6:00 PM</span>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 

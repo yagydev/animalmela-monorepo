@@ -381,6 +381,10 @@ const organizationSchema = new mongoose.Schema({
 
 // News Update Schema
 const newsUpdateSchema = new mongoose.Schema({
+  source: String,
+  checkedOn: String,
+  expiresAt: Date,
+  readTime: String,
   title: {
     type: String,
     required: true,
@@ -407,7 +411,7 @@ const newsUpdateSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    enum: ['agriculture', 'technology', 'policy', 'market', 'weather', 'events'],
+    enum: ['agriculture', 'technology', 'policy', 'market', 'weather', 'events', 'livestock', 'export', 'farmer-stories'],
     required: true
   },
   tags: [String],

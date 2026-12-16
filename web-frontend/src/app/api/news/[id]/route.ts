@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { publicContent } from '@/lib/editorial';
 import dbConnect from '@/lib/dbConnect';
 import { NewsUpdate } from '@/lib/models/CMSModels';
 
@@ -12,10 +13,10 @@ export async function GET(
     const { id: slug } = await params;
 
     const article = await NewsUpdate.findOneAndUpdate(
-      { slug, status: 'published' },
+      { slug, ...publicContent() },
       { $inc: { views: 1 } },
       { returnDocument: 'after' }
-    ).lean();
+    ).select('title slug excerpt content author.name category tags image featured publishedAt readTime source checkedOn views').lean();
 
     if (!article) {
       return NextResponse.json({ success: false, error: 'Article not found' }, { status: 404 });
@@ -23,7 +24,7 @@ export async function GET(
 
     // Related: same category, exclude current
     const related = await NewsUpdate.find({
-      status: 'published',
+      ...publicContent(),
       slug: { $ne: slug },
       category: (article as unknown as { category: string }).category,
     })

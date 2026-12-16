@@ -74,7 +74,26 @@ export function parseListingInput(body: unknown, { partial = false } = {}): Pars
   if (has('unit')) out.unit = String(b.unit).slice(0, 30);
   if (has('specifications') && typeof b.specifications === 'object' && !Array.isArray(b.specifications)) {
     // Trust fields (verified badge) are admin-only; see lib/marketplace/trust.ts.
+    const { moisture, minimumOrder } = b.specifications as Record<string, unknown>;
+    if (moisture !== undefined && moisture !== '' &&
+        (!/^\d+(\.\d+)?$/.test(String(moisture)) || Number(moisture) > 100)) {
+      return { ok: false, error: 'Moisture must be a percentage from 0 to 100' };
+    }
+    if (minimumOrder !== undefined && minimumOrder !== '' &&
+        (!/^\d+(\.\d+)?$/.test(String(minimumOrder)) || Number(minimumOrder) <= 0 ||
+        Number(minimumOrder) > (out.quantity ?? 1e9))) {
+      return { ok: false, error: 'Minimum order must be positive and within the available quantity' };
+    }
     out.specifications = stripTrustFields(stripMongoOperators(b.specifications as Record<string, unknown>));
   }
   return { ok: true, data: out };
+}
+
+/** Existing records without an expiry retain their existing moderation state. */
+export function activeListing(now = new Date()) {
+  return { status: 'approved', $and: [{ $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] }] };
+}
+
+export function listingExpiry(category: string) {
+  return category === 'livestock' ? undefined : new Date(Date.now() + 30 * 86400000);
 }
