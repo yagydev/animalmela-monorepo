@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import {
-  MapPinIcon,
   PhoneIcon,
   EnvelopeIcon,
   ClockIcon,
@@ -70,28 +69,25 @@ export default function ContactPage() {
 
   const contactInfo = [
     {
-      icon: MapPinIcon,
-      title: 'Visit Us',
-      details: ['Plot 5, Agri Hub', 'Baner Road, Pune - 411045', 'Maharashtra, India'],
-      action: 'Get Directions',
-    },
-    {
       icon: PhoneIcon,
       title: 'Call Us',
       details: ['+91-9999778321', 'Mon-Fri: 8AM-8PM', 'Sat-Sun: 9AM-6PM'],
       action: 'Call Now',
+      href: 'tel:+919999778321',
     },
     {
       icon: EnvelopeIcon,
       title: 'Email Us',
-      details: ['hello@kisaanmela.com', 'support@kisaanmela.com', 'careers@kisaanmela.com'],
+      details: ['support@kisaanmela.com', 'We reply within business hours'],
       action: 'Send Email',
+      href: 'mailto:support@kisaanmela.com',
     },
     {
       icon: ChatBubbleLeftRightIcon,
-      title: 'Live Chat',
-      details: ['Available 24/7', 'Instant responses', 'Expert support'],
-      action: 'Start Chat',
+      title: 'WhatsApp',
+      details: ['+91-9999778321', 'Replies during business hours'],
+      action: 'Chat on WhatsApp',
+      href: 'https://wa.me/919999778321',
     },
   ];
 
@@ -299,9 +295,13 @@ export default function ContactPage() {
                           </p>
                         ))}
                       </div>
-                      <button className="text-green-600 hover:text-green-700 font-medium text-sm mt-2">
+                      <a
+                        href={info.href}
+                        {...(info.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                        className="inline-block text-green-600 hover:text-green-700 font-medium text-sm mt-2"
+                      >
                         {info.action} →
-                      </button>
+                      </a>
                     </div>
                   </div>
                 ))}
@@ -327,12 +327,6 @@ export default function ContactPage() {
                   <span className="text-gray-600">Sunday</span>
                   <span className="font-medium">9:00 AM - 6:00 PM</span>
                 </div>
-                <div className="pt-2 border-t border-gray-200">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Emergency Support</span>
-                    <span className="font-medium text-green-600">24/7</span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -356,21 +350,6 @@ export default function ContactPage() {
           </div>
         </div>
 
-        {/* Map Section */}
-        <div className="mt-16">
-          <div className="bg-white rounded-lg shadow-sm p-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">Find Us</h2>
-            <div className="bg-gray-200 rounded-lg h-64 flex items-center justify-center">
-              <div className="text-center">
-                <MapPinIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-600">Interactive map will be implemented here</p>
-                <p className="text-sm text-gray-500 mt-2">
-                  Plot 5, Agri Hub, Baner Road, Pune - 411045
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );

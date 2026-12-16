@@ -19,7 +19,13 @@ interface Scheme {
   amount?: string;
   amountHi?: string;
   deadline?: string;
+  /** Official page for the scheme. "Apply" sends people here; we never take applications. */
   website: string;
+  /**
+   * ISO date (YYYY-MM-DD) an editor last checked this entry against `website`.
+   * Leave unset until someone has actually checked it; the page then says so.
+   */
+  lastVerified?: string;
   states: 'all' | string[];
   icon: string;
 }
@@ -426,6 +432,20 @@ export default function GovernmentSchemesPage() {
                       </p>
                     </div>
 
+                    {/* Source */}
+                    <p className="px-5 pt-1 text-xs text-gray-500">
+                      {scheme.lastVerified
+                        ? bi(
+                            `Last checked against the official site on ${new Date(scheme.lastVerified).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
+                            `आधिकारिक साइट से अंतिम जाँच: ${new Date(scheme.lastVerified).toLocaleDateString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric' })}।`,
+                          )
+                        : bi('Check the latest details on the official site before applying.', 'आवेदन से पहले आधिकारिक साइट पर ताज़ा जानकारी देखें।')}{' '}
+                      {bi('Source:', 'स्रोत:')}{' '}
+                      <a href={scheme.website} target="_blank" rel="noopener noreferrer" className="underline">
+                        {new URL(scheme.website).hostname.replace(/^www\./, '')}
+                      </a>
+                    </p>
+
                     {/* CTA */}
                     <div className="flex gap-2 px-5 pb-5 pt-3">
                       <a
@@ -434,7 +454,7 @@ export default function GovernmentSchemesPage() {
                         rel="noopener noreferrer"
                         className="flex-1 rounded-xl bg-green-700 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-green-800 transition-colors"
                       >
-                        {bi('Apply Now', 'आवेदन करें')}
+                        {bi('Apply on official site ↗', 'आधिकारिक साइट पर आवेदन ↗')}
                       </a>
                       <a
                         href={scheme.website}
@@ -456,11 +476,14 @@ export default function GovernmentSchemesPage() {
         <div className="mt-10 rounded-2xl border border-amber-200 bg-amber-50 p-5">
           <p className="text-sm text-amber-800">
             <strong>⚠️ {bi('Disclaimer:', 'अस्वीकरण:')}</strong>{' '}
-            {bi('Information is for guidance only. Eligibility criteria and benefit amounts may change. Always verify with the official government portal before applying.', 'यह जानकारी केवल मार्गदर्शन के लिए है। पात्रता और लाभ राशि बदल सकती है। आवेदन से पहले आधिकारिक सरकारी पोर्टल पर सत्यापित करें।')}
+            {bi('KisaanMela is an independent platform and is not affiliated with any government department. We do not take scheme applications or charge for them. Information is for guidance only; eligibility criteria and benefit amounts may change. Always verify with the official government portal before applying.', 'किसान मेला एक स्वतंत्र मंच है और किसी सरकारी विभाग से जुड़ा नहीं है। हम योजनाओं के आवेदन नहीं लेते और न ही इसके लिए कोई शुल्क लेते हैं। यह जानकारी केवल मार्गदर्शन के लिए है। पात्रता और लाभ राशि बदल सकती है। आवेदन से पहले आधिकारिक सरकारी पोर्टल पर सत्यापित करें।')}
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <a href="https://agricoop.gov.in" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-green-700 underline">
-              agricoop.gov.in
+            <a href="https://agriwelfare.gov.in" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-green-700 underline">
+              agriwelfare.gov.in
+            </a>
+            <a href="https://www.myscheme.gov.in" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-green-700 underline">
+              myscheme.gov.in
             </a>
             <a href="https://pmkisan.gov.in" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-green-700 underline">
               pmkisan.gov.in

@@ -50,12 +50,6 @@ export default function FarmerStoriesPage() {
     });
   }, [search, state, crop]);
 
-  const STAT_CARDS = [
-    { value: t('farmerStories.stat1Val'), label: t('farmerStories.stat1Label') },
-    { value: t('farmerStories.stat2Val'), label: t('farmerStories.stat2Label') },
-    { value: t('farmerStories.stat3Val'), label: t('farmerStories.stat3Label') },
-    { value: t('farmerStories.stat4Val'), label: t('farmerStories.stat4Label') },
-  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50/60 to-gray-50">
@@ -65,16 +59,6 @@ export default function FarmerStoriesPage() {
           <p className="text-sm font-semibold uppercase tracking-wide text-green-700">{t('farmerStories.eyebrow')}</p>
           <h1 className="mt-2 text-3xl font-extrabold text-gray-900 sm:text-4xl">{t('farmerStories.heading')}</h1>
           <p className="mt-3 max-w-2xl text-gray-600">{t('farmerStories.lead')}</p>
-
-          {/* Stats */}
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {STAT_CARDS.map((s) => (
-              <div key={s.label} className="rounded-2xl bg-green-50 border border-green-100 px-5 py-4 text-center">
-                <p className="text-2xl font-extrabold text-green-700">{s.value}</p>
-                <p className="mt-1 text-xs text-gray-500">{s.label}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 

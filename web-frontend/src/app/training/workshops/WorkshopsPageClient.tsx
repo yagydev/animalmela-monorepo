@@ -4,12 +4,9 @@ import React, { useState } from 'react';
 import {
   MagnifyingGlassIcon,
   CalendarIcon,
-  UserGroupIcon,
   ClockIcon,
   AcademicCapIcon,
   MapPinIcon,
-  XMarkIcon,
-  CheckCircleIcon,
   FunnelIcon,
 } from '@heroicons/react/24/outline';
 
@@ -113,12 +110,6 @@ const workshops: Workshop[] = [
 const CATEGORIES = ['All', 'Crop Management', 'Livestock', 'Organic Farming', 'Technology', 'Finance'];
 const MODES = ['All', 'Online', 'Offline', 'Hybrid'];
 
-interface RegistrationForm {
-  name: string;
-  phone: string;
-  email: string;
-}
-
 const categoryColors: Record<string, string> = {
   'Crop Management': 'bg-green-100 text-green-800',
   Livestock: 'bg-yellow-100 text-yellow-800',
@@ -133,6 +124,101 @@ const modeColors: Record<string, string> = {
   Hybrid: 'bg-teal-100 text-teal-800',
 };
 
+function formatDate(dateStr: string) {
+  return new Date(dateStr).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+/** A workshop is past once its last day has ended. */
+function isPastWorkshop(w: Workshop, now: Date = new Date()): boolean {
+  const end = new Date(w.date);
+  end.setDate(end.getDate() + Math.max(1, w.durationDays));
+  return end.getTime() <= now.getTime();
+}
+
+function WorkshopCard({ workshop, past }: { workshop: Workshop; past: boolean }) {
+  return (
+    <div
+      className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow flex flex-col ${past ? 'opacity-75' : ''}`}
+    >
+      {/* Card header */}
+      <div className="bg-gradient-to-br from-green-50 to-green-100 p-5 border-b border-gray-100">
+        <div className="flex flex-wrap gap-2 mb-3">
+          <span
+            className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+              categoryColors[workshop.category] ?? 'bg-gray-100 text-gray-700'
+            }`}
+          >
+            {workshop.category}
+          </span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+              modeColors[workshop.mode] ?? 'bg-gray-100 text-gray-700'
+            }`}
+          >
+            {workshop.mode}
+            {workshop.location ? ` · ${workshop.location}` : ''}
+          </span>
+        </div>
+        <h3 className="text-lg font-semibold text-gray-900 leading-snug">{workshop.title}</h3>
+      </div>
+  
+      {/* Card body */}
+      <div className="p-5 flex flex-col flex-1">
+        <p className="text-sm text-gray-600 mb-4 line-clamp-2">{workshop.description}</p>
+  
+        <div className="space-y-2 mb-4 text-sm text-gray-600">
+          <div className="flex items-center gap-2">
+            <AcademicCapIcon className="h-4 w-4 text-green-500 shrink-0" />
+            <span>{workshop.instructor}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <CalendarIcon className="h-4 w-4 text-green-500 shrink-0" />
+            <span>{formatDate(workshop.date)}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <ClockIcon className="h-4 w-4 text-green-500 shrink-0" />
+            <span>
+              {workshop.durationDays} {workshop.durationDays === 1 ? 'Day' : 'Days'}
+            </span>
+          </div>
+          {workshop.location && (
+            <div className="flex items-center gap-2">
+              <MapPinIcon className="h-4 w-4 text-green-500 shrink-0" />
+              <span>{workshop.location}</span>
+            </div>
+          )}
+        </div>
+  
+        <div className="mt-auto flex items-center justify-between pt-4 border-t border-gray-100">
+          <span
+            className={`text-lg font-bold ${
+              workshop.price === 0 ? 'text-green-600' : 'text-gray-900'
+            }`}
+          >
+            {workshop.price === 0 ? 'Free' : `₹${workshop.price.toLocaleString()}`}
+          </span>
+          {past ? (
+            <span className="px-3 py-1 rounded-full bg-gray-100 text-gray-600 text-sm font-medium">Completed</span>
+          ) : (
+            <a
+              href={`https://wa.me/919999778321?text=${encodeURIComponent(`Hi KisaanMela, I want to register for the workshop "${workshop.title}" on ${formatDate(workshop.date)}.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium text-sm"
+            >
+              Register on WhatsApp
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function WorkshopsPageClient() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -140,9 +226,6 @@ export default function WorkshopsPageClient() {
   const [durationFilter, setDurationFilter] = useState('All');
   const [priceFilter, setPriceFilter] = useState('All');
 
-  const [selectedWorkshop, setSelectedWorkshop] = useState<Workshop | null>(null);
-  const [form, setForm] = useState<RegistrationForm>({ name: '', phone: '', email: '' });
-  const [submitted, setSubmitted] = useState(false);
 
   const filtered = workshops.filter((w) => {
     const matchSearch =
@@ -162,36 +245,13 @@ export default function WorkshopsPageClient() {
     return matchSearch && matchCategory && matchMode && matchDuration && matchPrice;
   });
 
-  const freeCount = workshops.filter((w) => w.price === 0).length;
-  const onlineCount = workshops.filter((w) => w.mode === 'Online').length;
+  const upcoming = filtered.filter((w) => !isPastWorkshop(w));
+  const past = filtered.filter((w) => isPastWorkshop(w));
+  const allUpcoming = workshops.filter((w) => !isPastWorkshop(w));
+  const freeCount = allUpcoming.filter((w) => w.price === 0).length;
+  const onlineCount = allUpcoming.filter((w) => w.mode === 'Online').length;
 
-  function formatDate(dateStr: string) {
-    return new Date(dateStr).toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  }
 
-  function handleRegister(workshop: Workshop) {
-    setSelectedWorkshop(workshop);
-    setForm({ name: '', phone: '', email: '' });
-    setSubmitted(false);
-  }
-
-  function handleFormChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-  }
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSubmitted(true);
-  }
-
-  function closeModal() {
-    setSelectedWorkshop(null);
-    setSubmitted(false);
-  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -204,7 +264,7 @@ export default function WorkshopsPageClient() {
           </p>
           <div className="mt-6 flex flex-wrap gap-4 text-sm">
             <span className="bg-green-700 bg-opacity-60 rounded-full px-4 py-1">
-              {workshops.length} workshops available
+              {allUpcoming.length} upcoming workshops
             </span>
             <span className="bg-green-700 bg-opacity-60 rounded-full px-4 py-1">
               {freeCount} free workshops
@@ -222,7 +282,7 @@ export default function WorkshopsPageClient() {
           <div className="flex items-center gap-2 mb-4">
             <FunnelIcon className="h-5 w-5 text-green-600" />
             <h3 className="text-lg font-semibold text-gray-900">Filter Workshops</h3>
-            <span className="ml-auto text-sm text-gray-500">{filtered.length} result{filtered.length !== 1 ? 's' : ''}</span>
+            <span className="ml-auto text-sm text-gray-500">{upcoming.length} upcoming</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {/* Search */}
@@ -302,90 +362,19 @@ export default function WorkshopsPageClient() {
         </div>
 
         {/* Workshop Cards */}
-        {filtered.length > 0 ? (
+        {upcoming.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((workshop) => (
-              <div
-                key={workshop.id}
-                className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow flex flex-col"
-              >
-                {/* Card header */}
-                <div className="bg-gradient-to-br from-green-50 to-green-100 p-5 border-b border-gray-100">
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                        categoryColors[workshop.category] ?? 'bg-gray-100 text-gray-700'
-                      }`}
-                    >
-                      {workshop.category}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                        modeColors[workshop.mode] ?? 'bg-gray-100 text-gray-700'
-                      }`}
-                    >
-                      {workshop.mode}
-                      {workshop.location ? ` · ${workshop.location}` : ''}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 leading-snug">{workshop.title}</h3>
-                </div>
-
-                {/* Card body */}
-                <div className="p-5 flex flex-col flex-1">
-                  <p className="text-sm text-gray-600 mb-4 line-clamp-2">{workshop.description}</p>
-
-                  <div className="space-y-2 mb-4 text-sm text-gray-600">
-                    <div className="flex items-center gap-2">
-                      <AcademicCapIcon className="h-4 w-4 text-green-500 shrink-0" />
-                      <span>{workshop.instructor}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <CalendarIcon className="h-4 w-4 text-green-500 shrink-0" />
-                      <span>{formatDate(workshop.date)}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <ClockIcon className="h-4 w-4 text-green-500 shrink-0" />
-                      <span>
-                        {workshop.durationDays} {workshop.durationDays === 1 ? 'Day' : 'Days'}
-                      </span>
-                    </div>
-                    {workshop.location && (
-                      <div className="flex items-center gap-2">
-                        <MapPinIcon className="h-4 w-4 text-green-500 shrink-0" />
-                        <span>{workshop.location}</span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2">
-                      <UserGroupIcon className="h-4 w-4 text-green-500 shrink-0" />
-                      <span>{workshop.enrolled.toLocaleString()} enrolled</span>
-                    </div>
-                  </div>
-
-                  <div className="mt-auto flex items-center justify-between pt-4 border-t border-gray-100">
-                    <span
-                      className={`text-lg font-bold ${
-                        workshop.price === 0 ? 'text-green-600' : 'text-gray-900'
-                      }`}
-                    >
-                      {workshop.price === 0 ? 'Free' : `₹${workshop.price.toLocaleString()}`}
-                    </span>
-                    <button
-                      onClick={() => handleRegister(workshop)}
-                      className="px-5 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium text-sm"
-                    >
-                      Register
-                    </button>
-                  </div>
-                </div>
-              </div>
+            {upcoming.map((workshop) => (
+              <WorkshopCard key={workshop.id} workshop={workshop} past={false} />
             ))}
           </div>
         ) : (
           <div className="text-center py-20">
             <AcademicCapIcon className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">No workshops match your filters</h3>
-            <p className="text-gray-500 mb-6">Try adjusting the search or filters above.</p>
+            <h3 className="text-xl font-semibold text-gray-700 mb-2">No upcoming workshops match</h3>
+            <p className="text-gray-500 mb-6">
+              New workshops are added regularly. Try other filters, or ask us on WhatsApp at +91-9999778321.
+            </p>
             <button
               onClick={() => {
                 setSearch('');
@@ -400,113 +389,20 @@ export default function WorkshopsPageClient() {
             </button>
           </div>
         )}
+
+        {past.length > 0 && (
+          <section className="mt-14" aria-labelledby="past-workshops">
+            <h2 id="past-workshops" className="text-2xl font-bold text-gray-900 mb-2">Completed workshops</h2>
+            <p className="text-gray-600 mb-6">These have already taken place and are kept here for reference.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {past.map((workshop) => (
+                <WorkshopCard key={workshop.id} workshop={workshop} past />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
-      {/* Registration Modal */}
-      {selectedWorkshop && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md relative">
-            <button
-              onClick={closeModal}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
-              aria-label="Close modal"
-            >
-              <XMarkIcon className="h-6 w-6" />
-            </button>
-
-            {submitted ? (
-              <div className="p-8 text-center">
-                <CheckCircleIcon className="h-16 w-16 text-green-500 mx-auto mb-4" />
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Registration Confirmed!</h2>
-                <p className="text-gray-600 mb-1">
-                  You have successfully registered for:
-                </p>
-                <p className="font-semibold text-green-700 mb-4">{selectedWorkshop.title}</p>
-                <p className="text-sm text-gray-500 mb-6">
-                  A confirmation will be sent to your email. See you on{' '}
-                  {new Date(selectedWorkshop.date).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })}
-                  !
-                </p>
-                <button
-                  onClick={closeModal}
-                  className="w-full py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
-                >
-                  Done
-                </button>
-              </div>
-            ) : (
-              <div className="p-8">
-                <h2 className="text-xl font-bold text-gray-900 mb-1">Register for Workshop</h2>
-                <p className="text-sm text-gray-500 mb-5 line-clamp-1">{selectedWorkshop.title}</p>
-
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Full Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      name="name"
-                      value={form.name}
-                      onChange={handleFormChange}
-                      required
-                      placeholder="e.g. Ramesh Kumar"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Phone Number <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      value={form.phone}
-                      onChange={handleFormChange}
-                      required
-                      placeholder="10-digit mobile number"
-                      pattern="[6-9][0-9]{9}"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Email Address <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={form.email}
-                      onChange={handleFormChange}
-                      required
-                      placeholder="you@example.com"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-sm text-gray-600">
-                    <span>Workshop Fee:</span>
-                    <span className={`font-semibold ${selectedWorkshop.price === 0 ? 'text-green-600' : 'text-gray-900'}`}>
-                      {selectedWorkshop.price === 0 ? 'Free' : `₹${selectedWorkshop.price.toLocaleString()}`}
-                    </span>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
-                  >
-                    Confirm Registration
-                  </button>
-                </form>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

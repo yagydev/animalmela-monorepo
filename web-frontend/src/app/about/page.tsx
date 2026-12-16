@@ -1,15 +1,15 @@
 import type { Metadata } from 'next';
 import {
   ShieldCheckIcon,
-  StarIcon,
   UserGroupIcon,
-  CheckCircleIcon,
   AcademicCapIcon,
-  TruckIcon,
   CalendarDaysIcon,
   SunIcon,
   BuildingStorefrontIcon,
-  ChartBarIcon,
+  LightBulbIcon,
+  HeartIcon,
+  EyeIcon,
+  FlagIcon,
 } from '@heroicons/react/24/outline';
 
 export const metadata: Metadata = {
@@ -19,95 +19,68 @@ export const metadata: Metadata = {
   alternates: { canonical: '/about' },
 };
 
-const teamMembers = [
-  {
-    name: 'Arjun Sharma',
-    role: 'CEO & Co-Founder',
-    bio: '10+ years in agritech, passionate about transforming Indian agriculture through digital innovation.',
-    linkedin: '#',
-  },
-  {
-    name: 'Priya Nair',
-    role: 'CTO',
-    bio: 'Expert in precision farming and IoT, building scalable tech solutions for the farming community.',
-    linkedin: '#',
-  },
-  {
-    name: 'Rajan Patel',
-    role: 'Head of Farmer Relations',
-    bio: 'Former NABARD official with deep roots in rural finance and farmer welfare programmes.',
-    linkedin: '#',
-  },
-  {
-    name: 'Sunita Kumari',
-    role: 'Head of Training & Skilling',
-    bio: 'Dedicated to upskilling farmers in modern agri-practices, digital literacy, and market access.',
-    linkedin: '#',
-  },
+// Copy follows the approved "About Us" draft in the website improvement plan. Do not add
+// user counts, GMV, team profiles or testimonials here unless they are verified and sourced.
+
+const audiences = [
+  'Farmers',
+  'Livestock owners',
+  'Traders and buyers',
+  'Farmer producer organisations (FPOs)',
+  'Equipment suppliers',
+  'Seed and input businesses',
+  'Agricultural experts and institutions',
+  'Rural entrepreneurs',
 ];
 
-const values = [
+const commitments = [
   {
     icon: UserGroupIcon,
-    title: 'Farmer First',
-    description:
-      'Every feature, policy, and decision is made with the farmer\'s benefit and livelihood at the centre.',
+    title: 'Farmer-centric development',
+    description: 'We build features around what farmers and livestock owners actually need.',
   },
   {
     icon: ShieldCheckIcon,
-    title: 'Transparency',
+    title: 'Transparent information',
     description:
-      'Fair pricing, open ratings, and honest information so every stakeholder can trust the platform.',
+      'We aim to show where information comes from and when it was last checked, and to say clearly what we do not do.',
   },
   {
-    icon: StarIcon,
-    title: 'Technology for Good',
-    description:
-      'We harness IoT, AI, and mobile to solve real agricultural challenges — not just for profit.',
+    icon: LightBulbIcon,
+    title: 'Responsible innovation',
+    description: 'We use technology where it helps, and keep people in the loop for advice that matters.',
   },
   {
-    icon: CheckCircleIcon,
-    title: 'Community Driven',
-    description:
-      'Built with inputs from farmer cooperatives, SHGs, and agri-entrepreneurs across India.',
+    icon: HeartIcon,
+    title: 'Accessible technology',
+    description: 'Simple pages that work on low-cost phones and slow connections, in Hindi and English.',
   },
-];
-
-const milestones = [
-  { year: '2021', event: 'KisaanMela founded in Pune to bridge the farm-to-market gap' },
-  { year: '2022', event: 'Launched in 8 states with 2,000+ farmer registrations' },
-  { year: '2023', event: 'Integrated government scheme guidance and mela event management' },
-  { year: '2024', event: '50,000+ products listed, ₹12 crore GMV milestone reached' },
-  { year: '2025', event: 'Pan-India expansion with 28 states and 1 lakh+ farmers onboarded' },
-];
-
-const stats = [
-  { number: '1,00,000+', label: 'Farmers', icon: UserGroupIcon },
-  { number: '50,000+', label: 'Products Listed', icon: BuildingStorefrontIcon },
-  { number: '500+', label: 'Mela Events', icon: CalendarDaysIcon },
-  { number: '₹12 Cr+', label: 'GMV Achieved', icon: ChartBarIcon },
 ];
 
 const services = [
   {
     icon: BuildingStorefrontIcon,
     title: 'Marketplace',
-    description: 'Buy and sell agri produce, equipment, seeds, and inputs directly — no middlemen.',
+    description: 'List and find livestock and farm products, and contact sellers directly.',
+    href: '/marketplace',
   },
   {
     icon: CalendarDaysIcon,
-    title: 'Mela Events',
-    description: 'Discover and participate in agricultural melas, exhibitions, and trade fairs near you.',
+    title: 'Kisan Melas',
+    description: 'Discover agricultural melas, exhibitions and trade fairs.',
+    href: '/events',
   },
   {
     icon: AcademicCapIcon,
-    title: 'Training & Schemes',
-    description: 'Access government scheme guidance, subsidies, and skilling programmes in one place.',
+    title: 'Schemes & Learning',
+    description: 'Plain-language guides to government schemes and farming practices, with links to official sources.',
+    href: '/schemes',
   },
   {
     icon: SunIcon,
-    title: 'Weather & Crop Advisory',
-    description: 'Hyper-local weather forecasts and AI-powered crop advisory for better farm decisions.',
+    title: 'Livestock guides',
+    description: 'Practical guides to buying, selling and caring for cattle, buffaloes and goats.',
+    href: '/marketplace/livestock/guide',
   },
 ];
 
@@ -120,195 +93,121 @@ export default function AboutPage() {
           <div className="text-center">
             <h1 className="text-4xl lg:text-5xl font-bold mb-6">About KisaanMela</h1>
             <p className="text-xl text-green-100 max-w-3xl mx-auto">
-              Empowering Indian farmers through a digital marketplace, direct market access, and
-              comprehensive government scheme guidance — so every farmer can thrive.
+              KisaanMela is a digital initiative designed to bring farmers, buyers, agricultural
+              businesses, service providers and farming communities together.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Mission Section */}
+      {/* Who we are */}
+      <section className="py-20 bg-gray-50">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl font-bold text-gray-900 mb-6">Who we are</h2>
+          <p className="text-lg text-gray-600 mb-10">
+            Our goal is to simplify agricultural market access, improve awareness of government
+            programmes, promote modern farming practices and create opportunities for rural
+            entrepreneurs.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="bg-white rounded-2xl p-8 shadow-sm">
+              <div className="flex items-center gap-3 mb-4">
+                <FlagIcon className="h-7 w-7 text-green-600" />
+                <h3 className="text-2xl font-bold text-gray-900">Mission</h3>
+              </div>
+              <p className="text-gray-600">
+                Make agricultural information, market opportunities and farming resources more
+                accessible to Indian farmers.
+              </p>
+            </div>
+            <div className="bg-white rounded-2xl p-8 shadow-sm">
+              <div className="flex items-center gap-3 mb-4">
+                <EyeIcon className="h-7 w-7 text-green-600" />
+                <h3 className="text-2xl font-bold text-gray-900">Vision</h3>
+              </div>
+              <p className="text-gray-600">
+                Build an inclusive and trusted digital agricultural ecosystem supporting sustainable
+                farming and stronger farmer livelihoods.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Who it is for */}
+      <section className="py-20 bg-white">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl font-bold text-gray-900 mb-6">Who KisaanMela is for</h2>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {audiences.map((a) => (
+              <li key={a} className="flex items-center gap-3 text-gray-700">
+                <span className="h-2 w-2 rounded-full bg-green-600" aria-hidden="true" />
+                {a}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Commitment */}
       <section className="py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-6">Our Mission</h2>
-              <p className="text-lg text-gray-600 mb-6">
-                At KisaanMela, we believe that every Indian farmer deserves fair prices, broader markets,
-                and the tools to compete in a modern economy. Our mission is to remove the friction between
-                farm and market — connecting farmers directly with buyers, vendors, and the government
-                support they are entitled to.
-              </p>
-              <p className="text-lg text-gray-600 mb-8">
-                Whether it is selling a harvest, booking a stall at a kisan mela, or finding the right
-                subsidy scheme, KisaanMela makes it simple, transparent, and accessible from any device.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <a
-                  href="/marketplace"
-                  className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg font-semibold transition-colors duration-200 text-center"
-                >
-                  Explore Marketplace
-                </a>
-                <a
-                  href="/contact"
-                  className="border-2 border-green-600 text-green-600 hover:bg-green-600 hover:text-white px-8 py-3 rounded-lg font-semibold transition-colors duration-200 text-center"
-                >
-                  Contact Us
-                </a>
-              </div>
-            </div>
-            <div className="relative">
-              <div className="bg-white rounded-2xl p-8 shadow-lg">
-                <h3 className="text-2xl font-bold text-gray-900 mb-6">Why KisaanMela?</h3>
-                <div className="space-y-4">
-                  {values.map((value, index) => (
-                    <div key={index} className="flex items-start">
-                      <div className="flex-shrink-0">
-                        <value.icon className="h-6 w-6 text-green-600" />
-                      </div>
-                      <div className="ml-4">
-                        <h4 className="text-lg font-semibold text-gray-900">{value.title}</h4>
-                        <p className="text-gray-600">{value.description}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Our commitment</h2>
           </div>
-        </div>
-      </section>
-
-      {/* Stats Section */}
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Our Impact</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Numbers that reflect our commitment to Indian agriculture
-            </p>
-          </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {stats.map((stat, index) => (
-              <div key={index} className="text-center">
-                <div className="flex justify-center mb-4">
-                  <stat.icon className="h-12 w-12 text-green-600" />
-                </div>
-                <div className="text-3xl lg:text-4xl font-bold text-green-600 mb-2">
-                  {stat.number}
-                </div>
-                <div className="text-gray-600 font-medium">{stat.label}</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {commitments.map((c) => (
+              <div key={c.title} className="bg-white rounded-lg p-6 shadow-sm">
+                <c.icon className="h-10 w-10 text-green-600 mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">{c.title}</h3>
+                <p className="text-gray-600">{c.description}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Team Section */}
-      <section className="py-20 bg-gray-50">
+      {/* What we offer */}
+      <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Meet Our Team</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Agriculture enthusiasts and technologists working to transform India&apos;s farming ecosystem
-            </p>
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">What you can do on KisaanMela</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {teamMembers.map((member, index) => (
-              <div
-                key={index}
-                className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-lg transition-shadow duration-200"
+            {services.map((service) => (
+              <a
+                key={service.title}
+                href={service.href}
+                className="text-center p-6 bg-gray-50 rounded-lg hover:shadow-md transition-shadow duration-200"
               >
-                <div className="h-48 bg-gradient-to-br from-green-100 to-green-200 flex items-center justify-center">
-                  <UserGroupIcon className="h-16 w-16 text-green-600" />
-                </div>
-                <div className="p-6">
-                  <h3 className="text-xl font-semibold text-gray-900 mb-1">{member.name}</h3>
-                  <p className="text-green-600 font-medium mb-3">{member.role}</p>
-                  <p className="text-gray-600 text-sm mb-4">{member.bio}</p>
-                  <a
-                    href={member.linkedin}
-                    className="text-green-600 hover:text-green-700 font-medium text-sm"
-                  >
-                    Connect on LinkedIn →
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Timeline Section */}
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Our Journey</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              From a Pune startup to a pan-India agricultural platform
-            </p>
-          </div>
-          <div className="relative">
-            <div className="absolute left-1/2 transform -translate-x-1/2 w-1 h-full bg-green-200"></div>
-            <div className="space-y-12">
-              {milestones.map((milestone, index) => (
-                <div
-                  key={index}
-                  className={`flex items-center ${index % 2 === 0 ? 'flex-row' : 'flex-row-reverse'}`}
-                >
-                  <div
-                    className={`w-1/2 ${index % 2 === 0 ? 'pr-8 text-right' : 'pl-8 text-left'}`}
-                  >
-                    <div className="bg-white rounded-lg shadow-sm p-6">
-                      <div className="text-green-600 font-bold text-lg mb-2">{milestone.year}</div>
-                      <p className="text-gray-700">{milestone.event}</p>
-                    </div>
-                  </div>
-                  <div className="w-4 h-4 bg-green-600 rounded-full border-4 border-white shadow-lg z-10"></div>
-                  <div className="w-1/2"></div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Services CTA Section */}
-      <section className="py-20 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">What We Offer</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              End-to-end solutions for the Indian agricultural ecosystem
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {services.map((service, index) => (
-              <div key={index} className="text-center p-6 bg-white rounded-lg shadow-sm">
                 <service.icon className="h-12 w-12 text-green-600 mx-auto mb-4" />
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">{service.title}</h3>
                 <p className="text-gray-600">{service.description}</p>
-              </div>
+              </a>
             ))}
           </div>
+          <p className="mt-10 text-center text-sm text-gray-500 max-w-3xl mx-auto">
+            KisaanMela is an independent platform and is not affiliated with any government
+            department. Buyers and sellers deal with each other directly; please read our{' '}
+            <a href="/safety" className="text-green-700 underline">safety guidance</a> before you
+            buy or sell.
+          </p>
         </div>
       </section>
 
       {/* Join CTA */}
       <section className="py-20 bg-green-600 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-bold mb-4">Ready to Join the KisaanMela Community?</h2>
+          <h2 className="text-3xl font-bold mb-4">Join the KisaanMela community</h2>
           <p className="text-xl text-green-100 mb-8 max-w-2xl mx-auto">
-            Whether you are a farmer looking for better prices, a buyer sourcing fresh produce, or a
-            vendor offering agri-services — KisaanMela is your platform.
+            Whether you are a farmer, a buyer, or a business serving agriculture, you can join for free.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a
               href="/register"
               className="bg-white text-green-600 hover:bg-gray-100 px-8 py-4 rounded-lg text-lg font-semibold transition-colors duration-200"
             >
-              Get Started
+              Join for Free
             </a>
             <a
               href="/contact"
