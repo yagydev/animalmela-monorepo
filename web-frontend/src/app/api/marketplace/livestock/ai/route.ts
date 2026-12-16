@@ -24,7 +24,7 @@ function getMockReply(message: string): string {
   if (msg.match(/feed|चारा|ration|khana|fodder/)) {
     return "Standard ration: 10–12 kg green fodder + 4–5 kg dry straw + 3–4 kg concentrate per day for a 400kg cow. Increase concentrate by 1 kg per extra 3 litres of milk. Try our 🌾 Feed Calculator for exact amounts!";
   }
-  return "Namaste! 🙏 That's a great question. For best results: maintain regular health checkups, document milk yield daily, and keep your listing updated on KisaanMela. Our verified sellers get 3× more enquiries! Ask me anything about pricing, health, or breeds.";
+  return "Namaste! 🙏 That's a great question. For best results: maintain regular health checkups, document milk yield daily, and keep your listing updated on KisaanMela. Ask me anything about pricing, health, or breeds.";
 }
 
 export async function POST(request: NextRequest) {

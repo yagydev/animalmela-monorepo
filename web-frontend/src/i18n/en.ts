@@ -267,7 +267,7 @@ const en = {
 
   events: {
     title: 'Kisan melas & krishi events',
-    lead: 'Browse fairs across states: mandi locations, dates, crop focus and expected crowds.',
+    lead: 'Browse fairs by state: mandi locations, dates, crop focus, and whether each mela has been verified.',
     registerMela: 'Register your mela',
     upcomingOnly: 'Upcoming only',
     bookStall: 'Book a stall',
@@ -294,6 +294,15 @@ const en = {
     defaultDescription: 'Join us at this agricultural fair.',
     locationTba: 'Location to be announced',
     visitors: '~{{n}} visitors',
+    usuallyIn: 'Usually held in {{month}}',
+    datesNotConfirmed: 'Dates not confirmed',
+    status: {
+      confirmed: 'Confirmed',
+      tentative: 'Tentative',
+      postponed: 'Postponed',
+      cancelled: 'Cancelled',
+      unverified: 'Not yet verified',
+    },
   },
 
   market: {
@@ -373,10 +382,10 @@ const en = {
   },
 
   footerX: {
-    f1t: 'Trusted marketplace', f1d: 'Verified farmers and vendors',
+    f1t: 'Reviewed listings', f1d: 'Every livestock listing is checked by our team before it goes live',
     f2t: 'Friendly support', f2d: 'Help for farmers and vendors on phone and WhatsApp during business hours',
-    f3t: 'Secure transactions', f3d: 'Safe payment processing',
-    f4t: 'Community verified', f4d: 'Real reviews from farmers and experts',
+    f3t: 'Direct deals', f3d: 'Buyers and sellers deal directly, with no middleman fee',
+    f4t: 'Report a problem', f4d: 'Report any listing; our team reviews every report',
     company: 'Company',
     learning: 'Learning & Events',
     legal: 'Legal',

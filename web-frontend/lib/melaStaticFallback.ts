@@ -68,7 +68,9 @@ export function getStaticMelaEventsForListing(): CmsEventListItem[] {
   return rows.map((r, index) => {
     const { start, end } = upcomingDatesForMonth(r.month);
     const slugBase = `${slugify(r.name)}-${slugify(r.city)}`;
-    const description = `${r.type} — ${r.mandi}, ${r.city}. Typical attendance ~${Number(r.visitors).toLocaleString('en-IN')} visitors. Recurring mela in ${r.month}.`;
+    // Only the usual month is known for these melas. The dates below exist so lists can be sorted;
+    // `datesConfirmed: false` keeps them off cards, detail pages and structured data.
+    const description = `${r.type} mela at ${r.mandi}, ${r.city}, usually held in ${r.month}. Dates for this year are not confirmed yet.`;
     return {
       title: r.name,
       slug: slugBase,
@@ -87,6 +89,7 @@ export function getStaticMelaEventsForListing(): CmsEventListItem[] {
         alt: r.name,
       },
       status: 'published',
+      verification: { datesConfirmed: false },
       featured: r.visitors >= 40000,
       tags: [r.type, r.state, r.city, r.mandi, r.month, 'mela', 'seed-mela', r.source || 'seed'],
       melaMeta: {

@@ -27,150 +27,76 @@ export default function HowItWorksPage() {
         <div className="text-center mb-16">
           <h1 className="text-4xl font-bold text-gray-900 mb-4">How Kisaan Mela Works</h1>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Connecting India's farming community through a simple, secure, and efficient platform
+            A simple place for farmers to buy and sell livestock directly, and to find kisan melas
           </p>
         </div>
 
-        {/* Steps Section */}
+        {/* Steps */}
         <div className="grid md:grid-cols-3 gap-8 mb-16">
-          {/* Step 1 */}
-          <div className="bg-white rounded-lg shadow-lg p-8 text-center">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <span className="text-2xl font-bold text-green-600">1</span>
+          {[
+            {
+              n: 1,
+              title: 'Sign in with your phone',
+              body: 'Sign in with your mobile number or email and a one-time code (OTP). Choose whether you are buying or selling.',
+            },
+            {
+              n: 2,
+              title: 'List or browse',
+              body: 'Sellers list animals with photos, breed, age, milk yield and price; our team reviews each listing before it goes live. Buyers filter by animal, breed, state and price.',
+            },
+            {
+              n: 3,
+              title: 'Talk, inspect, then decide',
+              body: 'Buyers contact sellers through the enquiry form or WhatsApp, see the animal in person, and pay the seller directly. Kisaan Mela does not handle livestock payments.',
+            },
+          ].map((step) => (
+            <div key={step.n} className="bg-white rounded-lg shadow-lg p-8 text-center">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <span className="text-2xl font-bold text-green-700">{step.n}</span>
+              </div>
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">{step.title}</h2>
+              <p className="text-gray-600">{step.body}</p>
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">Create Your Account</h3>
-            <p className="text-gray-600">
-              Sign up as a farmer, buyer, or service provider. Complete your profile with 
-              necessary details and verification documents.
-            </p>
-          </div>
-
-          {/* Step 2 */}
-          <div className="bg-white rounded-lg shadow-lg p-8 text-center">
-            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <span className="text-2xl font-bold text-blue-600">2</span>
-            </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">List or Browse</h3>
-            <p className="text-gray-600">
-              Farmers can list their livestock with photos and details. Buyers can browse 
-              and search for animals based on location, breed, and price.
-            </p>
-          </div>
-
-          {/* Step 3 */}
-          <div className="bg-white rounded-lg shadow-lg p-8 text-center">
-            <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <span className="text-2xl font-bold text-purple-600">3</span>
-            </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">Connect & Trade</h3>
-            <p className="text-gray-600">
-              Use our secure messaging system to negotiate. Complete transactions with 
-              built-in payment protection and delivery coordination.
-            </p>
-          </div>
+          ))}
         </div>
 
-        {/* Features Section */}
+        {/* What Kisaan Mela does — and doesn't — do */}
         <div className="bg-white rounded-lg shadow-lg p-8 mb-16">
-          <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">Platform Features</h2>
-          
+          <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">What you get</h2>
           <div className="grid md:grid-cols-2 gap-8">
-            {/* For Farmers */}
             <div>
-              <h3 className="text-2xl font-semibold text-green-600 mb-6">For Farmers</h3>
-              <ul className="space-y-4">
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3">✓</span>
-                  <span className="text-gray-700">List unlimited livestock with photos and details</span>
+              <h3 className="text-2xl font-semibold text-green-700 mb-6">For sellers</h3>
+              <ul className="space-y-3 text-gray-700">
+                <li>✓ Free livestock listings with photos and details</li>
+                <li>✓ Enquiries from buyers by form and WhatsApp</li>
+                <li>
+                  ✓ An optional <a href="/seller-verification" className="text-green-700 underline">Verified badge</a> after our team reviews your listing
                 </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3">✓</span>
-                  <span className="text-gray-700">Reach buyers across India</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3">✓</span>
-                  <span className="text-gray-700">Get fair market prices for your animals</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3">✓</span>
-                  <span className="text-gray-700">Access veterinary and transport services</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-3">✓</span>
-                  <span className="text-gray-700">Secure payment processing</span>
-                </li>
+                <li>✓ A dashboard with views and enquiries for each listing</li>
+                <li>✓ Optional Featured boost for more visibility</li>
               </ul>
             </div>
-
-            {/* For Buyers */}
             <div>
-              <h3 className="text-2xl font-semibold text-blue-600 mb-6">For Buyers</h3>
-              <ul className="space-y-4">
-                <li className="flex items-start">
-                  <span className="text-blue-500 mr-3">✓</span>
-                  <span className="text-gray-700">Browse verified livestock listings</span>
+              <h3 className="text-2xl font-semibold text-blue-700 mb-6">For buyers</h3>
+              <ul className="space-y-3 text-gray-700">
+                <li>✓ Listings reviewed by our team before they appear</li>
+                <li>✓ Filters for animal, breed, state, milk yield and price</li>
+                <li>✓ Direct contact with the seller, no middleman fee</li>
+                <li>
+                  ✓ A <a href="/marketplace/livestock/price-guide" className="text-green-700 underline">price guide</a> and a{' '}
+                  <a href="/buyer-safety" className="text-green-700 underline">buyer safety checklist</a>
                 </li>
-                <li className="flex items-start">
-                  <span className="text-blue-500 mr-3">✓</span>
-                  <span className="text-gray-700">Filter by location, breed, age, and price</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-blue-500 mr-3">✓</span>
-                  <span className="text-gray-700">Direct communication with farmers</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-blue-500 mr-3">✓</span>
-                  <span className="text-gray-700">Arrange transport and insurance</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-blue-500 mr-3">✓</span>
-                  <span className="text-gray-700">Purchase protection guarantee</span>
-                </li>
+                <li>✓ A Report button on every listing</li>
               </ul>
             </div>
           </div>
-        </div>
-
-        {/* Services Section */}
-        <div className="bg-white rounded-lg shadow-lg p-8 mb-16">
-          <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">Additional Services</h2>
-          
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* Veterinary Services */}
-            <div className="text-center">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-2xl">🏥</span>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">Veterinary Care</h3>
-              <p className="text-gray-600">
-                Connect with qualified veterinarians for health checkups, vaccinations, 
-                and emergency care for your livestock.
-              </p>
-            </div>
-
-            {/* Transport Services */}
-            <div className="text-center">
-              <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-2xl">🚛</span>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">Transport</h3>
-              <p className="text-gray-600">
-                Arrange safe and reliable transportation for your livestock with 
-                experienced drivers and proper vehicles.
-              </p>
-            </div>
-
-            {/* Insurance */}
-            <div className="text-center">
-              <div className="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-2xl">🛡️</span>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-3">Insurance</h3>
-              <p className="text-gray-600">
-                Protect your investment with comprehensive livestock insurance 
-                covering health, transport, and market risks.
-              </p>
-            </div>
+          <div className="mt-10 rounded-lg border border-amber-200 bg-amber-50 p-6 text-gray-800">
+            <h3 className="text-lg font-semibold text-gray-900">What Kisaan Mela does not do</h3>
+            <p className="mt-2">
+              We don&apos;t hold payments, offer escrow or a purchase guarantee, inspect animals, or arrange transport,
+              insurance or veterinary care. Deals are between buyer and seller, so always see the animal before paying.
+              See <a href="/refund-policy" className="text-green-700 underline">payments &amp; refunds</a>.
+            </p>
           </div>
         </div>
 
@@ -193,7 +119,7 @@ export default function HowItWorksPage() {
         <div className="bg-gradient-to-r from-green-600 to-blue-600 rounded-lg shadow-lg p-8 text-center text-white">
           <h2 className="text-3xl font-bold mb-4">Ready to Get Started?</h2>
           <p className="text-xl mb-8">
-            Join thousands of farmers and buyers already using Kisaan Mela
+            Listing your animal is free
           </p>
           <div className="space-x-4">
             <a 

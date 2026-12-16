@@ -115,12 +115,12 @@ export default function ContactPage() {
     {
       question: 'How do I book a stall at a KisaanMela event?',
       answer:
-        'Browse upcoming Mela Events, select your preferred event, and choose an available stall size. Pay the stall fee online to confirm your booking. You will receive a confirmation and event details by email and SMS.',
+        'Choose a mela under Events and send a stall request from Book a Stall. Kisaan Mela does not take stall fees online: the organiser confirms the booking and any fee directly with you.',
     },
     {
-      question: 'What is the return/dispute policy for marketplace orders?',
+      question: 'Can I get a refund?',
       answer:
-        'Buyers can raise a dispute within 48 hours of delivery if the product does not match the listing description. Our support team mediates between buyer and seller, and eligible cases receive a refund within 5–7 business days.',
+        'Livestock is paid for directly between buyer and seller, so Kisaan Mela cannot refund it. For orders paid online, contact us with your order ID and we will check it with the seller and the payment provider. See the payments and refunds page (/refund-policy) for details.',
     },
   ];
 

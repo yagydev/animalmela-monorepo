@@ -54,6 +54,18 @@ export const routeMatrix: RouteMatrixItem[] = [
   { path: '/about', label: 'About Kisan Mela', roles: allRoles, feature: 'core', owner: 'web-frontend' },
   { path: '/privacy', label: 'Privacy Policy', roles: allRoles, feature: 'legal', owner: 'web-frontend' },
   { path: '/terms', label: 'Terms of Use', roles: allRoles, feature: 'legal', owner: 'web-frontend' },
+  { path: '/help', label: 'Help Centre', roles: allRoles, feature: 'core', owner: 'web-frontend' },
+  { path: '/how-it-works', label: 'How It Works', roles: allRoles, feature: 'core', owner: 'web-frontend' },
+  { path: '/safety', label: 'Safety', roles: allRoles, feature: 'legal', owner: 'web-frontend' },
+  { path: '/buyer-safety', label: 'Buyer Safety', roles: allRoles, feature: 'legal', owner: 'web-frontend' },
+  { path: '/seller-verification', label: 'Seller Verification', roles: allRoles, feature: 'legal', owner: 'web-frontend' },
+  { path: '/refund-policy', label: 'Payments & Refunds', roles: allRoles, feature: 'legal', owner: 'web-frontend' },
+  { path: '/grievance', label: 'Complaints & Grievances', roles: allRoles, feature: 'legal', owner: 'web-frontend' },
+  { path: '/data-sources', label: 'Our Data Sources', roles: allRoles, feature: 'core', owner: 'web-frontend' },
+  { path: '/editorial-policy', label: 'Editorial Policy', roles: allRoles, feature: 'core', owner: 'web-frontend' },
+  { path: '/ai-disclaimer', label: 'AI Disclaimer', roles: allRoles, feature: 'legal', owner: 'web-frontend' },
+  { path: '/advertising-policy', label: 'Advertising Policy', roles: allRoles, feature: 'legal', owner: 'web-frontend' },
+  { path: '/partnerships', label: 'Partnerships', roles: allRoles, feature: 'core', owner: 'web-frontend' },
   { path: '/login', label: 'Sign In', roles: allRoles, feature: 'account', owner: 'web-frontend' },
   { path: '/register', label: 'Sign Up', roles: allRoles, feature: 'account', owner: 'web-frontend' }
 ];
@@ -106,8 +118,18 @@ export const footerMatrix = {
   ],
   events: ['/events/upcoming', '/events/past', '/events/gallery', '/vendors/book-stall', '/events/register'],
   learning: ['/training/workshops', '/training/subsidies', '/training/tech', '/news/farmer-stories', '/news/innovation'],
-  company: ['/about', '/contact', '/news'],
-  legal: ['/privacy', '/terms']
+  company: ['/about', '/how-it-works', '/contact', '/help', '/news', '/partnerships', '/data-sources', '/editorial-policy'],
+  legal: [
+    '/safety',
+    '/buyer-safety',
+    '/seller-verification',
+    '/refund-policy',
+    '/grievance',
+    '/ai-disclaimer',
+    '/advertising-policy',
+    '/privacy',
+    '/terms'
+  ]
 } as const;
 
 const routeMap = new Map(routeMatrix.map((item) => [item.path, item]));

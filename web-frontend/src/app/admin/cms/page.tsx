@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Head from 'next/head';
+import type { EventVerification } from '@/lib/cmsEventTypes';
+import { VerifyEventDialog } from './VerifyEventDialog';
 
 interface Event {
   _id: string;
@@ -31,6 +33,7 @@ interface Event {
   status: 'draft' | 'published' | 'archived';
   featured: boolean;
   tags: string[];
+  verification?: EventVerification;
 }
 
 interface Vendor {
@@ -96,6 +99,7 @@ export default function CMSAdmin() {
   const [loading, setLoading] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
   const [showForm, setShowForm] = useState(false);
+  const [verifying, setVerifying] = useState<Event | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -204,6 +208,7 @@ export default function CMSAdmin() {
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Verified</th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
           </tr>
         </thead>
@@ -232,7 +237,19 @@ export default function CMSAdmin() {
                   {event.status}
                 </span>
               </td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                {event.verification?.lastVerified ? (
+                  <>
+                    {event.verification.eventStatus} · {new Date(event.verification.lastVerified).toLocaleDateString('en-IN')}
+                  </>
+                ) : (
+                  <span className="text-amber-700">Not verified</span>
+                )}
+              </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                <button onClick={() => setVerifying(event)} className="text-green-700 hover:text-green-900">
+                  Verify
+                </button>
                 <button
                   onClick={() => handleEdit(event)}
                   className="text-indigo-600 hover:text-indigo-900"
@@ -471,6 +488,16 @@ export default function CMSAdmin() {
           </div>
         </div>
       </div>
+      {verifying && (
+        <VerifyEventDialog
+          event={verifying}
+          onClose={() => setVerifying(null)}
+          onSaved={() => {
+            setVerifying(null);
+            fetchData();
+          }}
+        />
+      )}
     </>
   );
 }

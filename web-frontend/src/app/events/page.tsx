@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { EventCard } from '@/components/events/EventCard';
 import { T } from '@/components/i18n/T';
 import { fetchPublishedEvents, sortEventsForListing, type CmsEventListItem } from '@/lib/cmsEvents';
+import { eventYears, groupEventsByState, isPastEvent } from '@/lib/events/eventVerification';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Agricultural Events & Fairs | KisaanMela',
     description: 'Discover kisan melas and agricultural fairs across India.',
-    url: 'https://www.kisanmela.com/events',
+    url: 'https://www.kisaanmela.com/events',
     siteName: 'KisaanMela',
     type: 'website',
   },
@@ -32,7 +33,11 @@ function uniqueStates(events: CmsEventListItem[]) {
 
 export default async function EventsPage() {
   const raw = await fetchPublishedEvents();
-  const events = sortEventsForListing(raw);
+  // Past melas live in the archive (/events/past), not on the main list.
+  const events = sortEventsForListing(raw.filter((e) => !isPastEvent(e)));
+  const pastCount = raw.length - events.length;
+  const states = groupEventsByState(raw);
+  const years = eventYears(raw);
   const featured = events.filter((e) => e.featured);
   const others = events.filter((e) => !e.featured);
   const total = events.length;
@@ -96,9 +101,46 @@ export default async function EventsPage() {
             </Link>
             <Link href="/events/past" className="rounded-lg bg-white px-3 py-2 text-gray-700 shadow ring-1 ring-gray-200 hover:bg-gray-50">
               <T k="events.past" />
+              {pastCount > 0 ? ` (${pastCount})` : ''}
             </Link>
           </div>
         </div>
+
+        {(states.length > 0 || years.length > 0) && (
+          <nav aria-label="Browse melas" className="mb-8 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-200">
+            {states.length > 0 && (
+              <>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Melas by state</h2>
+                <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+                  {states.map((s) => (
+                    <li key={s.slug}>
+                      <Link
+                        href={`/events/${s.slug}`}
+                        className="inline-flex min-h-10 items-center rounded-lg bg-green-50 px-3 text-green-900 hover:bg-green-100"
+                      >
+                        {s.name} <span className="ml-1 text-green-700">({s.events.length})</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {years.length > 0 && (
+              <>
+                <h2 className="mt-5 text-sm font-semibold uppercase tracking-wide text-gray-500">Melas by year</h2>
+                <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+                  {years.map((y) => (
+                    <li key={y}>
+                      <Link href={`/events/${y}`} className="inline-flex min-h-10 items-center rounded-lg bg-gray-100 px-3 text-gray-800 hover:bg-gray-200">
+                        {y}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </nav>
+        )}
 
         {total === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">

@@ -14,8 +14,8 @@ export function middleware(request: NextRequest) {
   // Protected routes that require authentication
   const protectedRoutes = ['/profile', '/settings', '/dashboard', '/seller', '/admin', '/orders', '/listing/create', '/listing/edit'];
   
-  // Check if the current path is protected
-  const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
+  // Match whole path segments: '/seller' protects '/seller' and '/seller/…', not public pages like '/seller-verification'.
+  const isProtectedRoute = protectedRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
   if (isProtectedRoute && !token) {
     // Redirect to login page if not authenticated

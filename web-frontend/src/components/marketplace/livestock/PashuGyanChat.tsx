@@ -80,7 +80,12 @@ export function PashuGyanChat({ listingContext }: { listingContext?: string }) {
             <div className="flex items-center justify-between rounded-t-2xl bg-green-600 px-4 py-3">
               <div>
                 <p className="font-bold text-white text-sm">🐄 PashuGyan AI</p>
-                <p className="text-xs text-green-100">Livestock expert • Always available</p>
+                <p className="text-xs text-green-100">
+                  AI answers, not a vet ·{' '}
+                  <a href="/ai-disclaimer" className="underline hover:text-white">
+                    About
+                  </a>
+                </p>
               </div>
               <button type="button" onClick={() => setOpen(false)}
                 className="flex h-7 w-7 items-center justify-center rounded-full bg-green-700 text-white hover:bg-green-800 text-sm">
