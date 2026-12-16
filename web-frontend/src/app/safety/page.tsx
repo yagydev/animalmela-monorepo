@@ -186,32 +186,26 @@ export default function SafetyPage() {
               Report Issue
             </a>
             <a 
-              href="tel:+91-XXXX-XXXXXX" 
+              href="tel:+919999778321" 
               className="border-2 border-white text-white px-8 py-3 rounded-lg font-semibold hover:bg-white hover:text-red-600 transition-colors inline-block"
             >
-              Emergency Hotline
+              Call Support
             </a>
           </div>
         </div>
 
         {/* Emergency Contacts */}
         <div className="mt-16 bg-white rounded-lg shadow-lg p-8">
-          <h2 className="text-2xl font-bold text-gray-900 text-center mb-8">Emergency Contacts</h2>
-          <div className="grid md:grid-cols-3 gap-6 text-center">
+          <h2 className="text-2xl font-bold text-gray-900 text-center mb-8">Contact Us About Safety</h2>
+          <div className="grid md:grid-cols-2 gap-6 text-center">
             <div>
-              <h3 className="font-semibold text-gray-900 mb-2">Platform Support</h3>
+              <h3 className="font-semibold text-gray-900 mb-2">KisaanMela Support</h3>
               <p className="text-gray-600">support@kisaanmela.com</p>
-              <p className="text-gray-600">+91-XXXX-XXXXXX</p>
+              <p className="text-gray-600">+91-9999778321 (WhatsApp available)</p>
             </div>
             <div>
-              <h3 className="font-semibold text-gray-900 mb-2">Animal Welfare</h3>
-              <p className="text-gray-600">welfare@kisaanmela.com</p>
-              <p className="text-gray-600">+91-XXXX-XXXXXX</p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-900 mb-2">Security Issues</h3>
-              <p className="text-gray-600">security@kisaanmela.com</p>
-              <p className="text-gray-600">+91-XXXX-XXXXXX</p>
+              <h3 className="font-semibold text-gray-900 mb-2">In an emergency</h3>
+              <p className="text-gray-600">If anyone is in danger, call 112 (India emergency number) first.</p>
             </div>
           </div>
         </div>

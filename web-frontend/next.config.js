@@ -107,6 +107,13 @@ const nextConfig = {
       { source: '/marketplace/products', destination: '/marketplace', permanent: true },
       { source: '/marketplace/products/:path*', destination: '/marketplace', permanent: true },
       { source: '/marketplace/auth', destination: '/login', permanent: true },
+      // Old pet-care pages from before KisaanMela was an agriculture site (removed).
+      { source: '/pets', destination: '/marketplace/livestock', permanent: true },
+      { source: '/pets/:path*', destination: '/marketplace/livestock', permanent: true },
+      { source: '/services', destination: '/', permanent: true },
+      { source: '/services/:path*', destination: '/', permanent: true },
+      // The workshop detail page only ever showed one sample workshop (removed).
+      { source: '/training/workshops/:id', destination: '/training/workshops', permanent: false },
     ];
   },
   async headers() {

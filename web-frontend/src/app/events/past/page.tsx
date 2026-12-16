@@ -19,7 +19,7 @@ export default async function PastHighlightsPage() {
   const all = await fetchPublishedEvents();
   const cutoff = startOfToday();
   const past = all
-    .filter((e: CmsEventListItem) => e.date && new Date(e.date) < cutoff)
+    .filter((e: CmsEventListItem) => e.date && new Date(e.endDate || e.date) < cutoff)
     .sort((a, b) => new Date(b.date!).getTime() - new Date(a.date!).getTime());
 
   return (

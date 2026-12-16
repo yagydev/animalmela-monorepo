@@ -25,32 +25,10 @@ export default function SubsidiesPage() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-green-600 mb-2">25+</div>
-              <div className="text-sm text-gray-600">Active Schemes</div>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-blue-600 mb-2">₹50L+</div>
-              <div className="text-sm text-gray-600">Total Benefits</div>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-yellow-600 mb-2">1,250</div>
-              <div className="text-sm text-gray-600">Farmers Helped</div>
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-purple-600 mb-2">95%</div>
-              <div className="text-sm text-gray-600">Success Rate</div>
-            </div>
-          </div>
+        <div className="mb-8 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          KisaanMela is an independent platform and is not affiliated with any government department.
+          Scheme amounts and eligibility change; always confirm on the official portal linked from our{' '}
+          <Link href="/schemes" className="font-medium underline">schemes page</Link> before applying.
         </div>
 
         {/* Featured Schemes */}
@@ -357,8 +335,8 @@ export default function SubsidiesPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                 </svg>
               </div>
-              <h3 className="font-semibold mb-2">24/7 Support</h3>
-              <p className="text-gray-600 text-sm">Round-the-clock support for all your subsidy queries</p>
+              <h3 className="font-semibold mb-2">Help on WhatsApp</h3>
+              <p className="text-gray-600 text-sm">Ask us about subsidy questions on +91-9999778321 during business hours</p>
             </div>
           </div>
           <div className="text-center mt-6">

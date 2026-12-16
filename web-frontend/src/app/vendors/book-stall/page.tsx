@@ -94,7 +94,7 @@ const WHY_EXHIBIT = [
   {
     icon: UsersIcon,
     title: 'Massive Farmer Reach',
-    desc: 'Connect directly with 10,000+ farmers, buyers, and agri-entrepreneurs across each event.',
+    desc: 'Meet farmers, buyers and agri-entrepreneurs face to face at each mela.',
   },
   {
     icon: ChartBarIcon,
@@ -663,10 +663,10 @@ export default function BookStallPage() {
                 Our team is here to help you pick the perfect stall for your business.
               </p>
               <a
-                href="tel:+911800123456"
+                href="tel:+919999778321"
                 className="block text-center bg-white text-green-700 font-semibold text-sm py-2 rounded-lg hover:bg-green-50 transition-colors"
               >
-                Call 1800-123-456
+                Call +91-9999778321
               </a>
             </div>
           </div>

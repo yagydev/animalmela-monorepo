@@ -145,7 +145,7 @@ export default function Header() {
           <div className="flex justify-between items-center py-2">
             <div className="flex items-center space-x-4">
               <span>📞 Helpline: +91-9999778321</span>
-              <span>📧 hello@kisaanmela.com</span>
+              <span>📧 support@kisaanmela.com</span>
             </div>
             <div className="flex items-center space-x-4">
               {/* Language Selector */}

@@ -76,13 +76,6 @@ const featuredWorkshops = [
   }
 ];
 
-const stats = [
-  { label: 'training.s1', value: '50+' },
-  { label: 'training.s2', value: '25+' },
-  { label: 'training.s3', value: '2,500+' },
-  { label: 'training.s4', value: '95%' }
-];
-
 const benefits = [
   {
     icon: UserGroupIcon,
@@ -145,24 +138,6 @@ export default function TrainingPage() {
                 {t('training.viewSubsidies')}
               </Link>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Stats Section */}
-      <div className="bg-white py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((stat, index) => (
-              <div key={index} className="text-center">
-                <div className="text-3xl md:text-4xl font-bold text-green-600 mb-2">
-                  {stat.value}
-                </div>
-                <div className="text-gray-600 font-medium">
-                  {t(stat.label)}
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       </div>
