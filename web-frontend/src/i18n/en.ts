@@ -47,11 +47,13 @@ const en = {
     signInNeeded: 'Sign in',
     viewAll: 'View all',
     g: {
-      buy: { t: 'Buy', d: 'Livestock, tractors, produce and farm inputs' },
-      sell: { t: 'Sell', d: 'Post a free ad and talk to buyers directly' },
-      mela: { t: 'Kisan Mela', d: 'Melas, registration and stall booking' },
-      learn: { t: 'Learn & Schemes', d: 'Government schemes, training and guides' },
-      help: { t: 'Help', d: 'How it works, safety and contact' },
+      marketplace: { t: 'Marketplace', d: 'Buy and sell produce, seeds and farm inputs' },
+      mela: { t: 'Melas', d: 'Melas, registration and stall booking' },
+      livestock: { t: 'Livestock', d: 'Cows, buffaloes and goats: buy, sell and care' },
+      machinery: { t: 'Machinery', d: 'Tractors and implements, new and used' },
+      schemes: { t: 'Schemes', d: 'Government schemes and subsidies' },
+      learning: { t: 'Learning', d: 'Workshops and new farming practices' },
+      community: { t: 'Community', d: 'Farmer stories, news and help' },
     },
     s: {
       browse: 'Browse',
@@ -76,7 +78,6 @@ const en = {
       compare: { t: 'Compare Tractors', d: 'Specs and prices side by side' },
       emi: { t: 'EMI Calculator', d: 'Plan your tractor loan' },
       favorites: { t: 'Saved Listings', d: 'Animals and items you liked' },
-      buySafe: { t: 'Buy Safely', d: 'Tips to avoid fraud' },
       sellCattle: { t: 'Sell Cattle', d: 'List a cow, buffalo or goat' },
       sellEquipment: { t: 'Sell Tractor / Equipment', d: 'Reach buyers in your state' },
       sellItems: { t: 'Sell Crops & Other Items', d: 'Produce, seeds and tools' },
@@ -108,10 +109,10 @@ const en = {
       contact: { t: 'Contact Us', d: 'Call or WhatsApp our team' },
     },
     f: {
-      buy: { t: 'Find animals near you', d: 'Use Near Me to see cattle for sale in your district.', cta: 'Browse livestock' },
-      sell: { t: 'Selling is free', d: 'Post your ad and buyers call or chat with you directly.', cta: 'Post a free ad' },
+      marketplace: { t: 'Selling is free', d: 'Post your ad and buyers call or chat with you directly.', cta: 'Post a free ad' },
       mela: { t: 'Plan your mela visit', d: 'See dates, venues and what is happening at each mela.', cta: 'View all melas' },
-      learn: { t: 'Schemes for you', d: 'Find central and state schemes and how to apply.', cta: 'Explore schemes' },
+      livestock: { t: 'Find animals near you', d: 'Use Near Me to see cattle for sale in your district.', cta: 'Browse livestock' },
+      schemes: { t: 'Schemes for you', d: 'Find central and state schemes and how to apply.', cta: 'Explore schemes' },
     },
   },
 
@@ -133,7 +134,7 @@ const en = {
     toggleMenu: 'Open menu',
   },
 
-  tabs: { home: 'Home', melas: 'Melas', market: 'Market', learn: 'Learn', account: 'Account', signIn: 'Sign in' },
+  tabs: { home: 'Home', melas: 'Melas', market: 'Market', learn: 'Learn', account: 'Profile', signIn: 'Sign in' },
 
   auth: {
     signInTitle: 'Sign in to KisaanMela',
