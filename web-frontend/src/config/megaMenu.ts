@@ -127,6 +127,7 @@ export const megaMenu: MegaMenuGroup[] = [
         items: [
           { id: 'priceGuide', href: '/marketplace/livestock/price-guide', icon: '📈' },
           { id: 'guide', href: '/marketplace/livestock/guide', icon: '📘' },
+          { id: 'breedGuides', href: '/marketplace/livestock/breeds', icon: '🐄' },
           { id: 'dairy', href: '/marketplace/livestock/tools/dairy', icon: '🥛' },
           { id: 'ration', href: '/marketplace/livestock/tools/ration', icon: '🧪' },
         ],
