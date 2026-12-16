@@ -120,13 +120,14 @@ export function DesktopMegaMenu({ pathname, role, signedIn }: MenuProps) {
                   aria-controls={`mega-${g.id}`}
                   onClick={() => setOpen(isOpen ? null : g.id)}
                   onKeyDown={(e) => onButtonKeyDown(e, g.id)}
-                  className={`flex items-center gap-1.5 rounded-md px-3 py-2 text-base xl:text-[1.0625rem] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 ${
+                  className={`flex items-center gap-1 xl:gap-1.5 rounded-md px-1.5 xl:px-2.5 py-2 text-[0.9375rem] xl:text-base font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 ${
                     isOpen ? 'bg-green-900/60 text-yellow-300' : 'hover:text-yellow-300'
                   } ${isCurrent ? 'text-yellow-400 font-semibold' : ''}`}
                 >
-                  <span aria-hidden>{g.icon}</span>
+                  <span aria-hidden className="hidden xl:inline">{g.icon}</span>
                   {text.group(g)}
-                  <span aria-hidden className={`text-xs transition-transform ${isOpen ? 'rotate-180' : ''}`}>▾</span>
+                  {/* Seven menus only fit at lg (1024px) without the arrows and icons; show them from xl. */}
+                  <span aria-hidden className={`hidden xl:inline text-xs transition-transform ${isOpen ? 'rotate-180' : ''}`}>▾</span>
                 </button>
               </li>
             );
@@ -154,7 +155,7 @@ function DesktopPanel({ group, pathname, role, signedIn }: MenuProps & { group: 
   const sections = visibleSections(group, role);
   const cols = sections.length + (group.featured ? 1 : 0);
   const gridCols =
-    cols >= 5 ? 'grid-cols-5' : cols === 4 ? 'grid-cols-4' : cols === 3 ? 'grid-cols-3' : 'grid-cols-2';
+    cols >= 5 ? 'grid-cols-5' : cols === 4 ? 'grid-cols-4' : cols === 3 ? 'grid-cols-3' : 'grid-cols-2 max-w-3xl';
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-6">
