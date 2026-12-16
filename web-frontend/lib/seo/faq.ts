@@ -24,7 +24,7 @@ export const SITE_FAQS: Faq[] = [
   {
     question: 'Is it free to list livestock on Kisaan Mela?',
     answer:
-      'Yes. Basic livestock listings are free. Sellers pay only if they choose to boost a listing for more visibility.',
+      'Yes. Livestock listings are free. Sellers can also boost a listing as Featured for more visibility; boosting is currently free too, and any future price will be shown before anyone is charged.',
   },
   {
     question: 'Which animals can be bought and sold?',

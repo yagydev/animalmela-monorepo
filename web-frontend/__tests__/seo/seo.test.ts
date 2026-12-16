@@ -78,8 +78,12 @@ describe('eventJsonLd', () => {
       date: '2027-01-10',
       endDate: '2027-01-12',
       location: { name: 'Mandi ground', city: 'Karnal', state: 'Haryana' },
+      verification: { eventStatus: 'confirmed', organiserName: 'NDRI Karnal', registrationUrl: 'https://example.org/reg' },
     })!;
     expect(e['@type']).toBe('Event');
+    expect(e.eventStatus).toBe('https://schema.org/EventScheduled');
+    expect(e.organizer).toEqual({ '@type': 'Organization', name: 'NDRI Karnal' });
+    expect(e.offers).toEqual({ '@type': 'Offer', url: 'https://example.org/reg' });
     expect(e.url).toBe('https://www.kisaanmela.com/events/pashu%20mela');
     expect(e.startDate).toBe('2027-01-10T00:00:00.000Z');
     expect(e.endDate).toBe('2027-01-12T00:00:00.000Z');
@@ -89,6 +93,16 @@ describe('eventJsonLd', () => {
   it('returns null without a valid start date', () => {
     expect(eventJsonLd({ title: 'X', slug: 'x' })).toBeNull();
     expect(eventJsonLd({ title: 'X', slug: 'x', date: 'sometime in March' })).toBeNull();
+  });
+
+  it('returns null until the dates are confirmed, and marks postponed events', () => {
+    const base = { title: 'X', slug: 'x', date: '2027-01-10' };
+    expect(eventJsonLd(base)).toBeNull();
+    expect(eventJsonLd({ ...base, verification: { eventStatus: 'confirmed', datesConfirmed: false } })).toBeNull();
+    expect(eventJsonLd({ ...base, verification: { eventStatus: 'cancelled', datesConfirmed: true } })).toBeNull();
+    expect(eventJsonLd({ ...base, verification: { eventStatus: 'postponed', datesConfirmed: true } })!.eventStatus).toBe(
+      'https://schema.org/EventPostponed'
+    );
   });
 });
 

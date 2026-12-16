@@ -17,7 +17,7 @@ export function sortEventsForListing(events: CmsEventListItem[]): CmsEventListIt
 
 /** Fields only — omit `content` / gallery / seo so RSC payloads stay small (avoids ERR_INCOMPLETE_CHUNKED_ENCODING). */
 const EVENT_LIST_PROJECTION =
-  'title slug description date endDate location image featured tags melaMeta status';
+  'title slug description date endDate location image featured tags melaMeta status verification';
 
 async function fetchPublishedEventsFromDatabase(): Promise<CmsEventListItem[]> {
   const dbConnect = (await import('@/lib/dbConnect')).default;

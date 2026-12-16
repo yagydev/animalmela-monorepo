@@ -91,6 +91,24 @@ const eventSchema = new mongoose.Schema({
     description: String,
     keywords: [String]
   },
+  /**
+   * What an editor checked with the organiser or an official source (see lib/events/eventVerification.ts).
+   * Optional: events without it are shown as "not yet verified". `status` above stays the CMS
+   * publishing state (draft|published|archived); this is whether the mela itself is going ahead.
+   */
+  verification: {
+    eventStatus: { type: String, enum: ['confirmed', 'tentative', 'postponed', 'cancelled'] },
+    datesConfirmed: Boolean,
+    organiserName: { type: String, trim: true },
+    officialSourceUrl: { type: String, trim: true },
+    registrationUrl: { type: String, trim: true },
+    entryFee: { type: String, trim: true },
+    hours: { type: String, trim: true },
+    contactPhone: { type: String, trim: true },
+    contactEmail: { type: String, trim: true },
+    lastVerified: Date,
+    verifiedBy: String
+  },
   /** Raw mela listing fields (seeded from data/mela-seed.json). CMS status stays draft|published|archived. */
   melaMeta: {
     mandi: String,

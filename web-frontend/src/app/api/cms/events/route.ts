@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
 
     const summary = searchParams.get('summary') === '1';
     const listProjection =
-      'title slug description date endDate location image featured tags melaMeta status';
+      'title slug description date endDate location image featured tags melaMeta status verification';
 
     let cursor = Event.find(query);
     if (summary) {
