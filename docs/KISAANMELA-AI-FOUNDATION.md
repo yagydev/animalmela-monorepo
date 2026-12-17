@@ -79,6 +79,16 @@ Signed-in chat only, off with the feature flag. Everything is scoped to the sign
 | `GET /api/ai/conversations`, `DELETE` | list the caller's 20 latest conversations / delete all |
 | `GET /api/ai/conversations/:id`, `DELETE` | one conversation with its turns / delete it with its messages |
 
+## Personalized advice (`lib/ai/personal.ts`, plan EP-20)
+For questions about the farmer's own farm ("my wheat", "मेरी फसल", "ਮੇਰੀ ਕਣਕ"), signed-in chat only.
+- **Only confirmed values** (AC-63): the farm profile, which now also holds each crop's stage (not sown, recently sown, growing, ready for harvest), irrigated or rain-fed, and a "Use my profile in answers" switch. With the switch off, saved data is not used and nothing is suggested. A crop or state named in the question wins over the profile.
+- **Asks for missing details** (AC-64): no crop or no state means a free clarifying question and no model call. Missing stage, water source or a local land unit (bigha, kanal, killa…) is sent to the model as `MISSING`, so the answer ends by asking for it; the page shows "Update farm profile".
+- **Free, checked facts** (AC-65, AC-66): the crop calendar for the farmer's state, plus where this month falls (sowing window, harvest window or outside; or that the calendar has no season for that crop and state), and the dated forecast for the profile's district with the time it was fetched. With no forecast, the facts say so and the answer does not use weather.
+- **Current profile wins** (AC-67): the profile is read on every question; the prompt says the profile beats older conversation.
+- **No guarantees** (AC-68): the prompt forbids promising yield, profit, prices or weather, and each sentence is checked; a sentence such as "your yield is guaranteed" stops the AI text and shows the checked facts instead.
+- **Owner only** (AC-69): only the caller's own profile is ever read.
+- The stream adds a `personal` event (`label`, `missing`, `blocking`); the page shows "Personalized for: Wheat · Punjab · Ludhiana".
+
 ## Environment (web-frontend/.env.local or Vercel; never commit, never NEXT_PUBLIC)
 ```dotenv
 AI_FEATURE_ENABLED=false            # chat is off unless exactly "true" and OPENAI_API_KEY is set

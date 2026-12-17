@@ -1,5 +1,6 @@
 import {
   DuplicateRequest,
+  EMPTY_PROFILE,
   HISTORY_TURNS,
   TOPICS_CHARS,
   TURN_CHARS,
@@ -36,7 +37,7 @@ test('context is bounded: last turns only, each cut, earlier ones as a capped to
 
 test('suggestions only offer what the profile lacks, and the profile reads plainly', () => {
   expect(profileSuggestion('When to sow wheat in Punjab?', undefined)).toEqual({ state: 'PB', crops: ['wheat'] });
-  const p = { state: 'PB' as const, district: 'Ludhiana', crops: ['wheat' as const], landAcres: 4.5 };
+  const p = { ...EMPTY_PROFILE, state: 'PB' as const, district: 'Ludhiana', crops: ['wheat' as const], landAcres: 4.5 };
   expect(profileSuggestion('When to sow wheat in Punjab?', p)).toBeUndefined();
   expect(profileSuggestion('mustard price in Rajasthan', p)).toEqual({ crops: ['mustard'] });
   expect(profileSuggestion('PM-KISAN status', p)).toBeUndefined();
@@ -63,7 +64,7 @@ test('store: owners are isolated, conversations expire, repeated requests are re
 
 test('store: profile saves need the current version; deletes are immediate (AC-40)', async () => {
   const s = memoryMemoryStore();
-  const fields = { state: 'PB' as const, district: '', crops: [], landAcres: null };
+  const fields = { ...EMPTY_PROFILE, state: 'PB' as const, district: '', crops: [], landAcres: null };
   const v1 = await s.saveProfile('alice', fields, 0);
   expect(v1).toMatchObject({ state: 'PB', version: 1 });
   expect(await s.saveProfile('alice', { ...fields, state: 'HR' }, 0)).toBeNull();

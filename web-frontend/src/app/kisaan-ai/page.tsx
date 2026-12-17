@@ -8,7 +8,8 @@ import type { Reply } from '@/lib/kisaan/respond';
 import type { ChatEvent } from '@/modules/ai/contracts';
 import { sseEvents } from '@/modules/ai/sse';
 import type { Crop, Region } from '@/lib/crops';
-import type { ProfileFields, Turn as SavedTurn } from '@/lib/ai/memory';
+import type { Turn as SavedTurn } from '@/lib/ai/memory';
+import { EMPTY_PROFILE, type ProfileFields } from '@/lib/ai/profile';
 import FarmProfile from './FarmProfile';
 
 type Speech = {
@@ -45,6 +46,8 @@ type Turn = Reply & {
   lookups?: { label: string; href: string; source?: string; checked?: string }[];
   /** A state or crop from the question the farmer may add to their profile. */
   suggest?: { state?: Region; crops?: Crop[] };
+  /** Personalized for this farm; details the farmer has not given yet. */
+  personal?: { label: string; missing: string[]; blocking: boolean };
 };
 const field = 'min-w-0 rounded-xl border border-gray-300 bg-white p-3';
 const examples = [
@@ -126,7 +129,7 @@ export default function KisaanAI() {
     setProfile(data);
   }
   async function acceptSuggestion(index: number, suggest: NonNullable<Turn['suggest']>) {
-    const base: ProfileFields = profile ?? { state: '', district: '', crops: [], landAcres: null };
+    const base: ProfileFields = profile ?? EMPTY_PROFILE;
     const error = await saveProfile({
       ...base,
       state: base.state || suggest.state || '',
@@ -221,6 +224,9 @@ export default function KisaanAI() {
         if (e.context.state) setState(e.context.state);
         if (e.context.city) setCity(e.context.city);
         if (e.conversationId) setConversationId(e.conversationId);
+      } else if (e.type === 'personal') {
+        const { type: _type, ...personal } = e;
+        update((turn) => ({ ...turn, personal }));
       } else if (e.type === 'suggest') {
         update((turn) => ({ ...turn, suggest: { state: e.state as Region | undefined, crops: e.crops as Crop[] | undefined } }));
       } else if (e.type === 'source') {
@@ -364,6 +370,28 @@ export default function KisaanAI() {
               </small>
               <p className="whitespace-pre-line break-words leading-7">{turn.text}</p>
               {turn.note && <p className="text-sm text-green-800">{turn.note}</p>}
+              {turn.personal && (
+                <div className="flex flex-wrap items-center gap-3 text-sm text-green-900">
+                  {!turn.personal.blocking && turn.personal.label && (
+                    <span>
+                      {t('Personalized for', 'आपके खेत के लिए', 'ਤੁਹਾਡੇ ਖੇਤ ਲਈ')}: <strong>{turn.personal.label}</strong>
+                    </span>
+                  )}
+                  {turn.personal.missing.length > 0 && (
+                    <button
+                      className="font-semibold underline"
+                      onClick={() => {
+                        const panel = document.getElementById('farm-profile') as HTMLDetailsElement | null;
+                        if (!panel) return;
+                        panel.open = true;
+                        panel.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                    >
+                      {t('Update farm profile', 'खेती की जानकारी भरें', 'ਖੇਤੀ ਦੀ ਜਾਣਕਾਰੀ ਭਰੋ')}
+                    </button>
+                  )}
+                </div>
+              )}
               {turn.suggest && (
                 <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 text-sm">
                   <span>

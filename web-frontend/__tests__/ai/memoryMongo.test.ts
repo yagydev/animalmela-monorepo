@@ -2,6 +2,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import os from 'node:os';
 import type { Turn } from '../../lib/ai/memory';
+import { EMPTY_PROFILE } from '../../lib/ai/profile';
 
 jest.setTimeout(60000);
 let server: MongoMemoryServer;
@@ -44,7 +45,7 @@ test('MongoDB memory: owner isolation, ordering, duplicates, expiry indexes, cas
   expect(await s.deleteConversation('alice', c.id)).toBe(true);
   expect(await db.collection('ai_messages').countDocuments({ conversationId: c.id })).toBe(0);
 
-  const fields = { state: 'PB' as const, district: 'Ludhiana', crops: ['wheat' as const], landAcres: 5 };
+  const fields = { ...EMPTY_PROFILE, state: 'PB' as const, district: 'Ludhiana', crops: ['wheat' as const], landAcres: 5 };
   // Two first saves at once: exactly one wins.
   const first = await Promise.all([s.saveProfile('alice', fields, 0), s.saveProfile('alice', { ...fields, district: 'Patiala' }, 0)]);
   expect(first.filter(Boolean)).toHaveLength(1);
