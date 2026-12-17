@@ -84,7 +84,8 @@
     ],
     "testPathIgnorePatterns": [
       "<rootDir>/.next/",
-      "<rootDir>/__tests__/auth/fakeModel.ts"
+      "<rootDir>/__tests__/auth/fakeModel.ts",
+      "<rootDir>/__tests__/ai/eval/"
     ],
     "transform": {
       "^.+\\.[tj]sx?$": [

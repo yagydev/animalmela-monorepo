@@ -1,6 +1,6 @@
-import { describe, includesMonth, seasons, type Crop, type Region } from '../crops';
+import { cropKeys, describe, includesMonth, seasons, type Crop, type Region } from '../crops';
 import { indiaDay } from '../mandi';
-import { cropLabel, mentionedCrop, regionIn, stateLabel, translator, type Language } from '../kisaan/language';
+import { cropLabel, mentionedCrop, regionIn, stateLabel, topic, translator, type Language } from '../kisaan/language';
 import { respond, type Reply } from '../kisaan/respond';
 import { EMPTY_PROFILE, type ProfileFields } from './profile';
 
@@ -19,7 +19,14 @@ const IRRIGATION = /irrigat|\bwater(ing)?\b|सिंचाई|पानी|ਸ�
 /** Local land units whose size differs between states. */
 const LOCAL_AREA = /bigha|biswa|kanal|killa|marla|guntha|बीघा|बिस्वा|कनाल|किल्ला|ਕਨਾਲ|ਕਿੱਲੇ|ਕਿੱਲਾ|ਬਿੱਘਾ|ਮਰਲਾ/i;
 
-export const isPersonal = (q: string) => PERSONAL.test(q);
+/** Topics where the farm profile matters; "my bank account" in a scheme question is not farm advice. */
+// 'expert' (spraying, pests) stays: weather and stage matter, and the prompt never names chemicals or doses.
+const FARM_TOPICS = new Set<string>([...cropKeys, 'calendar', 'weather', 'mandi', 'expert']);
+export const isPersonal = (q: string) => {
+  if (!PERSONAL.test(q)) return false;
+  const t = topic(q);
+  return !t || FARM_TOPICS.has(t);
+};
 
 export type Missing = 'crop' | 'state' | 'stage' | 'water' | 'district' | 'area';
 export type PersonalPlan = {

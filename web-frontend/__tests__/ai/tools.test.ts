@@ -60,7 +60,7 @@ test('only known tools with valid arguments run, without repeats, at most MAX_TO
   expect(respond).toHaveBeenNthCalledWith(3, 'gram', 'Chickpea (gram)', 'MP', '', 'en', false);
 });
 
-test('failed, slow and unmatched lookups are left out', async () => {
+test('failed and slow lookups are left out; an unavailable forecast is kept as a fact', async () => {
   jest.useFakeTimers();
   respond
     .mockRejectedValueOnce(Error('feed down'))
@@ -75,7 +75,9 @@ test('failed, slow and unmatched lookups are left out', async () => {
     ctx,
   );
   await jest.advanceTimersByTimeAsync(10001);
-  expect(await pending).toEqual([]);
+  expect(await pending).toEqual([
+    { name: 'weather_forecast', reply: { ...reply('rain', 'No reliable forecast', false), matched: true } },
+  ]);
   jest.useRealTimers();
 });
 

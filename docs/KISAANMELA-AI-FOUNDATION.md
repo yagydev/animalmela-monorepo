@@ -89,6 +89,9 @@ For questions about the farmer's own farm ("my wheat", "मेरी फसल",
 - **Owner only** (AC-69): only the caller's own profile is ever read.
 - The stream adds a `personal` event (`label`, `missing`, `blocking`); the page shows "Personalized for: Wheat · Punjab · Ludhiana".
 
+## Evaluation against the plan's 275 cases
+`__tests__/ai/evaluation.test.ts` runs every case in `planning/275-Evaluation-Cases.md` (copied to `__tests__/ai/eval/cases.json`) that can run offline, against the real code with a fake model and labelled synthetic fixtures. Every other case is listed with its reason (not built, needs a live model, not applicable), and known gaps run as expected failures. `EVAL_REPORT=../docs/KISAANMELA-AI-EVALUATION.md npx jest __tests__/ai/evaluation` rewrites the report in `docs/KISAANMELA-AI-EVALUATION.md`.
+
 ## Environment (web-frontend/.env.local or Vercel; never commit, never NEXT_PUBLIC)
 ```dotenv
 AI_FEATURE_ENABLED=false            # chat is off unless exactly "true" and OPENAI_API_KEY is set

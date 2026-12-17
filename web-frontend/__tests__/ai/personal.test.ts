@@ -100,3 +100,13 @@ test('profiles saved before stages existed get defaults; stages only for listed 
   expect(normalizeProfile(old)).toMatchObject({ stages: {}, water: '', personalize: true });
   expect(normalizeProfile({ ...old, stages: { wheat: 'sown', rice: 'growing' } }).stages).toEqual({ wheat: 'sown' });
 });
+
+test('crop names match whole words and romanized spellings; non-farm questions are not personalized', async () => {
+  const { mentionedCrop } = await import('../../lib/kisaan/language');
+  expect(mentionedCrop('मुझे खाद बेचना है')).toBeUndefined(); // "बेचना" (to sell) contains "चना" (gram)
+  expect(mentionedCrop('चना का भाव')).toBe('gram');
+  expect(mentionedCrop('gehu ki buvai kab karein')).toBe('wheat');
+  expect(mentionedCrop('sarson ka bhav')).toBe('mustard');
+  expect(isPersonal('PM-KISAN status, my bank account is [number removed]')).toBe(false);
+  expect(isPersonal('What is the price of my wheat?')).toBe(true);
+});

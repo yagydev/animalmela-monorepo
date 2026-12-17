@@ -35,6 +35,8 @@ const WORDS: [RegExp, string][] = [
   [/ਗੰਨ[ਾੇ]|गन्न[ाे]/, 'sugarcane'],
   [/बुवाई|बोना|बोएं|बिजाई|ਬਿਜਾਈ|ਬੀਜਣ/, 'sowing'],
   [/कटाई|ਵਾਢੀ|ਕਟਾਈ/, 'harvest'],
+  [/\b(buvai|buwai|buai|bowai|bijai|bijayi)\b/i, 'sowing'],
+  [/\b(katai|kataai|vadhi|wadhi)\b/i, 'harvest'],
   [/दस्तावेज|कागज|ਦਸਤਾਵੇਜ਼|ਕਾਗਜ਼/, 'documents papers'],
   [/पात्र|योग्य|ਯੋਗ/, 'eligible apply'],
   [/आवेदन|अर्जी|पंजीकरण|ਅਰਜ਼ੀ|ਰਜਿਸਟ/, 'apply registration'],
@@ -81,9 +83,11 @@ const B = 0.75;
 /**
  * A search abstains (returns nothing) unless the best chunk scores at least this much.
  * Calibrated on the labelled questions in golden.ts: the lowest on-topic best score was 7.9 and
- * the highest off-topic one 3.7 ("best smartphone under 10000"). Recalibrate when cases are added.
+ * the highest off-topic one 3.7 ("best smartphone under 10000"). Raised from 5 to 6 when the plan's
+ * evaluation found "dragon fruit pruning schedule" scoring 5.3 against an unrelated scheme section
+ * (now in OFF_TOPIC). Recalibrate when cases are added.
  */
-export const MIN_SCORE = 5;
+export const MIN_SCORE = 6;
 
 type Index = {
   docs: Map<string, KnowledgeDoc>;
