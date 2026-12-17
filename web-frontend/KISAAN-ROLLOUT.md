@@ -45,7 +45,7 @@ Use **Crop guides** in `/admin/editorial` for a regional guide. Each crop has on
 Set server secrets in the deployment environment and redeploy. Keep them out of public Next.js variables.
 
 - For /weather configure OPENWEATHER_API_KEY with geocoding and five-day forecast access. Check a known Indian town and verify the displayed location and dates. Threshold warnings apply while viewing the forecast. There is no background alert delivery.
-- For /kisaan-ai configure ANTHROPIC_API_KEY for optional classification and crop photo observations. Verify local guide lookup with consent off. With consent on, use a non-sensitive sample and verify the observation and expert referral. Browser speech features depend on device support.
+- For /kisaan-ai configure OPENAI_API_KEY for optional classification and crop photo observations. Verify local guide lookup with consent off. With consent on, use a non-sensitive sample and verify the observation and expert referral. Browser speech features depend on device support.
 - Use the application's MongoDB connection with index creation privileges. On staging create an equipment listing with rental rates, approve it, request dates using another account, quote as the owner and confirm as the renter. Check that overlapping dates disappear and cancellation releases them. Payments and handover are arranged between the parties.
 - Sign in as an administrator to verify /admin/insights. Daily service counts use India dates. No questions or photos are needed in the analytics collection.
 - Review scheme sources and update checked dates only after editorial verification. The finder suggests guides and does not adjudicate eligibility.
@@ -60,10 +60,10 @@ Offers hold a stall until withdrawal or administrative decline. Confirmed exhibi
 
 ## Kisaan AI checks
 
-Deploy the web project with server-only ANTHROPIC_API_KEY, DATA_GOV_IN_API_KEY and OPENWEATHER_API_KEY. Redeploy after changing environment variables. GET /api/assistant returns only configuration flags for the AI and mandi providers. A configured key can still be invalid or over quota.
+Deploy the web project with server-only OPENAI_API_KEY, DATA_GOV_IN_API_KEY and OPENWEATHER_API_KEY. Redeploy after changing environment variables. GET /api/assistant returns only configuration flags for the AI and mandi providers. A configured key can still be invalid or over quota.
 
 - Ask about wheat in Punjab, then ask about Haryana. Clear chat and check that the next question starts fresh. The last ten exchanges live only on this page. The request carries the previous topic, region and market context. No image history is stored.
-- Ask for PM-KISAN documents in each language. Without consent, the assistant searches the guide library. With consent, Claude may identify the topic and compose an extractive answer by referencing numbered passages. Only verified guide text is displayed. Check the source and review date.
+- Ask for PM-KISAN documents in each language. Without consent, the assistant searches the guide library. With consent, OpenAI may identify the topic and compose an extractive answer by referencing numbered passages. Only verified guide text is displayed. Check the source and review date.
 - Test a non-sensitive photo with consent. The model can select multiple visual observations. Verify unclear images and provider failures, and test microphone permissions and speech synthesis on target devices.
 - Ask for a commodity price and compare market, variety, date and modal price against the government feed. District names must match the provider. Older reports are historical. A separately labelled MSP is never a substitute for a market quote.
 - Try tomorrow's weather in Ludhiana and check /weather with the same town. OpenWeather supports additional places and device coordinates. The hourly fallback queries fixed town centres only. Do not assume a missing probability is zero. Confirm deployment caching, respect MET Norway's traffic limits and retain the attribution in chat and weather.
