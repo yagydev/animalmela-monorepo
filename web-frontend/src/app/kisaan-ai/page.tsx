@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
-import { regions, states } from '@/lib/crops';
-import type { Answer } from '@/lib/assistant';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { translator, stateLabel, type Language } from '@/lib/kisaan/language';
+import { regions } from '@/lib/crops';
+import type { Reply } from '@/lib/kisaan/respond';
 
 type Speech = {
   lang: string;
@@ -26,182 +27,363 @@ async function resize(file: File) {
   image.close();
   return canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
 }
+type Turn = Reply & {
+  related?: Reply;
+  question: string;
+  language: Language;
+  mode: string;
+  unavailable: boolean;
+  context: { intent?: string; state: string; city: string; market: boolean };
+};
+const field = 'min-w-0 rounded-xl border border-gray-300 bg-white p-3';
+const examples = [
+  ['Wheat in Punjab', 'पंजाब में गेहूँ', 'ਪੰਜਾਬ ਵਿੱਚ ਕਣਕ'],
+  ['PM-KISAN', 'फसल बीमा', 'ਫ਼ਸਲ ਬੀਮਾ'],
+  ['Rain in Ludhiana tomorrow?', 'कल लुधियाना में बारिश?', 'ਕੱਲ ਲੁਧਿਆਣਾ ਵਿੱਚ ਮੀਂਹ?'],
+  ['Wheat price in Haryana', 'हरियाणा में गेहूँ का भाव', 'ਹਰਿਆਣਾ ਵਿੱਚ ਕਣਕ ਦਾ ਭਾਅ'],
+] as const;
 export default function KisaanAI() {
+  const [language, setLanguage] = useState<Language>('en');
+  const t = translator(language);
   const [question, setQuestion] = useState('');
-  const [hindi, setHindi] = useState(false);
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [history, setHistory] = useState<Turn[]>([]);
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [result, setResult] = useState<Answer & { mode: string }>();
+  const [consent, setConsent] = useState(false);
+  const [services, setServices] = useState<{ ai: boolean; mandi: boolean }>();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const last = useRef<HTMLDivElement>(null);
+  const recognizer = useRef<(Speech & { abort?: () => void }) | null>(null);
+  useEffect(() => {
+    fetch('/api/assistant', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : undefined))
+      .then(setServices)
+      .catch(() => {});
+    return () => {
+      window.speechSynthesis?.cancel();
+      recognizer.current?.abort?.();
+    };
+  }, []);
+  useEffect(() => {
+    if (history.length) last.current?.scrollIntoView({ block: 'nearest' });
+  }, [history]);
   function dictate() {
     const browser = window as unknown as {
       SpeechRecognition?: new () => Speech;
       webkitSpeechRecognition?: new () => Speech;
     };
     const Recognizer = browser.SpeechRecognition || browser.webkitSpeechRecognition;
-    if (!Recognizer)
-      return setError('Voice input unavailable in this browser. Type a question instead.');
-    const voice = new Recognizer();
-    voice.lang = hindi ? 'hi-IN' : 'en-IN';
-    voice.onresult = (e) => setQuestion(e.results[0][0].transcript);
-    voice.onend = () => setListening(false);
-    voice.onerror = () =>
-      setError('Could not hear a question. Type instead or check microphone permission.');
-    setError('');
-    setListening(true);
+    const fail = () => {
+      setListening(false);
+      setError(
+        t(
+          'Voice unavailable. Check microphone access or type instead.',
+          'माइक्रोफ़ोन जाँचें या लिखें।',
+          'ਮਾਈਕ੍ਰੋਫੋਨ ਵੇਖੋ ਜਾਂ ਲਿਖੋ।',
+        ),
+      );
+    };
+    if (!Recognizer) return fail();
     try {
+      const voice = (recognizer.current = new Recognizer());
+      voice.lang = language + '-IN';
+      voice.onresult = (e) => setQuestion(e.results[0][0].transcript.slice(0, 500));
+      voice.onend = () => setListening(false);
+      voice.onerror = fail;
+      setError('');
+      setListening(true);
       voice.start();
     } catch {
-      setListening(false);
-      setError('Voice input unavailable.');
+      fail();
     }
+  }
+  function read(turn: Turn) {
+    if (!window.speechSynthesis)
+      return setError(t('Speech unavailable.', 'आवाज़ उपलब्ध नहीं।', 'ਆਵਾਜ਼ ਉਪਲਬਧ ਨਹੀਂ।'));
+    const utterance = new SpeechSynthesisUtterance(
+      [turn.text, turn.related?.text].filter(Boolean).join('. '),
+    );
+    utterance.lang = turn.language + '-IN';
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
-    setResult(undefined);
     setError('');
-    const fields = new FormData(e.currentTarget);
     try {
-      const file = fields.get('image');
-      const image = file instanceof File && file.size ? await resize(file) : undefined;
+      const file = fileRef.current?.files?.[0];
+      const image = file && consent ? await resize(file) : undefined;
+      if (image && image.length > 1400000)
+        throw Error(t('Choose a smaller image.', 'छोटी तस्वीर चुनें।', 'ਛੋਟੀ ਤਸਵੀਰ ਚੁਣੋ।'));
+      const prompt = question.trim() || (image ? t('Crop photo', 'फसल की फोटो', 'ਫ਼ਸਲ ਦੀ ਫੋਟੋ') : '');
+      if (!prompt) throw Error(t('Enter a question.', 'सवाल लिखें।', 'ਸਵਾਲ ਲਿਖੋ।'));
+      const previous = history[history.length - 1]?.context;
       const res = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          question: question.trim() || (image ? 'Crop photo' : ''),
-          hindi,
-          state: fields.get('state'),
-          consent: fields.has('consent'),
+          question: prompt,
+          state,
+          city,
+          language,
+          consent,
           image,
+          context: previous ? { ...previous, city } : undefined,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw Error(data.error);
-      setResult(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Try again later.');
+      if (!res.ok)
+        throw Error(data.error || t('Please try again.', 'फिर कोशिश करें।', 'ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।'));
+      setHistory((old) => [...old.slice(-9), { ...data, question: prompt, language }]);
+      setQuestion('');
+      if (data.context?.state) setState(data.context.state);
+      if (data.context?.city) setCity(data.context.city);
+      if (fileRef.current) fileRef.current.value = '';
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Connection error');
     } finally {
       setBusy(false);
     }
   }
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-4 py-10 text-gray-900">
-      <h1 className="text-3xl font-bold">Kisaan AI · किसान सहायक</h1>
-      <p>
-        Find a sourced crop calendar, scheme or farming service. Avoid entering IDs, phone numbers and
-        private documents.
-      </p>
-      <form onSubmit={submit} className="space-y-4 rounded-xl border bg-white p-5">
-        <div className="flex flex-wrap gap-3">
+    <main className="mx-auto max-w-3xl space-y-5 px-4 py-8 text-gray-900">
+      <header className="rounded-2xl bg-green-900 p-5 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">Kisaan AI</h1>
           <select
-            className="rounded border p-2"
             aria-label="Language"
-            value={hindi ? 'hi' : 'en'}
-            onChange={(e) => setHindi(e.target.value === 'hi')}
+            disabled={busy || listening}
+            className="rounded-lg bg-white p-2 text-gray-900"
+            value={language}
+            onChange={(e) => setLanguage(e.target.value as Language)}
           >
             <option value="en">English</option>
             <option value="hi">हिन्दी</option>
-          </select>
-          <select name="state" aria-label="Calendar region" className="rounded border p-2">
-            <option value="">All calendar states</option>
-            {regions.map((k) => (
-              <option key={k} value={k}>
-                {states[k]}
-              </option>
-            ))}
+            <option value="pa">ਪੰਜਾਬੀ</option>
           </select>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {(hindi
-            ? ['गेहूँ की बुवाई', 'मौसम', 'फसल बीमा']
-            : ['Wheat in Punjab', 'PM-KISAN', 'Rent a tractor']
-          ).map((q) => (
-            <button
-              className="rounded-full bg-green-50 px-3 py-2 text-green-900"
-              type="button"
-              key={q}
-              onClick={() => setQuestion(q)}
-            >
-              {q}
-            </button>
-          ))}
-        </div>
-        <textarea
-          aria-label="Question"
-          maxLength={500}
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          className="w-full rounded border p-3"
-          rows={3}
-          placeholder={hindi ? 'अपना सवाल लिखें' : 'Ask about a crop, scheme or service'}
-        />
-        <button className="rounded border p-2" type="button" disabled={listening} onClick={dictate}>
-          {listening ? 'Listening…' : hindi ? 'बोलें' : 'Dictate question'}
-        </button>
-        <p className="text-xs">
-          Dictation may send audio to your browser’s speech provider. Review the text before submitting.
-        </p>
-        <label className="block">
-          Optional crop photo · visible signs only
-          <input
-            className="mt-2 block w-full"
-            name="image"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-          />
-        </label>
-        <label className="block text-sm">
-          <input type="checkbox" name="consent" /> Allow Anthropic to process my crop photo or classify
-          an unmatched question. Leave unchecked for local guide search only.
-        </label>
-        <button
-          disabled={busy || listening}
-          className="rounded-lg bg-green-800 px-6 py-3 font-semibold text-white"
-        >
-          {busy ? '…' : hindi ? 'पूछें' : 'Ask Kisaan AI'}
-        </button>
-      </form>
-      {error && <p role="alert">{error}</p>}
-      {result && (
-        <article aria-live="polite" className="space-y-3 rounded-xl bg-green-50 p-5">
-          <p className="text-sm">
-            {result.mode} {result.checked && '· Checked ' + result.checked}
-          </p>
-          <p className="whitespace-pre-line leading-relaxed">{result.text}</p>
-          <Link className="block font-semibold text-green-900 underline" href={result.href}>
-            {result.label} →
-          </Link>
-          {result.source && (
-            <a className="block underline" href={result.source}>
-              Official source
-            </a>
+        <p className="mt-2">
+          {t(
+            'Ask about crops, schemes, weather and mandi prices.',
+            'फसल, योजना, मौसम और मंडी भाव पूछें।',
+            'ਫ਼ਸਲ, ਯੋਜਨਾ, ਮੌਸਮ ਅਤੇ ਮੰਡੀ ਭਾਅ ਪੁੱਛੋ।',
           )}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => {
-              if (!window.speechSynthesis) return setError('Read aloud is unavailable.');
-              const speech = new SpeechSynthesisUtterance(result.text);
-              speech.lang = hindi ? 'hi-IN' : 'en-IN';
-              window.speechSynthesis.cancel();
-              window.speechSynthesis.speak(speech);
-            }}
-          >
-            Read aloud
-          </button>
-        </article>
-      )}
-      <p className="text-sm">
-        Photo observations cannot diagnose disease.{' '}
-        <Link className="underline" href="/ai-disclaimer">
-          AI limits
-        </Link>{' '}
-        ·{' '}
-        <Link className="underline" href="/contact">
-          Contact support
-        </Link>
-      </p>
+        </p>
+      </header>
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span>
+          {t(
+            'Last 10 exchanges on this page. Reload to forget.',
+            'इस पेज पर आखिरी 10 सवाल। रीलोड पर हटेंगे।',
+            'ਇਸ ਪੰਨੇ ਉੱਤੇ ਆਖਰੀ 10 ਸਵਾਲ। ਰੀਲੋਡ ਕਰਨ ਤੇ ਮਿਟ ਜਾਣਗੇ।',
+          )}
+        </span>
+        <button
+          className="font-semibold text-green-800 underline"
+          disabled={busy || listening}
+          onClick={() => {
+            setHistory([]);
+            setCity('');
+            setState('');
+            setQuestion('');
+            setConsent(false);
+            setError('');
+            window.speechSynthesis?.cancel();
+          }}
+        >
+          {t('Clear chat', 'चैट साफ करें', 'ਗੱਲਬਾਤ ਮਿਟਾਓ')}
+        </button>
+      </div>
+      <div role="log" className="space-y-4">
+        {history.map((turn, index) => (
+          <div key={index} ref={index === history.length - 1 ? last : null}>
+            <p className="ml-auto w-fit max-w-[90%] break-words rounded-2xl bg-green-800 px-4 py-3 text-white">
+              {turn.question}
+            </p>
+            <article className="mt-2 space-y-3 rounded-2xl border border-green-200 bg-green-50 p-4">
+              <small className="font-medium text-green-800">
+                {turn.provider ||
+                  (turn.mode === 'Guide search'
+                    ? t('Guide search', 'गाइड खोज', 'ਗਾਈਡ ਖੋਜ')
+                    : turn.mode === 'Market report'
+                      ? t('Market report', 'मंडी रिपोर्ट', 'ਮੰਡੀ ਰਿਪੋਰਟ')
+                      : turn.mode === 'Photo observation'
+                        ? t('Photo observation', 'फोटो के संकेत', 'ਫੋਟੋ ਦੇ ਸੰਕੇਤ')
+                        : t('AI-assisted search', 'AI खोज', 'AI ਖੋਜ'))}{' '}
+                {turn.checked && ' · ' + turn.checked}
+              </small>
+              <p className="whitespace-pre-line break-words leading-7">{turn.text}</p>
+              {turn.unavailable && (
+                <p>
+                  {t(
+                    'AI unavailable. Showing local results.',
+                    'AI उपलब्ध नहीं। स्थानीय जानकारी दिखाई गई है।',
+                    'AI ਉਪਲਬਧ ਨਹੀਂ। ਸਥਾਨਕ ਜਾਣਕਾਰੀ ਦਿਖਾਈ ਹੈ।',
+                  )}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-4 font-medium text-green-900 underline">
+                <Link href={turn.href}>{turn.label} →</Link>
+                {turn.source && (
+                  <a href={turn.source} target="_blank" rel="noreferrer">
+                    {t('Source', 'स्रोत', 'ਸਰੋਤ')} ↗
+                  </a>
+                )}
+                {turn.extraSource && (
+                  <a href={turn.extraSource} target="_blank" rel="noreferrer">
+                    MSP ↗
+                  </a>
+                )}
+                <button onClick={() => read(turn)}>{t('Read aloud', 'सुनें', 'ਸੁਣੋ')}</button>
+              </div>
+              {turn.related && (
+                <div className="mt-3 space-y-2 border-t border-green-200 pt-3">
+                  <p className="whitespace-pre-line">{turn.related.text}</p>
+                  <div className="flex flex-wrap gap-4 text-green-900 underline">
+                    <Link href={turn.related.href}>{turn.related.label} →</Link>
+                    {turn.related.source && (
+                      <a href={turn.related.source}>{t('Source', 'स्रोत', 'ਸਰੋਤ')} ↗</a>
+                    )}
+                    {turn.related.extraSource && <a href={turn.related.extraSource}>MSP ↗</a>}
+                  </div>
+                </div>
+              )}
+            </article>
+          </div>
+        ))}
+      </div>
+      <form onSubmit={submit} className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
+        <fieldset className="space-y-3" disabled={busy || listening}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select
+              aria-label="State"
+              className={field}
+              value={state}
+              onChange={(e) => {
+                setState(e.target.value);
+                setCity('');
+              }}
+            >
+              <option value="">{t('All calendar states', 'सभी राज्य', 'ਸਾਰੇ ਸੂਬੇ')}</option>
+              {regions.map((k) => (
+                <option key={k} value={k}>
+                  {stateLabel(k, language)}
+                </option>
+              ))}
+            </select>
+            <input
+              className={field}
+              maxLength={70}
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              aria-label="Town or district"
+              placeholder={t(
+                'Town for weather / district for prices',
+                'मौसम का शहर / मंडी का जिला',
+                'ਮੌਸਮ ਦਾ ਸ਼ਹਿਰ / ਮੰਡੀ ਦਾ ਜ਼ਿਲ੍ਹਾ',
+              )}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {examples.map((words) => (
+              <button
+                type="button"
+                key={words[0]}
+                className="rounded-full bg-green-50 px-3 py-2 text-sm text-green-900"
+                onClick={() => {
+                  setQuestion(t(words[0], words[1], words[2]));
+                  setCity('');
+                  setState('');
+                }}
+              >
+                {t(words[0], words[1], words[2])}
+              </button>
+            ))}
+          </div>
+          <textarea
+            className={field + ' w-full'}
+            maxLength={500}
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            aria-label="Question"
+            placeholder={t(
+              'Ask a question or follow up…',
+              'सवाल या अगला सवाल लिखें…',
+              'ਸਵਾਲ ਜਾਂ ਅਗਲਾ ਸਵਾਲ ਲਿਖੋ…',
+            )}
+          />
+          {services?.ai ? (
+            <label className="block text-sm">
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{' '}
+              {t(
+                'Allow Anthropic to process this chat’s questions or crop photos. Leave off for guide search only.',
+                'इस चैट के सवाल या फसल की फोटो Anthropic को भेजने की अनुमति दें।',
+                'ਇਸ ਗੱਲਬਾਤ ਦੇ ਸਵਾਲ ਜਾਂ ਫ਼ਸਲ ਦੀਆਂ ਤਸਵੀਰਾਂ Anthropic ਨੂੰ ਭੇਜਣ ਦੀ ਸਹਿਮਤੀ ਦਿਓ।',
+              )}
+            </label>
+          ) : (
+            services && (
+              <p className="text-sm">
+                {t(
+                  'Guide search available. AI and photo processing are offline.',
+                  'गाइड खोज उपलब्ध है। AI और फोटो जाँच अभी बंद हैं।',
+                  'ਗਾਈਡ ਖੋਜ ਉਪਲਬਧ ਹੈ। AI ਅਤੇ ਫੋਟੋ ਜਾਂਚ ਬੰਦ ਹਨ।',
+                )}
+              </p>
+            )
+          )}
+          {consent && (
+            <label className="block text-sm">
+              {t(
+                'Crop photo · visible signs only, no diagnosis · 6 MB',
+                'फसल की फोटो · केवल दृश्य संकेत, निदान नहीं · 6 MB',
+                'ਫ਼ਸਲ ਦੀ ਤਸਵੀਰ · ਸਿਰਫ਼ ਦਿਖਦੇ ਲੱਛਣ, ਨਿਦਾਨ ਨਹੀਂ · 6 MB',
+              )}
+              <input
+                ref={fileRef}
+                type="file"
+                className="block w-full py-2"
+                accept="image/jpeg,image/png,image/webp"
+              />
+            </label>
+          )}
+          <div className="flex justify-between gap-2">
+            <button type="button" className="text-green-800 underline" onClick={dictate}>
+              {listening ? '…' : t('Dictate question', 'बोलें', 'ਬੋਲੋ')}
+            </button>
+            <button className="rounded-xl bg-green-800 px-6 py-3 font-bold text-white disabled:opacity-50">
+              {busy ? '…' : t('Ask', 'पूछें', 'ਪੁੱਛੋ')}
+            </button>
+          </div>
+        </fieldset>
+        {error && (
+          <p role="alert" className="text-red-800">
+            {error}
+          </p>
+        )}
+      </form>
+      <footer className="space-y-2 text-sm text-gray-600">
+        <p>
+          {t(
+            'Avoid personal details. Dictation may use browser services. Weather and prices use location filters.',
+            'निजी जानकारी न दें। आवाज़ के लिए ब्राउज़र सेवा और मौसम व भाव के लिए स्थान का उपयोग होता है।',
+            'ਨਿੱਜੀ ਜਾਣਕਾਰੀ ਨਾ ਦਿਓ। ਆਵਾਜ਼ ਲਈ ਬ੍ਰਾਊਜ਼ਰ ਸੇਵਾ ਅਤੇ ਮੌਸਮ ਤੇ ਭਾਅ ਲਈ ਥਾਂ ਵਰਤੀ ਜਾਂਦੀ ਹੈ।',
+          )}
+        </p>
+        <p>
+          <Link className="underline" href="/ai-disclaimer">
+            {t('AI limits', 'AI की सीमाएँ', 'AI ਦੀਆਂ ਹੱਦਾਂ')}
+          </Link>{' '}
+          · <a href="https://www.geonames.org/">GeoNames</a> +{' '}
+          <a href="https://api.met.no/">MET Norway</a> (summarised,{' '}
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+        </p>
+      </footer>
     </main>
   );
 }

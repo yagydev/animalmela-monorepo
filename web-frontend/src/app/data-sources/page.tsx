@@ -81,7 +81,7 @@ export default function DataSourcesPage() {
       </Section>
 
       <Section title="Mandi prices and weather">
-        <p>Our <Link className="underline" href="/mandi-prices">mandi comparison</Link> uses daily reports from the Government of India open data portal. Each price shows its market arrival date. Historical reports may differ from current offers. Transport and fee estimates come from your input. The <Link href="/weather" className="underline">weather outlook</Link> uses OpenWeather forecasts with user-adjustable thresholds. Refer to IMD for official warnings.</p>
+        <p>Our <Link className="underline" href="/mandi-prices">mandi comparison</Link> uses daily reports from the Government of India open data portal. Each price shows its market arrival date. Historical reports may differ from current offers. Transport and fee estimates come from your input. The <Link href="/weather" className="underline">weather outlook</Link> uses OpenWeather forecasts and a fallback for supported town centres. We summarise hourly forecasts from <a href="https://api.met.no/">MET Norway</a> and round selected Indian town coordinates from <a href="https://download.geonames.org/export/dump/">GeoNames cities15000</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Rainfall amounts and rain probabilities are different measures. Refer to IMD for official warnings.</p>
       </Section>
 
       <Section title="Spotted a mistake?">
