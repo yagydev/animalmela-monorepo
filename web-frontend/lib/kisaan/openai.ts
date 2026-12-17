@@ -52,6 +52,48 @@ export async function openAIText(
  */
 export function openAIProvider(model: string, key = process.env.OPENAI_API_KEY?.trim()): LlmProvider {
   return {
+    async chooseTools({ system, user, tools, maxCalls, signal }) {
+      if (!key) throw Error('OpenAI unavailable');
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      const cancel = () => controller.abort();
+      signal?.addEventListener('abort', cancel, { once: true });
+      try {
+        const response = await fetch('https://api.openai.com/v1/responses', {
+          method: 'POST',
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+          body: JSON.stringify({
+            model,
+            store: false,
+            max_output_tokens: 200,
+            instructions: system,
+            input: [{ role: 'user', content: user }],
+            tools: tools.map((t) => ({ type: 'function', strict: true, ...t })),
+            tool_choice: 'auto',
+            parallel_tool_calls: true,
+          }),
+        });
+        if (!response.ok) throw Error('OpenAI request failed');
+        const data = (await response.json()) as {
+          output?: { type?: string; name?: unknown; arguments?: unknown }[];
+          usage?: { input_tokens?: number; output_tokens?: number };
+        };
+        const calls = (data.output ?? [])
+          .filter((o) => o.type === 'function_call' && typeof o.name === 'string' && typeof o.arguments === 'string')
+          .slice(0, maxCalls)
+          .map((o) => ({ name: o.name as string, arguments: o.arguments as string }));
+        return {
+          calls,
+          inputTokens: data.usage?.input_tokens ?? 0,
+          outputTokens: data.usage?.output_tokens ?? 0,
+        };
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', cancel);
+      }
+    },
     async *stream({ system, user, maxOutputTokens, signal }) {
       if (!key) throw Error('OpenAI unavailable');
       // Stop on a 30 s timeout or when the visitor leaves (combined by hand: AbortSignal.any is not typed here).
