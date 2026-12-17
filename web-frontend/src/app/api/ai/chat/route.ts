@@ -3,6 +3,7 @@ import { aiChatEnabled, getAiConfig } from '@/lib/ai/config';
 import { reserveQuery } from '@/lib/ai/budget';
 import { aiDeps as deps } from '@/lib/ai/deps';
 import { ground, runChat } from '@/lib/ai/chat';
+import { evidence, hybridSearch } from '@/lib/ai/knowledge/search';
 import { requireUser } from '@/lib/auth/guard';
 import { translator } from '@/lib/kisaan/language';
 import { checkRateLimit } from '@/lib/rateLimit';
@@ -56,7 +57,9 @@ export async function POST(req: NextRequest) {
   const t = translator(input.language);
   const config = getAiConfig();
 
-  const grounding = await ground(input);
+  // The knowledge base is optional: if it cannot load, answers come from the site's own matching.
+  const corpus = await deps.corpus().catch(() => undefined);
+  const grounding = await ground(input, corpus);
   const meta: ChatEvent = {
     type: 'meta',
     label: grounding.reply.label,
@@ -109,6 +112,13 @@ export async function POST(req: NextRequest) {
     maxOutputTokens: config.AI_MAX_OUTPUT_TOKENS,
     remainingToday: held.remainingToday,
     signal: req.signal,
+    knowledge: corpus
+      ? async (query, spend) => {
+          const { hits, tokens } = await hybridSearch(corpus, query, deps.vector(), 5, req.signal);
+          spend(tokens);
+          return evidence(hits);
+        }
+      : undefined,
   });
   return sse(run.events, async () => {
     // A query only counts when the user got (part of) an AI answer.

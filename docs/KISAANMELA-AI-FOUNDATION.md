@@ -17,6 +17,52 @@ Signed-in visitors on the existing `/kisaan-ai` page get a streamed AI answer. E
    Each lookup runs the site's existing `respond` code. Arguments are fixed lists (crops, state codes, scheme slugs), except town and district names, which must be letters only. Unknown tools, invalid arguments and repeats are dropped. Each lookup has a 10 s timeout, and failed or unmatched lookups are left out. Each fact used is sent to the page as a `source` event and listed under "Also checked". If the tool step fails, the answer uses the site's facts alone.
 5. The model (`lib/kisaan/openai.ts` `openAIProvider`, the single OpenAI adapter, Responses API, `store:false`) rewrites only the checked facts (the site's answer plus the lookups). Each sentence is checked before it is streamed. Any number must appear in the facts, the lookups or the question. Doses ("ml per litre", etc.) are never passed on. On a failed check or a provider error the stream ends with the checked guide text instead.
 
+## Knowledge base and RAG (`lib/ai/knowledge`)
+**What goes in.** Only content KisaanMela already publishes and has checked (`corpus.ts`):
+- Scheme guides checked against official sources. Guides past their 180-day review date are left out.
+- State crop calendars from Agricultural Statistics at a Glance 2024–25, cited by page.
+- Crop guides published through the editorial workflow and reviewed by a named agronomist.
+
+`admit` rejects any document without a rights statement, an https source, a reviewer, and a review date or official edition. Nothing is scraped. Breed guides are not included: they have no review date yet.
+
+**Chunks and versions.** Each section is one chunk, about 800 tokens, split with one line of overlap. A chunk's id includes its document's content hash, and the corpus version is a hash of all chunk ids.
+
+**Keyword search** (`lexical.ts`) is BM25, in-process and free. Hindi and Punjabi questions get English terms added for crops, states, schemes and common farming words. A named crop, state or scheme is boosted. The search abstains below `MIN_SCORE`.
+
+**Vector search** (`search.ts`, `store.ts`) runs only when `AI_VECTOR_SEARCH=true` and the active published version has embeddings:
+- It uses Atlas `$vectorSearch` on `ai_knowledge_chunks`, filtered to the active version.
+- Results below `VECTOR_MIN` are dropped.
+- Keyword and vector ranks are fused with reciprocal rank fusion.
+- Keyword hits under 0.6 of the best one are dropped first.
+- If vector search fails, keyword results are used.
+
+**Evidence and citations.** Up to 3 documents, with at most 2 sections each. Each becomes a cited fact with its page, source, and review date or edition. More sections of a page already listed reach the answer but don't list the page twice.
+
+**In the chat:**
+- If the site's matching finds nothing, keyword search runs before any budget is reserved (free).
+- After the budget is reserved, hybrid search adds evidence.
+- The `search_knowledge` tool lets the model reformulate the search once, and no more.
+- Embedding tokens count toward the daily budget.
+
+**Publishing** (`publish.ts`, admins only):
+- `GET /api/admin/ai/knowledge` shows the current corpus, its evaluation and the active version.
+- `POST {"action":"publish"}` publishes only if recall@5 on the labelled questions is at least 0.85 and every off-topic question abstains. Otherwise it returns 422 and the active version stays.
+- `{"action":"publish","embed":true}` is a paid OpenAI call. It embeds only new chunks, then re-runs the labelled questions through hybrid search before going live.
+- `{"action":"rollback"}` switches back to the previous version.
+
+**Labelled questions** (`golden.ts`, plan AC-22/23):
+- 40 calibration questions in English, Hindi and Punjabi: keyword recall@5 is 40/40, and all 6 off-topic questions abstain.
+- 12 held-out questions scored once without tuning: 11/12. That first score is the honest estimate.
+- Known gap: questions phrased without the guides' words or the dictionary's (e.g. "chemical-free produce group help") can match the wrong guide. Vector search is meant to close this, which needs embeddings and the Atlas index.
+
+**Atlas vector index** (create once on `ai_knowledge_chunks`, named `ai_knowledge_vector`):
+```json
+{ "fields": [
+  { "type": "vector", "path": "embedding", "numDimensions": 512, "similarity": "cosine" },
+  { "type": "filter", "path": "versions" }
+] }
+```
+
 ## Environment (web-frontend/.env.local or Vercel; never commit, never NEXT_PUBLIC)
 ```dotenv
 AI_FEATURE_ENABLED=false            # chat is off unless exactly "true" and OPENAI_API_KEY is set
@@ -26,6 +72,9 @@ AI_MAX_OUTPUT_TOKENS=400
 AI_DAILY_QUERY_LIMIT=10             # per signed-in user per India day
 AI_GLOBAL_DAILY_QUERY_LIMIT=200     # whole site per India day
 AI_GLOBAL_DAILY_TOKEN_BUDGET=200000 # whole site per India day (input + output tokens, tool step included)
+AI_VECTOR_SEARCH=false              # needs embeddings published and the Atlas index above
+OPENAI_EMBEDDING_MODEL=text-embedding-3-small
+AI_EMBEDDING_DIMENSIONS=512         # must match the index
 ```
 `OPENAI_API_KEY` is also used by the existing guide assistant (question classification, photo signs) when visitors consent.
 
@@ -35,4 +84,4 @@ AI_GLOBAL_DAILY_TOKEN_BUDGET=200000 # whole site per India day (input + output t
 - Answers stay grounded in checked guides. Agricultural/veterinary expert review of advisory content remains a release gate.
 
 ## Not in this slice
-Voice (STT/TTS), photo diagnosis through chat, vector search, LangChain/LangGraph orchestration, MCP server for the tools, Telugu, conversation memory, admin usage dashboard.
+Voice (STT/TTS), photo diagnosis through chat, LangChain/LangGraph orchestration, MCP server for the tools, a reranking model, an admin page for publishing (the API exists), Telugu, conversation memory, admin usage dashboard.

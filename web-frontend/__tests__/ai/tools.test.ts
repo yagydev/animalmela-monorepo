@@ -26,6 +26,7 @@ test('tool specs are strict JSON schemas with fixed choices', () => {
     'crop_calendar',
     'mandi_prices',
     'scheme_guide',
+    'search_knowledge',
     'weather_forecast',
   ]);
   for (const t of TOOL_SPECS) {

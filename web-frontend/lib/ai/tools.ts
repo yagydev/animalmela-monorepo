@@ -20,11 +20,13 @@ const place = z
   .regex(/^[\p{L}\p{M} .'-]*$/u);
 const schemeSlugs = SCHEME_GUIDES.map((g) => g.slug) as [string, ...string[]];
 
-type Ctx = { question: string; language: Language };
+/** Searches the knowledge base; returns cited evidence, or nothing when it abstains. */
+export type KnowledgeSearch = (query: string) => Promise<Reply[]>;
+type Ctx = { question: string; language: Language; knowledge?: KnowledgeSearch };
 type Tool<T extends z.ZodTypeAny> = {
   spec: ToolSpec;
   args: T;
-  run(args: z.infer<T>, ctx: Ctx): Promise<Reply>;
+  run(args: z.infer<T>, ctx: Ctx): Promise<Reply | Reply[]>;
 };
 const tool = <T extends z.ZodTypeAny>(t: Tool<T>) => t;
 
@@ -36,6 +38,16 @@ const strictObject = (properties: Record<string, unknown>) => ({
 });
 
 export const TOOLS = {
+  search_knowledge: tool({
+    spec: {
+      name: 'search_knowledge',
+      description:
+        'Search the reviewed KisaanMela knowledge base (scheme guides, crop calendars, agronomist-reviewed crop guides). Use once, with a short rephrased English query, when FOUND is missing or does not answer the question.',
+      parameters: strictObject({ query: { type: 'string', description: 'Short English search query.' } }),
+    },
+    args: z.object({ query: z.string().trim().min(3).max(200) }).strict(),
+    run: async ({ query }, ctx) => (ctx.knowledge ? ctx.knowledge(query) : []),
+  }),
   scheme_guide: tool({
     spec: {
       name: 'scheme_guide',
@@ -104,6 +116,8 @@ export const MAX_TOOL_CALLS = 3;
 const TOOL_TIMEOUT_MS = 10000;
 
 export type ToolResult = { name: ToolName; reply: Reply };
+/** Reformulate the knowledge search at most once per question (plan: no free-form recursion). */
+const ONCE: ToolName[] = ['search_knowledge'];
 
 /**
  * Runs the model's tool calls: unknown tools, invalid arguments and repeated calls are dropped,
@@ -117,6 +131,7 @@ export async function runTools(calls: ToolCall[], ctx: Ctx): Promise<ToolResult[
     if (valid.length >= MAX_TOOL_CALLS) break;
     if (!Object.prototype.hasOwnProperty.call(TOOLS, call.name)) continue;
     const name = call.name as ToolName;
+    if (ONCE.includes(name) && valid.some((v) => v.name === name)) continue;
     let raw: unknown;
     try {
       raw = JSON.parse(call.arguments);
@@ -134,20 +149,20 @@ export async function runTools(calls: ToolCall[], ctx: Ctx): Promise<ToolResult[
     valid.map(async ({ name, args }) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        const run = TOOLS[name].run as (a: unknown, c: Ctx) => Promise<Reply>;
-        const reply = await Promise.race([
+        const run = TOOLS[name].run as (a: unknown, c: Ctx) => Promise<Reply | Reply[]>;
+        const out = await Promise.race([
           run(args, ctx),
           new Promise<never>((_, reject) => {
             timer = setTimeout(() => reject(Error('Tool timed out')), TOOL_TIMEOUT_MS);
           }),
         ]);
-        return reply.matched ? { name, reply } : undefined;
+        return (Array.isArray(out) ? out : [out]).filter((r) => r.matched).map((reply) => ({ name, reply }));
       } catch {
-        return undefined;
+        return [];
       } finally {
         clearTimeout(timer);
       }
     }),
   );
-  return settled.filter((r): r is ToolResult => !!r);
+  return settled.flat();
 }
