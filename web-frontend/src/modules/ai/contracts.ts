@@ -1,23 +1,52 @@
 import { z } from 'zod';
 
-export const languageSchema = z.enum(['en-IN', 'hi-IN', 'te-IN']);
+/** Same languages as the rest of Kisaan AI (lib/kisaan/language.ts). Telugu is planned, not built. */
+export const languageSchema = z.enum(['en', 'hi', 'pa']);
 export type Language = z.infer<typeof languageSchema>;
-export const chatRequestSchema = z.object({
-  question: z.string().trim().min(1).max(2000),
-  language: languageSchema.default('en-IN'),
-  conversationId: z.string().uuid().optional(),
-}).strict();
+
+const place = z
+  .string()
+  .trim()
+  .max(70)
+  .regex(/^[\p{L}\p{M} .'-]*$/u);
+
+export const chatRequestSchema = z
+  .object({
+    question: z.string().trim().min(1).max(500),
+    language: languageSchema.default('en'),
+    /** Two-letter state code from lib/crops `regions`, or empty. */
+    state: z.string().max(2).default(''),
+    city: place.default(''),
+  })
+  .strict();
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
-export interface ChatResponse {
-  requestId: string;
-  answer: string;
-  language: Language;
-  sources: Array<{ title: string; url: string }>;
-}
+
+/** Events of the /api/ai/chat SSE stream, in order: one `meta`, any `delta`s, then `done` or `error`. */
+export type ChatEvent =
+  | {
+      type: 'meta';
+      label: string;
+      href: string;
+      source?: string;
+      checked?: string;
+      matched: boolean;
+      context: { intent?: string; state: string; city: string; market: boolean };
+    }
+  | { type: 'delta'; text: string }
+  | { type: 'done'; remainingToday: number }
+  /** `fallback` is the checked guide text, shown when the AI answer could not be completed. */
+  | { type: 'error'; message: string; fallback?: string };
+
+export type LlmEvent =
+  | { type: 'delta'; text: string }
+  | { type: 'usage'; inputTokens: number; outputTokens: number };
+
+/** Server-only text model. Implementations: lib/kisaan/openai.ts (live) and fakes in tests. */
 export interface LlmProvider {
-  generate(input: { system: string; question: string; maxOutputTokens: number }): Promise<{ text: string; inputTokens?: number; outputTokens?: number }>;
-}
-export interface SpeechProvider {
-  transcribe(audio: Blob, language: Language): Promise<{ text: string; language: Language }>;
-  synthesize(text: string, language: Language): Promise<Blob>;
+  stream(input: {
+    system: string;
+    user: string;
+    maxOutputTokens: number;
+    signal?: AbortSignal;
+  }): AsyncIterable<LlmEvent>;
 }

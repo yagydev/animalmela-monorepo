@@ -1,4 +1,6 @@
 // Server-side only. Never expose credentials or upstream error payloads to clients.
+import type { LlmProvider } from '../../src/modules/ai/contracts';
+import { sseEvents } from '../../src/modules/ai/sse';
 export function openAIConfigured() {
   return Boolean(process.env.OPENAI_API_KEY?.trim());
 }
@@ -42,4 +44,56 @@ export async function openAIText(
     }
   }
   throw Error('No complete OpenAI answer');
+}
+
+/**
+ * Streaming text from the OpenAI Responses API, as the provider behind /api/ai/chat.
+ * Yields text deltas, then one usage event. Throws on HTTP errors, failed or empty responses.
+ */
+export function openAIProvider(model: string, key = process.env.OPENAI_API_KEY?.trim()): LlmProvider {
+  return {
+    async *stream({ system, user, maxOutputTokens, signal }) {
+      if (!key) throw Error('OpenAI unavailable');
+      // Stop on a 30 s timeout or when the visitor leaves (combined by hand: AbortSignal.any is not typed here).
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30000);
+      const cancel = () => controller.abort();
+      signal?.addEventListener('abort', cancel, { once: true });
+      try {
+        const response = await fetch('https://api.openai.com/v1/responses', {
+          method: 'POST',
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+          body: JSON.stringify({
+            model,
+            store: false,
+            stream: true,
+            max_output_tokens: maxOutputTokens,
+            instructions: system,
+            input: [{ role: 'user', content: user }],
+          }),
+        });
+        if (!response.ok || !response.body) throw Error('OpenAI request failed');
+        let sent = false;
+        for await (const event of sseEvents(response.body)) {
+          if (event.type === 'response.output_text.delta' && typeof event.delta === 'string') {
+            sent = true;
+            yield { type: 'delta', text: event.delta };
+          } else if (event.type === 'response.completed' || event.type === 'response.incomplete') {
+            const usage = (event.response as { usage?: { input_tokens?: number; output_tokens?: number } })?.usage;
+            if (!sent) throw Error('No OpenAI answer');
+            yield { type: 'usage', inputTokens: usage?.input_tokens ?? 0, outputTokens: usage?.output_tokens ?? 0 };
+            return;
+          } else if (event.type === 'response.failed' || event.type === 'error') {
+            throw Error('OpenAI response failed');
+          }
+        }
+        throw Error('OpenAI stream ended early');
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', cancel);
+      }
+    },
+  };
 }

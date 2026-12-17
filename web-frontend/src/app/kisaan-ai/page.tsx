@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { translator, stateLabel, type Language } from '@/lib/kisaan/language';
 import { regions } from '@/lib/crops';
 import type { Reply } from '@/lib/kisaan/respond';
+import type { ChatEvent } from '@/modules/ai/contracts';
+import { sseEvents } from '@/modules/ai/sse';
 
 type Speech = {
   lang: string;
@@ -34,6 +36,8 @@ type Turn = Reply & {
   mode: string;
   unavailable: boolean;
   context: { intent?: string; state: string; city: string; market: boolean };
+  /** Shown under an AI answer, e.g. why the guide text is shown instead. */
+  note?: string;
 };
 const field = 'min-w-0 rounded-xl border border-gray-300 bg-white p-3';
 const examples = [
@@ -53,7 +57,7 @@ export default function KisaanAI() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [consent, setConsent] = useState(false);
-  const [services, setServices] = useState<{ ai: boolean; mandi: boolean }>();
+  const [services, setServices] = useState<{ ai: boolean; mandi: boolean; chat?: boolean }>();
   const fileRef = useRef<HTMLInputElement>(null);
   const last = useRef<HTMLDivElement>(null);
   const recognizer = useRef<(Speech & { abort?: () => void }) | null>(null);
@@ -110,6 +114,60 @@ export default function KisaanAI() {
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
   }
+  /**
+   * Streamed AI answer for signed-in users when the chat is switched on (/api/ai/chat).
+   * Returns false when the caller should use the normal guide search instead.
+   */
+  async function streamAnswer(prompt: string): Promise<boolean> {
+    const res = await fetch('/api/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: prompt, language, state, city }),
+    }).catch(() => undefined);
+    if (!res?.ok || !res.body) {
+      if (res?.status === 429) {
+        const data = await res.json().catch(() => ({}));
+        if (data.error) setError(data.error);
+      }
+      return false;
+    }
+    let started = false;
+    const update = (change: (turn: Turn) => Turn) =>
+      setHistory((old) => old.map((turn, i) => (i === old.length - 1 ? change(turn) : turn)));
+    for await (const raw of sseEvents(res.body)) {
+      const e = raw as ChatEvent;
+      if (e.type === 'meta') {
+        started = true;
+        const { type: _type, ...meta } = e;
+        setHistory((old) => [
+          ...old.slice(-9),
+          {
+            ...meta,
+            text: '',
+            question: prompt,
+            language,
+            // Unmatched questions get the plain guide reply, not an AI answer.
+            mode: e.matched ? 'AI answer' : 'Guide search',
+            unavailable: false,
+          },
+        ]);
+        if (e.context.state) setState(e.context.state);
+        if (e.context.city) setCity(e.context.city);
+      } else if (e.type === 'delta') update((turn) => ({ ...turn, text: turn.text + e.text }));
+      else if (e.type === 'error')
+        update((turn) => ({ ...turn, text: e.fallback ?? turn.text, mode: 'Guide search', note: e.message }));
+      else if (e.type === 'done' && e.remainingToday >= 0)
+        update((turn) => ({
+          ...turn,
+          note: t(
+            `AI answers left today: ${e.remainingToday}`,
+            `आज के बचे AI जवाब: ${e.remainingToday}`,
+            `ਅੱਜ ਦੇ ਬਾਕੀ AI ਜਵਾਬ: ${e.remainingToday}`,
+          ),
+        }));
+    }
+    return started;
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -122,6 +180,10 @@ export default function KisaanAI() {
         throw Error(t('Choose a smaller image.', 'छोटी तस्वीर चुनें।', 'ਛੋਟੀ ਤਸਵੀਰ ਚੁਣੋ।'));
       const prompt = question.trim() || (image ? t('Crop photo', 'फसल की फोटो', 'ਫ਼ਸਲ ਦੀ ਫੋਟੋ') : '');
       if (!prompt) throw Error(t('Enter a question.', 'सवाल लिखें।', 'ਸਵਾਲ ਲਿਖੋ।'));
+      if (services?.chat && !image && (await streamAnswer(prompt))) {
+        setQuestion('');
+        return;
+      }
       const previous = history[history.length - 1]?.context;
       const res = await fetch('/api/assistant', {
         method: 'POST',
@@ -214,10 +276,13 @@ export default function KisaanAI() {
                       ? t('Market report', 'मंडी रिपोर्ट', 'ਮੰਡੀ ਰਿਪੋਰਟ')
                       : turn.mode === 'Photo observation'
                         ? t('Photo observation', 'फोटो के संकेत', 'ਫੋਟੋ ਦੇ ਸੰਕੇਤ')
-                        : t('AI-assisted search', 'AI खोज', 'AI ਖੋਜ'))}{' '}
+                        : turn.mode === 'AI answer'
+                          ? t('AI answer from checked guides', 'जाँची गई गाइड से AI जवाब', 'ਜਾਂਚੀ ਗਾਈਡ ਤੋਂ AI ਜਵਾਬ')
+                          : t('AI-assisted search', 'AI खोज', 'AI ਖੋਜ'))}{' '}
                 {turn.checked && ' · ' + turn.checked}
               </small>
               <p className="whitespace-pre-line break-words leading-7">{turn.text}</p>
+              {turn.note && <p className="text-sm text-green-800">{turn.note}</p>}
               {turn.unavailable && (
                 <p>
                   {t(

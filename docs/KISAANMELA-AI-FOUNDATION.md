@@ -1,21 +1,31 @@
-# KisaanMela AI — EPIC 01 foundation
+# KisaanMela AI — streaming chat (first slice)
 
-Existing npm workspaces: backend, backend/marketplace-api, web-frontend, mobile, shared. Retain MongoDB and existing authentication. The initial AI module lives in web-frontend; server-only provider code is under lib/ai. Shared request contracts contain no secrets.
+Existing npm workspaces: backend, backend/marketplace-api, web-frontend, mobile, shared. MongoDB and the existing sign-in are reused. Everything lives in web-frontend; no new libraries.
 
-## Local environment (web-frontend/.env.local, never commit)
+## What it does
+Signed-in visitors on the existing `/kisaan-ai` page get a streamed AI answer. Everyone else, and every request while the feature is off, keeps the current rule-based guide answers (`/api/assistant`).
+
+1. `POST /api/ai/chat` (SSE). It checks, in this order: feature flag (404 when off), rate limit, sign-in (`requireUser`), input (`src/modules/ai/contracts.ts`, languages en/hi/pa).
+2. Grounding is free. The question goes through the same matching as `/api/assistant` (`respond`: scheme guides, crop calendars, weather, mandi prices) without calling the AI. If nothing checked matches, the guide reply is returned and nothing is spent.
+3. Budget (`lib/ai/budget.ts`, collection `ai_usage`, TTL two days). One query is reserved atomically per user per India day and site-wide. It refuses once the site's daily token budget is used up. A reservation is given back when no AI text reached the user.
+4. The model (`lib/kisaan/openai.ts` `openAIProvider`, the single OpenAI adapter, Responses API, `store:false`) rewrites only the checked facts. Each sentence is checked before it is streamed. Any number must appear in the facts or the question. Doses ("ml per litre", etc.) are never passed on. On a failed check or a provider error the stream ends with the checked guide text instead.
+
+## Environment (web-frontend/.env.local or Vercel; never commit, never NEXT_PUBLIC)
 ```dotenv
-AI_FEATURE_ENABLED=false
+AI_FEATURE_ENABLED=false            # chat is off unless exactly "true" and OPENAI_API_KEY is set
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4.1-mini
-SARVAM_API_KEY=
-AI_MAX_OUTPUT_TOKENS=500
-AI_DAILY_QUERY_LIMIT=10
-AI_MAX_AUDIO_SECONDS=30
+AI_MAX_OUTPUT_TOKENS=400
+AI_DAILY_QUERY_LIMIT=10             # per signed-in user per India day
+AI_GLOBAL_DAILY_QUERY_LIMIT=200     # whole site per India day
+AI_GLOBAL_DAILY_TOKEN_BUDGET=200000 # whole site per India day (input + output tokens)
 ```
-Omit unused blank key variables until configured. Feature disabled by default. Set secrets in Vercel preview settings, not NEXT_PUBLIC variables.
+`OPENAI_API_KEY` is also used by the existing guide assistant (question classification, photo signs) when visitors consent.
 
 ## Status
-Initial contracts, configuration and OpenAI adapter only. No public inference endpoint is exposed. Authentication integration, enforced quotas, correlation IDs, health route, Sarvam implementation, orchestration, and tests are pending. Configuration limits alone do not enforce quotas. Verify provider model availability and API contract before enabling. Do not enable production until authenticated endpoints, budget enforcement and tests are complete.
+- Off by default. No live OpenAI call has been made with this code. All tests use a fake provider and an in-memory or test MongoDB.
+- Before switching it on: set the limits above to an agreed budget, then run a small approved live test on a preview deployment.
+- Answers stay grounded in checked guides. Agricultural/veterinary expert review of advisory content remains a release gate.
 
-## Next
-Inspect actual web API/auth implementation, reuse verified identity, implement authenticated chat endpoint and usage reservation, add mock-provider tests, then voice integration. Run npm run type-check and npm test in web-frontend.
+## Not in this slice
+Voice (STT/TTS), photo diagnosis through chat, vector search, LangChain/LangGraph orchestration, MCP tools, Telugu, conversation memory, admin usage dashboard.
