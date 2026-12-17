@@ -6,16 +6,19 @@ import type { Corpus } from './knowledge/corpus';
 import { currentCorpus } from './knowledge/load';
 import type { Vector } from './knowledge/search';
 import { mongoKnowledgeStore } from './knowledge/store';
+import { mongoMemoryStore, type MemoryStore } from './memory';
 
 /** Live dependencies of /api/ai/chat. Tests replace them so no test calls OpenAI or MongoDB. */
 export const aiDeps: {
   store: UsageStore;
+  memory: MemoryStore;
   provider: () => LlmProvider;
   corpus: () => Promise<Corpus>;
   /** Vector search, only when AI_VECTOR_SEARCH=true. */
   vector: () => Vector | undefined;
 } = {
   store: mongoUsageStore,
+  memory: mongoMemoryStore,
   provider: () => openAIProvider(getAiConfig().OPENAI_MODEL),
   corpus: () => currentCorpus(),
   vector: () => {

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { memoryUsageStore } from '../../lib/ai/budget';
 import { aiDeps } from '../../lib/ai/deps';
 import { buildCorpus, calendarDocs, schemeDocs } from '../../lib/ai/knowledge/corpus';
+import { memoryMemoryStore } from '../../lib/ai/memory';
 import type { LlmProvider } from '../../src/modules/ai/contracts';
 
 jest.mock('../../lib/rateLimit', () => ({ checkRateLimit: () => null }));
@@ -31,6 +32,7 @@ beforeEach(() => {
   process.env.AI_DAILY_QUERY_LIMIT = '1';
   store = memoryUsageStore();
   aiDeps.store = store;
+  aiDeps.memory = memoryMemoryStore();
   aiDeps.provider = () => provider;
   aiDeps.corpus = async () => buildCorpus([...schemeDocs(new Date('2026-12-17')), ...calendarDocs()]);
   aiDeps.vector = () => undefined;
