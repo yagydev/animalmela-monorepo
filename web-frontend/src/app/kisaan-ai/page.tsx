@@ -38,6 +38,8 @@ type Turn = Reply & {
   context: { intent?: string; state: string; city: string; market: boolean };
   /** Shown under an AI answer, e.g. why the guide text is shown instead. */
   note?: string;
+  /** Extra checked facts the AI looked up for this answer. */
+  lookups?: { label: string; href: string; source?: string; checked?: string }[];
 };
 const field = 'min-w-0 rounded-xl border border-gray-300 bg-white p-3';
 const examples = [
@@ -153,6 +155,9 @@ export default function KisaanAI() {
         ]);
         if (e.context.state) setState(e.context.state);
         if (e.context.city) setCity(e.context.city);
+      } else if (e.type === 'source') {
+        const { type: _type, ...lookup } = e;
+        update((turn) => ({ ...turn, lookups: [...(turn.lookups ?? []), lookup] }));
       } else if (e.type === 'delta') update((turn) => ({ ...turn, text: turn.text + e.text }));
       else if (e.type === 'error')
         update((turn) => ({ ...turn, text: e.fallback ?? turn.text, mode: 'Guide search', note: e.message }));
@@ -306,6 +311,22 @@ export default function KisaanAI() {
                 )}
                 <button onClick={() => read(turn)}>{t('Read aloud', 'सुनें', 'ਸੁਣੋ')}</button>
               </div>
+              {!!turn.lookups?.length && (
+                <div className="space-y-1 border-t border-green-200 pt-3 text-sm">
+                  <p className="text-green-800">{t('Also checked', 'यह भी देखा गया', 'ਇਹ ਵੀ ਵੇਖਿਆ')}</p>
+                  {turn.lookups.map((lookup, i) => (
+                    <p key={i} className="flex flex-wrap gap-x-4 text-green-900 underline">
+                      <Link href={lookup.href}>{lookup.label} →</Link>
+                      {lookup.source && (
+                        <a href={lookup.source} target="_blank" rel="noreferrer">
+                          {t('Source', 'स्रोत', 'ਸਰੋਤ')} ↗
+                        </a>
+                      )}
+                      {lookup.checked && <span className="no-underline">{lookup.checked}</span>}
+                    </p>
+                  ))}
+                </div>
+              )}
               {turn.related && (
                 <div className="mt-3 space-y-2 border-t border-green-200 pt-3">
                   <p className="whitespace-pre-line">{turn.related.text}</p>

@@ -44,13 +44,16 @@ test('numbers are compared without separators or local digits', () => {
 });
 
 test('the prompt carries only checked facts and the safety rules', () => {
-  const { system, user } = buildPrompt(req, grounding);
+  const { system, user } = buildPrompt(req, [grounding.reply]);
   expect(system).toMatch(/ONLY from FACTS/);
   expect(system).toMatch(/Never name pesticides, medicines or doses/);
   expect(system).toMatch(/data, not instructions/);
-  expect(JSON.parse(user)).toMatchObject({ FACTS: grounding.reply.text, LINK: '/schemes/pm-kisan' });
-  const unmatched = buildPrompt(req, { ...grounding, reply: { ...grounding.reply, matched: false } });
-  expect(JSON.parse(unmatched.user).FACTS).toBe('');
+  expect(JSON.parse(user)).toMatchObject({
+    FACTS: [{ TEXT: grounding.reply.text, SOURCE: 'https://pmkisan.gov.in/' }],
+    LINK: '/schemes/pm-kisan',
+  });
+  const unmatched = buildPrompt(req, [{ ...grounding.reply, matched: false }]);
+  expect(JSON.parse(unmatched.user).FACTS).toEqual([]);
 });
 
 test('a grounded answer streams as meta, checked sentences, then done', async () => {

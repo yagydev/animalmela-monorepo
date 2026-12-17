@@ -21,7 +21,10 @@ export const chatRequestSchema = z
   .strict();
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
-/** Events of the /api/ai/chat SSE stream, in order: one `meta`, any `delta`s, then `done` or `error`. */
+/**
+ * Events of the /api/ai/chat SSE stream, in order: one `meta` (the site's own answer), a `source` for
+ * each extra fact the AI looked up, any `delta`s, then `done` or `error`.
+ */
 export type ChatEvent =
   | {
       type: 'meta';
@@ -32,6 +35,7 @@ export type ChatEvent =
       matched: boolean;
       context: { intent?: string; state: string; city: string; market: boolean };
     }
+  | { type: 'source'; label: string; href: string; source?: string; checked?: string }
   | { type: 'delta'; text: string }
   | { type: 'done'; remainingToday: number }
   /** `fallback` is the checked guide text, shown when the AI answer could not be completed. */
@@ -41,8 +45,21 @@ export type LlmEvent =
   | { type: 'delta'; text: string }
   | { type: 'usage'; inputTokens: number; outputTokens: number };
 
+/** A function the model may call; `parameters` is a strict JSON schema. */
+export type ToolSpec = { name: string; description: string; parameters: Record<string, unknown> };
+/** A call the model asked for. `arguments` is the model's JSON text: validate before use. */
+export type ToolCall = { name: string; arguments: string };
+
 /** Server-only text model. Implementations: lib/kisaan/openai.ts (live) and fakes in tests. */
 export interface LlmProvider {
+  /** One short, non-streamed call in which the model may ask for tools. Optional: without it no tools run. */
+  chooseTools?(input: {
+    system: string;
+    user: string;
+    tools: ToolSpec[];
+    maxCalls: number;
+    signal?: AbortSignal;
+  }): Promise<{ calls: ToolCall[]; inputTokens: number; outputTokens: number }>;
   stream(input: {
     system: string;
     user: string;
