@@ -63,6 +63,22 @@ Signed-in visitors on the existing `/kisaan-ai` page get a streamed AI answer. E
 ] }
 ```
 
+## Memory and farm profile (`lib/ai/memory.ts`, plan EP-17)
+Signed-in chat only, off with the feature flag. Everything is scoped to the signed-in owner; another user gets 404.
+- **Conversations** (`ai_conversations`, `ai_messages`): each finished turn is stored (question, the answer the user saw, whether it was AI or guide text, sources, topic context). Kept 30 days after the last message (TTL index; also refused on read once expired). A repeated `requestId` is refused with 409 and costs nothing.
+- **Bounded context**: the model sees the last 3 exchanges (each cut to 600 characters) plus earlier questions as a topic list capped at 300 characters. No AI-written summaries, so memory adds no paid calls. A follow-up without a crop ("when to harvest?") keeps the previous turn's topic.
+- **Farm profile** (`ai_farmer_profiles`): state, district, up to 5 crops, land in acres. Only what the farmer typed or confirmed. When a question names a state or crop the profile lacks, the chat sends a `suggest` event and the page asks "Add to your farm profile?"; nothing is saved unless the farmer taps Yes. Saves carry a version (409 if it changed in another tab). The profile fills the state and district when a question leaves them out, and is shown to the model as `FARMER` data, never as facts.
+- **Controls on /kisaan-ai**: "My farm profile and saved chats" panel (save, delete profile, delete all saved chats). On return, the latest saved conversation is restored. "Clear chat" starts a new conversation.
+- Private data never enters the knowledge base, vector index or any cache (`Cache-Control: private, no-store`).
+- If the memory store is down, a new question is still answered (just not stored); continuing a conversation returns 503.
+
+| Endpoint | Does |
+| --- | --- |
+| `POST /api/ai/chat` | now takes `conversationId?` and `requestId?`; `meta` carries `conversationId` |
+| `GET /api/ai/profile`, `PATCH` `{profile, version}`, `DELETE` | the caller's farm profile |
+| `GET /api/ai/conversations`, `DELETE` | list the caller's 20 latest conversations / delete all |
+| `GET /api/ai/conversations/:id`, `DELETE` | one conversation with its turns / delete it with its messages |
+
 ## Environment (web-frontend/.env.local or Vercel; never commit, never NEXT_PUBLIC)
 ```dotenv
 AI_FEATURE_ENABLED=false            # chat is off unless exactly "true" and OPENAI_API_KEY is set
@@ -84,4 +100,4 @@ AI_EMBEDDING_DIMENSIONS=512         # must match the index
 - Answers stay grounded in checked guides. Agricultural/veterinary expert review of advisory content remains a release gate.
 
 ## Not in this slice
-Voice (STT/TTS), photo diagnosis through chat, LangChain/LangGraph orchestration, MCP server for the tools, a reranking model, an admin page for publishing (the API exists), Telugu, conversation memory, admin usage dashboard.
+Voice (STT/TTS), photo diagnosis through chat, LangChain/LangGraph orchestration, MCP server for the tools, a reranking model, an admin page for publishing (the API exists), Telugu, AI-written conversation summaries, admin usage dashboard.

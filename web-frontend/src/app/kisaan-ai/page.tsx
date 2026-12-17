@@ -2,11 +2,14 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { translator, stateLabel, type Language } from '@/lib/kisaan/language';
+import { translator, stateLabel, cropLabel, type Language } from '@/lib/kisaan/language';
 import { regions } from '@/lib/crops';
 import type { Reply } from '@/lib/kisaan/respond';
 import type { ChatEvent } from '@/modules/ai/contracts';
 import { sseEvents } from '@/modules/ai/sse';
+import type { Crop, Region } from '@/lib/crops';
+import type { ProfileFields, Turn as SavedTurn } from '@/lib/ai/memory';
+import FarmProfile from './FarmProfile';
 
 type Speech = {
   lang: string;
@@ -40,6 +43,8 @@ type Turn = Reply & {
   note?: string;
   /** Extra checked facts the AI looked up for this answer. */
   lookups?: { label: string; href: string; source?: string; checked?: string }[];
+  /** A state or crop from the question the farmer may add to their profile. */
+  suggest?: { state?: Region; crops?: Crop[] };
 };
 const field = 'min-w-0 rounded-xl border border-gray-300 bg-white p-3';
 const examples = [
@@ -60,6 +65,9 @@ export default function KisaanAI() {
   const [error, setError] = useState('');
   const [consent, setConsent] = useState(false);
   const [services, setServices] = useState<{ ai: boolean; mandi: boolean; chat?: boolean }>();
+  /** Signed-in chat only: the stored conversation and the farmer's confirmed profile. */
+  const [conversationId, setConversationId] = useState<string>();
+  const [profile, setProfile] = useState<(ProfileFields & { version: number }) | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const last = useRef<HTMLDivElement>(null);
   const recognizer = useRef<(Speech & { abort?: () => void }) | null>(null);
@@ -73,6 +81,63 @@ export default function KisaanAI() {
       recognizer.current?.abort?.();
     };
   }, []);
+  // Signed-in chat: load the farmer's profile and restore their latest saved conversation (AC-43).
+  useEffect(() => {
+    if (!services?.chat) return;
+    const json = (url: string) => fetch(url, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : undefined));
+    json('/api/ai/profile')
+      .then((p) => p && setProfile(p))
+      .catch(() => {});
+    json('/api/ai/conversations')
+      .then((list) => list?.conversations?.[0] && json('/api/ai/conversations/' + list.conversations[0].id))
+      .then((saved?: { conversation: { id: string; language: Language }; turns: SavedTurn[] }) => {
+        if (!saved?.turns.length) return;
+        setConversationId(saved.conversation.id);
+        setHistory((current) =>
+          current.length
+            ? current
+            : saved.turns.slice(-10).map((turn) => ({
+                question: turn.question,
+                text: turn.answer,
+                language: saved.conversation.language,
+                label: turn.sources[0]?.label ?? 'Kisaan AI',
+                href: turn.sources[0]?.href ?? '/kisaan-ai',
+                source: turn.sources[0]?.source,
+                checked: turn.sources[0]?.checked,
+                matched: true,
+                lookups: turn.sources.slice(1),
+                mode: turn.ai ? 'AI answer' : 'Guide search',
+                unavailable: false,
+                context: turn.context,
+              })),
+        );
+      })
+      .catch(() => {});
+  }, [services?.chat]);
+  /** Saves the profile the farmer entered or confirmed. Returns an error message, if any. */
+  async function saveProfile(fields: ProfileFields): Promise<string | undefined> {
+    const res = await fetch('/api/ai/profile', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile: fields, version: profile?.version ?? 0 }),
+    }).catch(() => undefined);
+    const data = await res?.json().catch(() => undefined);
+    if (!res?.ok) return data?.error ?? t('Could not save. Try again.', 'सहेज नहीं सके। फिर कोशिश करें।', 'ਸੰਭਾਲ ਨਹੀਂ ਸਕੇ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।');
+    setProfile(data);
+  }
+  async function acceptSuggestion(index: number, suggest: NonNullable<Turn['suggest']>) {
+    const base: ProfileFields = profile ?? { state: '', district: '', crops: [], landAcres: null };
+    const error = await saveProfile({
+      ...base,
+      state: base.state || suggest.state || '',
+      crops: Array.from(new Set([...base.crops, ...(suggest.crops ?? [])])).slice(0, 5),
+    });
+    setHistory((old) =>
+      old.map((turn, i) =>
+        i === index ? { ...turn, suggest: undefined, note: error ?? t('Added to your farm profile.', 'आपकी खेती की जानकारी में जोड़ा गया।', 'ਤੁਹਾਡੀ ਖੇਤੀ ਦੀ ਜਾਣਕਾਰੀ ਵਿੱਚ ਜੋੜਿਆ ਗਿਆ।') } : turn,
+      ),
+    );
+  }
   useEffect(() => {
     if (history.length) last.current?.scrollIntoView({ block: 'nearest' });
   }, [history]);
@@ -124,7 +189,7 @@ export default function KisaanAI() {
     const res = await fetch('/api/ai/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: prompt, language, state, city }),
+      body: JSON.stringify({ question: prompt, language, state, city, conversationId, requestId: crypto.randomUUID() }),
     }).catch(() => undefined);
     if (!res?.ok || !res.body) {
       if (res?.status === 429) {
@@ -155,6 +220,9 @@ export default function KisaanAI() {
         ]);
         if (e.context.state) setState(e.context.state);
         if (e.context.city) setCity(e.context.city);
+        if (e.conversationId) setConversationId(e.conversationId);
+      } else if (e.type === 'suggest') {
+        update((turn) => ({ ...turn, suggest: { state: e.state as Region | undefined, crops: e.crops as Crop[] | undefined } }));
       } else if (e.type === 'source') {
         const { type: _type, ...lookup } = e;
         update((turn) => ({ ...turn, lookups: [...(turn.lookups ?? []), lookup] }));
@@ -244,17 +312,25 @@ export default function KisaanAI() {
       </header>
       <div className="flex items-center justify-between gap-3 text-sm">
         <span>
-          {t(
-            'Last 10 exchanges on this page. Reload to forget.',
-            'इस पेज पर आखिरी 10 सवाल। रीलोड पर हटेंगे।',
-            'ਇਸ ਪੰਨੇ ਉੱਤੇ ਆਖਰੀ 10 ਸਵਾਲ। ਰੀਲੋਡ ਕਰਨ ਤੇ ਮਿਟ ਜਾਣਗੇ।',
-          )}
+          {services?.chat
+            ? t(
+                'Your chats are saved for 30 days so follow-up questions work. Delete them any time below.',
+                'आगे के सवालों के लिए आपकी बातचीत 30 दिन सहेजी जाती है। नीचे कभी भी हटाएँ।',
+                'ਅਗਲੇ ਸਵਾਲਾਂ ਲਈ ਤੁਹਾਡੀ ਗੱਲਬਾਤ 30 ਦਿਨ ਸੰਭਾਲੀ ਜਾਂਦੀ ਹੈ। ਹੇਠਾਂ ਕਦੇ ਵੀ ਮਿਟਾਓ।',
+              )
+            : t(
+                'Last 10 exchanges on this page. Reload to forget.',
+                'इस पेज पर आखिरी 10 सवाल। रीलोड पर हटेंगे।',
+                'ਇਸ ਪੰਨੇ ਉੱਤੇ ਆਖਰੀ 10 ਸਵਾਲ। ਰੀਲੋਡ ਕਰਨ ਤੇ ਮਿਟ ਜਾਣਗੇ।',
+              )}
         </span>
         <button
           className="font-semibold text-green-800 underline"
           disabled={busy || listening}
           onClick={() => {
             setHistory([]);
+            // The next question starts a new saved conversation; earlier ones stay until deleted.
+            setConversationId(undefined);
             setCity('');
             setState('');
             setQuestion('');
@@ -288,6 +364,33 @@ export default function KisaanAI() {
               </small>
               <p className="whitespace-pre-line break-words leading-7">{turn.text}</p>
               {turn.note && <p className="text-sm text-green-800">{turn.note}</p>}
+              {turn.suggest && (
+                <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 text-sm">
+                  <span>
+                    {t('Add to your farm profile?', 'अपनी खेती की जानकारी में जोड़ें?', 'ਆਪਣੀ ਖੇਤੀ ਦੀ ਜਾਣਕਾਰੀ ਵਿੱਚ ਜੋੜੋ?')}{' '}
+                    <strong>
+                      {[
+                        turn.suggest.state ? stateLabel(turn.suggest.state, language) : '',
+                        ...(turn.suggest.crops ?? []).map((c) => cropLabel(c, language)),
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </strong>
+                  </span>
+                  <button
+                    className="rounded-lg bg-green-800 px-3 py-1 font-semibold text-white"
+                    onClick={() => acceptSuggestion(index, turn.suggest!)}
+                  >
+                    {t('Yes, add', 'हाँ, जोड़ें', 'ਹਾਂ, ਜੋੜੋ')}
+                  </button>
+                  <button
+                    className="underline"
+                    onClick={() => setHistory((old) => old.map((x, i) => (i === index ? { ...x, suggest: undefined } : x)))}
+                  >
+                    {t('No', 'नहीं', 'ਨਹੀਂ')}
+                  </button>
+                </div>
+              )}
               {turn.unavailable && (
                 <p>
                   {t(
@@ -453,6 +556,22 @@ export default function KisaanAI() {
           </p>
         )}
       </form>
+      {services?.chat && (
+        <FarmProfile
+          language={language}
+          profile={profile}
+          onSave={saveProfile}
+          onDelete={async () => {
+            await fetch('/api/ai/profile', { method: 'DELETE' }).catch(() => undefined);
+            setProfile(null);
+          }}
+          onDeleteHistory={async () => {
+            await fetch('/api/ai/conversations', { method: 'DELETE' }).catch(() => undefined);
+            setConversationId(undefined);
+            setHistory([]);
+          }}
+        />
+      )}
       <footer className="space-y-2 text-sm text-gray-600">
         <p>
           {t(

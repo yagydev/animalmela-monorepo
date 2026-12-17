@@ -17,13 +17,17 @@ export const chatRequestSchema = z
     /** Two-letter state code from lib/crops `regions`, or empty. */
     state: z.string().max(2).default(''),
     city: place.default(''),
+    /** Continue this conversation (must be the caller's own). Omit to start a new one. */
+    conversationId: z.string().uuid().optional(),
+    /** Client-made id for this question; a repeat of a stored one is refused (409). */
+    requestId: z.string().uuid().optional(),
   })
   .strict();
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
 /**
- * Events of the /api/ai/chat SSE stream, in order: one `meta` (the site's own answer), a `source` for
- * each extra fact the AI looked up, any `delta`s, then `done` or `error`.
+ * Events of the /api/ai/chat SSE stream, in order: one `meta` (the site's own answer), then perhaps one
+ * `suggest`, a `source` for each extra fact the AI looked up, any `delta`s, then `done` or `error`.
  */
 export type ChatEvent =
   | {
@@ -34,10 +38,14 @@ export type ChatEvent =
       checked?: string;
       matched: boolean;
       context: { intent?: string; state: string; city: string; market: boolean };
+      /** The conversation this turn is stored in. */
+      conversationId?: string;
     }
   | { type: 'source'; label: string; href: string; source?: string; checked?: string }
   | { type: 'delta'; text: string }
   | { type: 'done'; remainingToday: number }
+  /** A state or crop from the question that the farm profile lacks; saved only if the farmer confirms. */
+  | { type: 'suggest'; state?: string; crops?: string[] }
   /** `fallback` is the checked guide text, shown when the AI answer could not be completed. */
   | { type: 'error'; message: string; fallback?: string };
 
