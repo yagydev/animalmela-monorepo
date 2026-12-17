@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { memoryUsageStore } from '../../lib/ai/budget';
 import { aiDeps } from '../../lib/ai/deps';
+import { buildCorpus, calendarDocs, schemeDocs } from '../../lib/ai/knowledge/corpus';
 import type { LlmProvider } from '../../src/modules/ai/contracts';
 
 jest.mock('../../lib/rateLimit', () => ({ checkRateLimit: () => null }));
@@ -31,6 +32,8 @@ beforeEach(() => {
   store = memoryUsageStore();
   aiDeps.store = store;
   aiDeps.provider = () => provider;
+  aiDeps.corpus = async () => buildCorpus([...schemeDocs(new Date('2026-12-17')), ...calendarDocs()]);
+  aiDeps.vector = () => undefined;
   calls = 0;
   requireUser.mockResolvedValue({ ok: true, user: { id: 'u1' } });
   jest.spyOn(global, 'fetch').mockRejectedValue(new Error('no network in tests'));
@@ -71,9 +74,11 @@ test('a checked question streams an AI answer and uses one query', async () => {
   const res = await ask('PM-KISAN');
   expect(res.headers.get('content-type')).toMatch(/text\/event-stream/);
   const ev = await events(res);
-  expect(ev.map((e) => e.type)).toEqual(['meta', 'delta', 'done']);
+  const types = ev.map((e) => e.type);
+  expect(types[0]).toBe('meta');
+  expect(types.slice(-2)).toEqual(['delta', 'done']);
   expect(ev[0]).toMatchObject({ href: '/schemes/pm-kisan', matched: true });
-  expect(ev[2]).toEqual({ type: 'done', remainingToday: 0 });
+  expect(ev.at(-1)).toEqual({ type: 'done', remainingToday: 0 });
   expect(calls).toBe(1);
   expect(Array.from(store.data.values()).map((v) => v.tokens)).toEqual([60, 60]);
 });

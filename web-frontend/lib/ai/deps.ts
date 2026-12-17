@@ -1,10 +1,26 @@
 import type { LlmProvider } from '../../src/modules/ai/contracts';
-import { openAIProvider } from '../kisaan/openai';
+import { openAIEmbedder, openAIProvider } from '../kisaan/openai';
 import { mongoUsageStore, type UsageStore } from './budget';
 import { getAiConfig } from './config';
+import type { Corpus } from './knowledge/corpus';
+import { currentCorpus } from './knowledge/load';
+import type { Vector } from './knowledge/search';
+import { mongoKnowledgeStore } from './knowledge/store';
 
 /** Live dependencies of /api/ai/chat. Tests replace them so no test calls OpenAI or MongoDB. */
-export const aiDeps: { store: UsageStore; provider: () => LlmProvider } = {
+export const aiDeps: {
+  store: UsageStore;
+  provider: () => LlmProvider;
+  corpus: () => Promise<Corpus>;
+  /** Vector search, only when AI_VECTOR_SEARCH=true. */
+  vector: () => Vector | undefined;
+} = {
   store: mongoUsageStore,
   provider: () => openAIProvider(getAiConfig().OPENAI_MODEL),
+  corpus: () => currentCorpus(),
+  vector: () => {
+    const c = getAiConfig();
+    if (c.AI_VECTOR_SEARCH !== 'true') return undefined;
+    return { store: mongoKnowledgeStore, embedder: openAIEmbedder(c.OPENAI_EMBEDDING_MODEL, c.AI_EMBEDDING_DIMENSIONS) };
+  },
 };

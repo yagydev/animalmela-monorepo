@@ -1,5 +1,5 @@
 // Server-side only. Never expose credentials or upstream error payloads to clients.
-import type { LlmProvider } from '../../src/modules/ai/contracts';
+import type { Embedder, LlmProvider } from '../../src/modules/ai/contracts';
 import { sseEvents } from '../../src/modules/ai/sse';
 export function openAIConfigured() {
   return Boolean(process.env.OPENAI_API_KEY?.trim());
@@ -136,6 +136,46 @@ export function openAIProvider(model: string, key = process.env.OPENAI_API_KEY?.
         clearTimeout(timer);
         signal?.removeEventListener('abort', cancel);
       }
+    },
+  };
+}
+
+/** Embeddings from the OpenAI embeddings API, in batches of 64 texts. */
+export function openAIEmbedder(model: string, dimensions: number, key = process.env.OPENAI_API_KEY?.trim()): Embedder {
+  return {
+    async embed(texts, signal) {
+      if (!key) throw Error('OpenAI unavailable');
+      const vectors: number[][] = [];
+      let tokens = 0;
+      for (let i = 0; i < texts.length; i += 64) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 30000);
+        const cancel = () => controller.abort();
+        signal?.addEventListener('abort', cancel, { once: true });
+        try {
+          const response = await fetch('https://api.openai.com/v1/embeddings', {
+            method: 'POST',
+            cache: 'no-store',
+            signal: controller.signal,
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+            body: JSON.stringify({ model, dimensions, input: texts.slice(i, i + 64) }),
+          });
+          if (!response.ok) throw Error('OpenAI embeddings failed');
+          const data = (await response.json()) as {
+            data?: { index: number; embedding: number[] }[];
+            usage?: { total_tokens?: number };
+          };
+          const batch = (data.data ?? []).sort((a, b) => a.index - b.index).map((d) => d.embedding);
+          if (batch.length !== Math.min(64, texts.length - i) || batch.some((v) => v.length !== dimensions))
+            throw Error('Unexpected embeddings');
+          vectors.push(...batch);
+          tokens += data.usage?.total_tokens ?? 0;
+        } finally {
+          clearTimeout(timer);
+          signal?.removeEventListener('abort', cancel);
+        }
+      }
+      return { vectors, tokens };
     },
   };
 }

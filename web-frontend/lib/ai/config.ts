@@ -12,6 +12,11 @@ const schema = z.object({
   AI_GLOBAL_DAILY_QUERY_LIMIT: z.coerce.number().int().min(1).max(100000).catch(200).default(200),
   /** Input + output tokens for the whole site per India day. New answers stop once it is used up. */
   AI_GLOBAL_DAILY_TOKEN_BUDGET: z.coerce.number().int().min(1000).catch(200000).default(200000),
+  /** Vector search over the published knowledge base. Needs embeddings published and an Atlas vector index. */
+  AI_VECTOR_SEARCH: z.enum(['true', 'false']).catch('false').default('false'),
+  OPENAI_EMBEDDING_MODEL: z.string().trim().min(1).default('text-embedding-3-small'),
+  /** Must match the Atlas vector index (numDimensions). */
+  AI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(64).max(3072).catch(512).default(512),
 });
 export type AiConfig = z.infer<typeof schema>;
 

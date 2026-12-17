@@ -67,3 +67,8 @@ export interface LlmProvider {
     signal?: AbortSignal;
   }): AsyncIterable<LlmEvent>;
 }
+
+/** Server-only embedding model. Implementations: lib/kisaan/openai.ts (live) and fakes in tests. */
+export interface Embedder {
+  embed(texts: string[], signal?: AbortSignal): Promise<{ vectors: number[][]; tokens: number }>;
+}
