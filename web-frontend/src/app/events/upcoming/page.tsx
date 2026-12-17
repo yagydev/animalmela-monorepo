@@ -4,6 +4,8 @@ import { EventCard } from '@/components/events/EventCard';
 import { T } from '@/components/i18n/T';
 import { fetchPublishedEvents, sortEventsForListing, type CmsEventListItem } from '@/lib/cmsEvents';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   alternates: { canonical: '/events/upcoming' },
   title: 'Upcoming Melas - Kisaanmela',

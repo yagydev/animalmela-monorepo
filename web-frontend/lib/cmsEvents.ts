@@ -31,22 +31,6 @@ async function fetchPublishedEventsFromDatabase(): Promise<CmsEventListItem[]> {
   return JSON.parse(JSON.stringify(docs)) as CmsEventListItem[];
 }
 
-function eventsApiBase(): string {
-  const configured =
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
-
-  if (configured) {
-    return configured.replace(/\/$/, '');
-  }
-
-  if (process.env.NODE_ENV !== 'production') {
-    return 'http://localhost:3000';
-  }
-
-  return '';
-}
-
 function shouldUseStaticMelaFallback(): boolean {
   if (process.env.DISABLE_MELE_STATIC_FALLBACK === '1') return false;
   return process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
@@ -87,26 +71,7 @@ export async function fetchPublishedEvents(): Promise<CmsEventListItem[]> {
     console.error('Events DB load failed:', error);
   }
 
-  const baseUrl = eventsApiBase();
-  if (baseUrl) {
-    try {
-      const response = await fetch(
-        `${baseUrl}/api/cms/events?filters[status]=published&sort=date:asc&pagination[pageSize]=500&pagination[page]=1&summary=1`,
-        {
-          cache: 'no-store',
-          signal: AbortSignal.timeout(12000),
-        },
-      );
-      if (response.ok) {
-        const data = await response.json();
-        const httpRows = (data.data || []) as CmsEventListItem[];
-        if (httpRows.length > 0) return httpRows;
-      }
-    } catch (error) {
-      console.error('Error fetching events via HTTP:', error);
-    }
-  }
-
+  // The CMS route queries the same database and protected deployments can return login HTML.
   if (shouldUseStaticMelaFallback()) {
     try {
       return getStaticMelaEventsForListing();

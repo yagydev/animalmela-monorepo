@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 import { fetchPublishedEvents, type CmsEventListItem } from '@/lib/cmsEvents';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   alternates: { canonical: '/events/past' },
   title: 'Past Highlights - Kisaanmela',
