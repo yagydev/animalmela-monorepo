@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import { encode } from 'jpeg-js';
 import { POST as livestock } from '../src/app/api/marketplace/livestock/ai/route';
 import { NextRequest } from 'next/server';
 import { GET, POST } from '../src/app/api/assistant/route';
@@ -128,11 +128,7 @@ describe('Kisaan AI conversation and live data', () => {
   });
   test('blank and invalid photos request a retake without contacting OpenAI', async () => {
     const remote = jest.spyOn(global, 'fetch').mockRejectedValue(new Error());
-    const blank = await sharp({
-      create: { width: 128, height: 128, channels: 3, background: 'white' },
-    })
-      .jpeg()
-      .toBuffer();
+    const blank = encode({ width: 128, height: 128, data: Buffer.alloc(128 * 128 * 4, 255) }).data;
     for (const image of [blank.toString('base64'), '/9j/AAAA']) {
       const result = await (await ask('Crop photo', { consent: true, image })).json();
       expect(result.text).toContain('Unclear image');
@@ -143,13 +139,9 @@ describe('Kisaan AI conversation and live data', () => {
     const remote = jest
       .spyOn(global, 'fetch')
       .mockResolvedValueOnce(modelReply('yellowing, spots, unsafe extra instructions'));
-    const pixels = Buffer.alloc(4096, 255);
-    pixels.fill(0, 0, 2048);
-    const image = (
-      await sharp(pixels, { raw: { width: 64, height: 64, channels: 1 } })
-        .jpeg()
-        .toBuffer()
-    ).toString('base64');
+    const pixels = Buffer.alloc(64 * 64 * 4, 255);
+    pixels.fill(0, 0, pixels.length / 2);
+    const image = encode({ width: 64, height: 64, data: pixels }).data.toString('base64');
     const result = await (await ask('Crop photo', { consent: true, image })).json();
     const [url, options] = remote.mock.calls[0];
     expect(url).toBe('https://api.openai.com/v1/responses');
