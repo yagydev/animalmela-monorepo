@@ -33,7 +33,7 @@ const aliases: [RegExp, string][] = [
     'expert',
   ],
   [
-    /umbrella|forecast|weather|\brain\b|mausam|छाता|मौसम|बारिश|ਮੌਸਮ|ਮੀਂਹ|ਛਤਰੀ|ਬਾਰਿਸ਼|temperature|गर्मी/i,
+    /umbrella|forecast|weather|^ain\s+(tomorrow|today)\b|\brain\b|mausam|छाता|मौसम|बारिश|ਮੌਸਮ|ਮੀਂਹ|ਛਤਰੀ|ਬਾਰਿਸ਼|temperature|गर्मी/i,
     'weather',
   ],
   [/crop insurance|fasal bima|फसल बीमा|ਫਸਲ ਬੀਮਾ|ਫ਼ਸਲ ਬੀਮਾ/i, 'pmfby'],

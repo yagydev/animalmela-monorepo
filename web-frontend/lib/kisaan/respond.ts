@@ -1,3 +1,4 @@
+import { forecastSummary } from './forecastSummary';
 import { answer, type Answer } from '../assistant';
 import { cropKeys, crops, regions, states } from '../crops';
 import { benchmark, getPrices, indiaDay, mspSource, source } from '../mandi';
@@ -93,39 +94,14 @@ export async function respond(
       const summary = target.flatMap((day) => {
         const group = slots.filter((s) => s.day === day);
         if (!group.length) return [];
-        const temps = group.map((s) => s.temp);
-        const rain = group.reduce((sum, s) => sum + s.rain, 0);
-        return [
-          day +
-            ' · ' +
-            Math.min(...temps) +
-            '–' +
-            Math.max(...temps) +
-            '°C · ' +
-            t('Rain', 'वर्षा', 'ਮੀਂਹ') +
-            ' ' +
-            rain.toFixed(1) +
-            ' mm · ' +
-            t('Peak wind', 'अधिकतम हवा', 'ਤੇਜ਼ ਹਵਾ') +
-            ' ' +
-            Math.max(...group.map((s) => s.wind)) +
-            ' km/h',
-        ];
+        return [forecastSummary(place.name, group, lang)];
       });
       if (!summary.length) throw Error('No forecast');
       return {
         ...base,
         label,
         provider,
-        text: [
-          place.name + ' · ' + (place.state || 'IN'),
-          ...summary,
-          t(
-            'Forecast for available intervals (IST).',
-            'उपलब्ध अवधि का पूर्वानुमान (IST)।',
-            'ਉਪਲਬਧ ਸਮੇਂ ਦਾ ਪੂਰਵ ਅਨੁਮਾਨ (IST)।',
-          ),
-        ].join('\n'),
+        text: summary.join('\n\n'),
         source:
           provider === 'MET Norway'
             ? 'https://api.met.no/weatherapi/locationforecast/2.0/'

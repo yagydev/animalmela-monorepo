@@ -15,6 +15,8 @@ const places = Object.entries(towns)
   .sort((a, b) => b.name.length - a.name.length);
 export function townIn(q: string) {
   const names: Record<string, string> = {
+    मथुरा: 'Mathura',
+    ਮਥੁਰਾ: 'Mathura',
     लुधियाना: 'Ludhiana',
     ਲੁਧਿਆਣਾ: 'Ludhiana',
     अमृतसर: 'Amritsar',
