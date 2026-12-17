@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { POST as livestock } from '../src/app/api/marketplace/livestock/ai/route';
 import { NextRequest } from 'next/server';
 import { GET, POST } from '../src/app/api/assistant/route';
@@ -61,7 +62,9 @@ describe('Kisaan AI conversation and live data', () => {
     const next = await (await ask('And in Haryana?', { context: first.context })).json();
     expect(next.text).toContain('Haryana');
     expect(next.text).not.toContain('Punjab');
-    const prices = await (await ask('What is the current price?', { context: next.context })).json();
+    const prices = await (
+      await ask('What is the current price?', { context: next.context })
+    ).json();
     expect(prices.text).toContain('Live market feed unavailable');
     expect(prices.text).toContain('MSP');
     expect(prices.href).toContain('state=Haryana');
@@ -123,17 +126,37 @@ describe('Kisaan AI conversation and live data', () => {
     expect(result.text).toContain('3.0 mm');
     expect(String(remote.mock.calls[0][0])).not.toContain('umbrella');
   });
+  test('blank and invalid photos request a retake without contacting OpenAI', async () => {
+    const remote = jest.spyOn(global, 'fetch').mockRejectedValue(new Error());
+    const blank = await sharp({
+      create: { width: 128, height: 128, channels: 3, background: 'white' },
+    })
+      .jpeg()
+      .toBuffer();
+    for (const image of [blank.toString('base64'), '/9j/AAAA']) {
+      const result = await (await ask('Crop photo', { consent: true, image })).json();
+      expect(result.text).toContain('Unclear image');
+    }
+    expect(remote).not.toHaveBeenCalled();
+  });
   test('constrains consented photo output and never renders arbitrary model content', async () => {
     const remote = jest
       .spyOn(global, 'fetch')
       .mockResolvedValueOnce(modelReply('yellowing, spots, unsafe extra instructions'));
-    const result = await (await ask('Crop photo', { consent: true, image: '/9j/AAAA' })).json();
+    const pixels = Buffer.alloc(4096, 255);
+    pixels.fill(0, 0, 2048);
+    const image = (
+      await sharp(pixels, { raw: { width: 64, height: 64, channels: 1 } })
+        .jpeg()
+        .toBuffer()
+    ).toString('base64');
+    const result = await (await ask('Crop photo', { consent: true, image })).json();
     const [url, options] = remote.mock.calls[0];
     expect(url).toBe('https://api.openai.com/v1/responses');
     expect(new Headers(options?.headers).get('authorization')).toBe('Bearer test-only');
     const request = JSON.parse(String(options?.body));
     expect(request.store).toBe(false);
-    expect(request.input[0].content[1].image_url).toBe('data:image/jpeg;base64,/9j/AAAA');
+    expect(request.input[0].content[1].image_url).toBe('data:image/jpeg;base64,' + image);
     expect(result.text).toContain('Possible spots');
     expect(result.text).not.toContain('unsafe');
     expect(remote).toHaveBeenCalledTimes(1);
@@ -179,21 +202,21 @@ test('missing OpenAI key disables photo processing and retains guide search', as
   expect(remote).not.toHaveBeenCalled();
 });
 test('an incomplete response cannot select a topic', async () => {
-  jest
-    .spyOn(global, 'fetch')
-    .mockResolvedValueOnce(
-      Response.json({
-        status: 'incomplete',
-        output: [{ type: 'message', content: [{ type: 'output_text', text: 'weather' }] }],
-      }),
-    );
+  jest.spyOn(global, 'fetch').mockResolvedValueOnce(
+    Response.json({
+      status: 'incomplete',
+      output: [{ type: 'message', content: [{ type: 'output_text', text: 'weather' }] }],
+    }),
+  );
   expect(await (await ask('xyz', { consent: true })).json()).toMatchObject({
     unavailable: true,
     matched: false,
   });
 });
 test('livestock assistant uses the shared OpenAI client with listing context as user data', async () => {
-  const remote = jest.spyOn(global, 'fetch').mockResolvedValueOnce(modelReply('Check the ear tag.'));
+  const remote = jest
+    .spyOn(global, 'fetch')
+    .mockResolvedValueOnce(modelReply('Check the ear tag.'));
   const response = await livestock(
     new NextRequest('http://localhost/api/marketplace/livestock/ai', {
       method: 'POST',
