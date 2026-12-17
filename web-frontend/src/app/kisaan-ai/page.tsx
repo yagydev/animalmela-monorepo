@@ -321,9 +321,9 @@ export default function KisaanAI() {
             <label className="block text-sm">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{' '}
               {t(
-                'Allow Anthropic to process this chat’s questions or crop photos. Leave off for guide search only.',
-                'इस चैट के सवाल या फसल की फोटो Anthropic को भेजने की अनुमति दें।',
-                'ਇਸ ਗੱਲਬਾਤ ਦੇ ਸਵਾਲ ਜਾਂ ਫ਼ਸਲ ਦੀਆਂ ਤਸਵੀਰਾਂ Anthropic ਨੂੰ ਭੇਜਣ ਦੀ ਸਹਿਮਤੀ ਦਿਓ।',
+                'Allow OpenAI to process this chat’s questions or crop photos. Leave off for guide search only.',
+                'इस चैट के सवाल या फसल की फोटो OpenAI को भेजने की अनुमति दें।',
+                'ਇਸ ਗੱਲਬਾਤ ਦੇ ਸਵਾਲ ਜਾਂ ਫ਼ਸਲ ਦੀਆਂ ਤਸਵੀਰਾਂ OpenAI ਨੂੰ ਭੇਜਣ ਦੀ ਸਹਿਮਤੀ ਦਿਓ।',
               )}
             </label>
           ) : (
