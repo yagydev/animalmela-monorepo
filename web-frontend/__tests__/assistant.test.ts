@@ -188,7 +188,7 @@ test('availability errors are explicit and do not block the checked guide', asyn
 test('missing OpenAI key disables photo processing and retains guide search', async () => {
   delete process.env.OPENAI_API_KEY;
   const remote = jest.spyOn(global, 'fetch').mockRejectedValue(new Error());
-  expect((await GET().json()).ai).toBe(false);
+  expect(await (await GET(new NextRequest('http://localhost/api/assistant'))).json()).toMatchObject({ ai: false, chat: false });
   expect((await ask('photo', { consent: true, image: '/9j/AAAA' })).status).toBe(503);
   expect((await (await ask('PM-KISAN', { consent: true })).json()).matched).toBe(true);
   expect(remote).not.toHaveBeenCalled();

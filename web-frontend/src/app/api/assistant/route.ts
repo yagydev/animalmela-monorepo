@@ -1,5 +1,7 @@
 import { decode } from 'jpeg-js';
 import { openAIConfigured, openAIText } from '@/lib/kisaan/openai';
+import { aiChatEnabled } from '@/lib/ai/config';
+import { optionalUser } from '@/lib/auth/guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { intents } from '@/lib/assistant';
@@ -61,10 +63,12 @@ function hasPhotoDetail(image: string): boolean {
   return false;
 }
 
-export function GET() {
+export async function GET(req: NextRequest) {
+  // `chat`: the streaming AI chat (/api/ai/chat) is switched on and this visitor is signed in.
+  const chat = aiChatEnabled() && !!(await optionalUser(req).catch(() => null));
   return NextResponse.json(
-    { ai: openAIConfigured(), mandi: !!process.env.DATA_GOV_IN_API_KEY },
-    { headers: { 'Cache-Control': 'no-store' } },
+    { ai: openAIConfigured(), mandi: !!process.env.DATA_GOV_IN_API_KEY, chat },
+    { headers: { 'Cache-Control': 'private, no-store' } },
   );
 }
 async function classify(system: string, content: string | { jpeg: string }) {

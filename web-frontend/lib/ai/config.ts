@@ -1,19 +1,27 @@
 import { z } from 'zod';
 
 const schema = z.object({
-  AI_FEATURE_ENABLED: z.enum(['true', 'false']).default('false'),
+  /** The streaming AI chat stays off unless this is exactly "true". */
+  AI_FEATURE_ENABLED: z.enum(['true', 'false']).catch('false').default('false'),
   OPENAI_API_KEY: z.string().trim().min(1).optional(),
   OPENAI_MODEL: z.string().trim().min(1).default('gpt-4.1-mini'),
-  SARVAM_API_KEY: z.string().trim().min(1).optional(),
-  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(32).max(2000).default(500),
-  AI_DAILY_QUERY_LIMIT: z.coerce.number().int().min(1).max(1000).default(10),
-  AI_MAX_AUDIO_SECONDS: z.coerce.number().int().min(1).max(120).default(30),
+  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(32).max(2000).catch(400).default(400),
+  /** Chat answers per signed-in user per India day. */
+  AI_DAILY_QUERY_LIMIT: z.coerce.number().int().min(1).max(1000).catch(10).default(10),
+  /** Chat answers for the whole site per India day. */
+  AI_GLOBAL_DAILY_QUERY_LIMIT: z.coerce.number().int().min(1).max(100000).catch(200).default(200),
+  /** Input + output tokens for the whole site per India day. New answers stop once it is used up. */
+  AI_GLOBAL_DAILY_TOKEN_BUDGET: z.coerce.number().int().min(1000).catch(200000).default(200000),
 });
-export function getAiConfig(env: NodeJS.ProcessEnv = process.env) {
+export type AiConfig = z.infer<typeof schema>;
+
+export function getAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
   if (typeof window !== 'undefined') throw new Error('Server-only AI configuration');
-  const config = schema.parse(env);
-  if (config.AI_FEATURE_ENABLED === 'true' && !config.OPENAI_API_KEY) {
-    throw new Error('AI provider configuration is incomplete');
-  }
-  return config;
+  return schema.parse(env);
+}
+
+/** The chat is offered only when switched on and a key is present. */
+export function aiChatEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const c = getAiConfig(env);
+  return c.AI_FEATURE_ENABLED === 'true' && Boolean(c.OPENAI_API_KEY);
 }
