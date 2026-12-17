@@ -137,11 +137,9 @@ const MarketplaceUserSchema = new Schema<IMarketplaceUser>({
   toObject: { virtuals: true }
 });
 
-// Indexes
-MarketplaceUserSchema.index({ email: 1 });
+// Indexes — email and location already have index:true in their field definitions
 MarketplaceUserSchema.index({ phone: 1 });
 MarketplaceUserSchema.index({ role: 1, isVerified: 1 });
-MarketplaceUserSchema.index({ location: 1 });
 
 // Virtual for full address
 MarketplaceUserSchema.virtual('fullAddress').get(function() {
