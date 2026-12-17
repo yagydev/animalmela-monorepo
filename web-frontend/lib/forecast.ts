@@ -49,10 +49,10 @@ export function forecast(input: unknown, now = Date.now()) {
       description: r.weather[0].description,
     }));
 }
-export type Slot = ReturnType<typeof forecast>[number];
+export type Slot = Omit<ReturnType<typeof forecast>[number], 'probability'> & {probability:number|null};
 export function notices(slots: Slot[], rain: number, wind: number, heat: number) {
   const output: string[] = [];
-  if (slots.some((r) => r.probability >= rain))
+  if (slots.some((r) => r.probability !== null && r.probability >= rain))
     output.push('Precipitation chance reaches your target. Review irrigation plans.');
   if (slots.some((r) => r.wind >= wind))
     output.push('Wind reaches your target. Check field conditions before work.');

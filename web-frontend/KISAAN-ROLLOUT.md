@@ -57,3 +57,17 @@ Sign in at /vendors/book-stall to apply for one stall per confirmed mela. Applic
 Administrators can open /vendors/book-stall?review=1 from the livestock admin dashboard. Confirm availability with the organiser before offering a stall. Use the same official stall code consistently, including any leading zeros. Enter the total fee in whole rupees and include size, facilities, cancellation terms and organiser contact. Administrators cannot approve their own applications.
 
 Offers hold a stall until withdrawal or administrative decline. Confirmed exhibitors can cancel. Check the review queue regularly for unanswered offers. No automatic reminders, payment collection or refunds are provided. MongoDB needs index creation privileges for the two unique partial indexes on mela_exhibitors.
+
+## Kisaan AI checks
+
+Deploy the web project with server-only ANTHROPIC_API_KEY, DATA_GOV_IN_API_KEY and OPENWEATHER_API_KEY. Redeploy after changing environment variables. GET /api/assistant returns only configuration flags for the AI and mandi providers. A configured key can still be invalid or over quota.
+
+- Ask about wheat in Punjab, then ask about Haryana. Clear chat and check that the next question starts fresh. The last ten exchanges live only on this page. The request carries the previous topic, region and market context. No image history is stored.
+- Ask for PM-KISAN documents in each language. Without consent, the assistant searches the guide library. With consent, Claude may identify the topic and compose an extractive answer by referencing numbered passages. Only verified guide text is displayed. Check the source and review date.
+- Test a non-sensitive photo with consent. The model can select multiple visual observations. Verify unclear images and provider failures, and test microphone permissions and speech synthesis on target devices.
+- Ask for a commodity price and compare market, variety, date and modal price against the government feed. District names must match the provider. Older reports are historical. A separately labelled MSP is never a substitute for a market quote.
+- Try tomorrow's weather in Ludhiana and check /weather with the same town. OpenWeather supports additional places and device coordinates. The hourly fallback queries fixed town centres only. Do not assume a missing probability is zero. Confirm deployment caching, respect MET Norway's traffic limits and retain the attribution in chat and weather.
+
+### Town data
+
+lib/kisaan/towns.json is derived from [GeoNames cities15000](https://download.geonames.org/export/dump/cities15000.zip) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Filter to IN with population at least 50,000 in administrative areas 23, 10, 36, 35, 24, 05 and 07. Keep unique ASCII names and round coordinates to three decimals. [MET Norway Locationforecast](https://api.met.no/weatherapi/locationforecast/2.0/) data are summarised by India date and wind is converted to km/h under the same licence.

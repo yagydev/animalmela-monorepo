@@ -23,7 +23,7 @@ export default function AiDisclaimerPage() {
     >
       <Section title="Kisaan AI">
         <p>The <Link href="/kisaan-ai" className="underline">farm assistant</Link> searches published calendars, checked scheme guides and service links. Matches can be wrong. Follow the linked source to confirm dates and eligibility.</p>
-        <p>With your consent, Anthropic can classify an unmatched question or identify visible plant symptoms in a resized photo. Images cannot establish a diagnosis or a treatment. Do not include private information. Browser dictation may use the browser provider’s servers.</p>
+        <p>The last ten exchanges stay in page memory until you clear the chat or reload. Follow-ups send topic and location context to our server. With your consent, Anthropic can classify a question, rank relevant guide excerpts or identify visible signs in a resized plant photo. Images cannot establish a diagnosis or a treatment. Do not include private information. Weather and market searches use the selected location with the relevant data providers. Browser dictation may use the browser provider’s servers.</p>
       </Section>
       <Section title="How PashuGyan works">
         <Bullets

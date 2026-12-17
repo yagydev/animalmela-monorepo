@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { notices, type Slot } from '@/lib/forecast';
 
 type Place = { name: string; state?: string; lat: number; lon: number };
-type Result = { slots: Slot[]; name: string; fetchedAt: number };
+type Result = { provider: string; slots: Slot[]; name: string; fetchedAt: number };
 const button = 'rounded-lg bg-green-800 px-4 py-3 font-semibold text-white';
 const stamp = (ms: number) =>
   new Date(ms).toLocaleString('en-IN', {
@@ -61,8 +61,8 @@ export default function Weather() {
     <main className="mx-auto max-w-5xl space-y-5 px-4 py-10 text-gray-900">
       <h1 className="text-3xl font-bold">Farm weather · मौसम</h1>
       <p>
-        Five-day outlook in three-hour intervals. Search by town or share rounded coordinates with
-        OpenWeather for this request.
+        Hourly or three-hour outlook, up to five days. Search by town or share rounded coordinates with
+        OpenWeather. Supported towns can use MET Norway forecasts.
       </p>
       <form
         className="flex flex-wrap gap-3"
@@ -98,7 +98,9 @@ export default function Weather() {
         </button>
       ))}
       <p className="text-sm">
-        Source ·{' '}
+        Sources · <a href="https://api.met.no/">MET Norway</a> and{' '}
+        <a href="https://www.geonames.org/">GeoNames</a> (summarised and rounded,{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) ·
         <a className="underline" href="https://openweathermap.org/api/forecast5">
           OpenWeather
         </a>
@@ -111,8 +113,11 @@ export default function Weather() {
       {data && (
         <>
           <h2 className="text-xl font-semibold">
-            {data.name} · Retrieved {stamp(data.fetchedAt)} IST
+            {data.name} · {data.provider} · Retrieved {stamp(data.fetchedAt)} IST
           </h2>
+          {data.provider === 'MET Norway' && (
+            <p>Hourly rainfall amounts only. Probability alerts unavailable.</p>
+          )}
           <fieldset className="grid gap-3 rounded-lg bg-green-50 p-4 sm:grid-cols-3">
             <legend>Alert thresholds</legend>
             {['Precipitation (%)', 'Wind (km/h)', 'Heat (°C)'].map((label, i) => (
@@ -123,6 +128,7 @@ export default function Weather() {
                   type="number"
                   min={1}
                   max={[100, 200, 60][i]}
+                  disabled={i === 0 && data.provider === 'MET Norway'}
                   value={limits[i]}
                   onChange={(e) =>
                     setLimits(
@@ -153,11 +159,12 @@ export default function Weather() {
                   </p>
                 ))}
                 <details>
-                  <summary className="cursor-pointer text-green-800">Three-hour details (IST)</summary>
+                  <summary className="cursor-pointer text-green-800">Forecast details (IST)</summary>
                   {slots.map((s) => (
                     <p className="border-t py-2 text-sm" key={s.at}>
-                      {stamp(s.at)} · {s.description} · {s.temp}°C · Precipitation {s.probability}% ·
-                      Wind {s.wind} km/h · Humidity {s.humidity}%
+                      {stamp(s.at)} · {s.description} · {s.temp}°C ·{' '}
+                      {s.probability === null ? s.rain + ' mm' : 'Precipitation ' + s.probability + '%'}{' '}
+                      · Wind {s.wind} km/h · Humidity {s.humidity}%
                     </p>
                   ))}
                 </details>

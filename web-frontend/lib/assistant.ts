@@ -60,8 +60,8 @@ const pages = {
 } as const;
 export const intents = [...Object.keys(pages), ...cropKeys, ...SCHEME_GUIDES.map((g) => g.slug)];
 const rules: [RegExp, keyof typeof pages][] = [
-  [/weather|rain|forecast|temperature|मौसम|बारिश|mausam/, 'weather'],
-  [/rent|hire|किराय|ट्रैक्टर/, 'rentals'],
+  [/weather|\brain\b|forecast|temperature|मौसम|बारिश|mausam/, 'weather'],
+  [/\brent(?:al)?\b|hire|किराय|ट्रैक्टर/, 'rentals'],
   [/buyer|sell|खरीद|बेच/, 'buyers'],
   [/mela|fair|event|मेला|मेले/, 'events'],
   [/buffalo|cow|goat|livestock|पशु|गाय|भैंस/, 'livestock'],
@@ -80,8 +80,8 @@ export function localIntent(question: string) {
   if (/किसान सम्मान/.test(q)) return 'pm-kisan';
   if (/फसल बीमा/.test(q)) return 'pmfby';
   if (/क्रेडिट कार्ड/.test(q)) return 'kcc';
-  if (/weather|rain|मौसम|बारिश/.test(q)) return 'weather';
-  if (/rent|hire|किराय/.test(q)) return 'rentals';
+  if (/weather|\brain\b|मौसम|बारिश/.test(q)) return 'weather';
+  if (/\brent(?:al)?\b|hire|किराय/.test(q)) return 'rentals';
   if (/buyers?|sell|खरीदार|बेच/.test(q)) return 'buyers';
   return (
     cropKeys.find((k) => new RegExp('\\b' + k + '\\b').test(q) || q.includes(crops[k][1])) ||
