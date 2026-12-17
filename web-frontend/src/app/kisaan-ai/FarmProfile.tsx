@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { cropKeys, regions, type Crop } from '@/lib/crops';
 import { cropLabel, stateLabel, translator, type Language } from '@/lib/kisaan/language';
-import type { ProfileFields } from '@/lib/ai/memory';
+import { EMPTY_PROFILE, STAGES, type ProfileFields, type Stage } from '@/lib/ai/profile';
 
 /**
  * The farmer's own farm profile for Kisaan AI answers. Everything here is entered or confirmed by the
@@ -23,11 +23,11 @@ export default function FarmProfile({
   onDeleteHistory: () => Promise<void>;
 }) {
   const t = translator(language);
-  const [draft, setDraft] = useState<ProfileFields>({ state: '', district: '', crops: [], landAcres: null });
+  const [draft, setDraft] = useState<ProfileFields>(EMPTY_PROFILE);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    setDraft(profile ?? { state: '', district: '', crops: [], landAcres: null });
+    setDraft(profile ?? EMPTY_PROFILE);
   }, [profile]);
 
   async function save(e: FormEvent) {
@@ -45,9 +45,15 @@ export default function FarmProfile({
   }
   const toggle = (c: Crop) =>
     setDraft((d) => ({ ...d, crops: d.crops.includes(c) ? d.crops.filter((x) => x !== c) : [...d.crops, c].slice(0, 5) }));
+  const stageText: Record<Stage, string> = {
+    'not-sown': t('Not sown yet', 'अभी बोई नहीं', 'ਹਾਲੇ ਬੀਜੀ ਨਹੀਂ'),
+    sown: t('Recently sown', 'अभी बोई है', 'ਹੁਣੇ ਬੀਜੀ'),
+    growing: t('Growing', 'बढ़ रही है', 'ਵਧ ਰਹੀ ਹੈ'),
+    harvest: t('Ready for harvest', 'कटाई के लिए तैयार', 'ਵਾਢੀ ਲਈ ਤਿਆਰ'),
+  };
 
   return (
-    <details className="rounded-2xl border bg-white p-4 text-sm">
+    <details id="farm-profile" className="rounded-2xl border bg-white p-4 text-sm">
       <summary className="cursor-pointer font-semibold text-green-900">
         {t('My farm profile and saved chats', 'मेरी खेती की जानकारी और सहेजी बातचीत', 'ਮੇਰੀ ਖੇਤੀ ਦੀ ਜਾਣਕਾਰੀ ਅਤੇ ਸੰਭਾਲੀ ਗੱਲਬਾਤ')}
       </summary>
@@ -108,6 +114,56 @@ export default function FarmProfile({
             ))}
           </div>
         </fieldset>
+        {draft.crops.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            {draft.crops.map((c) => (
+              <label key={c} className="space-y-1">
+                <span className="block font-medium">
+                  {t('Stage', 'अवस्था', 'ਪੜਾਅ')}: {cropLabel(c, language)}
+                </span>
+                <select
+                  className="w-full rounded-lg border border-gray-300 p-2"
+                  value={draft.stages[c] ?? ''}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      stages: { ...draft.stages, [c]: (e.target.value || undefined) as Stage | undefined },
+                    })
+                  }
+                >
+                  <option value="">—</option>
+                  {STAGES.map((s) => (
+                    <option key={s} value={s}>
+                      {stageText[s]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="space-y-1">
+            <span className="block font-medium">{t('Water', 'पानी', 'ਪਾਣੀ')}</span>
+            <select
+              className="rounded-lg border border-gray-300 p-2"
+              value={draft.water}
+              onChange={(e) => setDraft({ ...draft, water: e.target.value as ProfileFields['water'] })}
+            >
+              <option value="">—</option>
+              <option value="irrigated">{t('Irrigated', 'सिंचित', 'ਸਿੰਜਿਆ')}</option>
+              <option value="rainfed">{t('Rain-fed', 'बारिश पर निर्भर', 'ਮੀਂਹ ਉੱਤੇ ਨਿਰਭਰ')}</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2 pb-2">
+            <input
+              type="checkbox"
+              checked={draft.personalize}
+              onChange={(e) => setDraft({ ...draft, personalize: e.target.checked })}
+            />
+            {t('Use my profile in answers', 'जवाबों में मेरी जानकारी इस्तेमाल करें', 'ਜਵਾਬਾਂ ਵਿੱਚ ਮੇਰੀ ਜਾਣਕਾਰੀ ਵਰਤੋ')}
+          </label>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <button disabled={busy} className="rounded-lg bg-green-800 px-4 py-2 font-semibold text-white disabled:opacity-60">
             {t('Save profile', 'जानकारी सहेजें', 'ਜਾਣਕਾਰੀ ਸੰਭਾਲੋ')}

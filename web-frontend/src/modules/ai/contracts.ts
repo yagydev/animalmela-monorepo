@@ -46,6 +46,8 @@ export type ChatEvent =
   | { type: 'done'; remainingToday: number }
   /** A state or crop from the question that the farm profile lacks; saved only if the farmer confirms. */
   | { type: 'suggest'; state?: string; crops?: string[] }
+  /** The answer is personalized for this farm (`label`), and these details are still missing. */
+  | { type: 'personal'; label: string; missing: string[]; blocking: boolean }
   /** `fallback` is the checked guide text, shown when the AI answer could not be completed. */
   | { type: 'error'; message: string; fallback?: string };
 

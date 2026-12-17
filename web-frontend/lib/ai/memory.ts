@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
-import { z } from 'zod';
-import { cropKeys, crops, regions, states, type Crop, type Region } from '../crops';
+import type { Crop, Region } from '../crops';
 import dbConnect from '../dbConnect';
 import { mentionedCrop, regionIn } from '../kisaan/language';
+import { EMPTY_PROFILE, normalizeProfile, type Profile, type ProfileFields } from './profile';
+
+export * from './profile';
 
 /**
  * Kisaan AI memory (plan EP-17, ADR-013, AC-38–43).
@@ -22,24 +24,6 @@ export const TURN_CHARS = 600;
 export const TOPICS_CHARS = 300;
 export const CONVERSATION_DAYS = 30;
 export const MAX_CONVERSATIONS = 20;
-
-const place = z
-  .string()
-  .trim()
-  .max(70)
-  .regex(/^[\p{L}\p{M} .'-]*$/u);
-export const profileSchema = z
-  .object({
-    state: z.union([z.enum(regions as [Region, ...Region[]]), z.literal('')]),
-    district: place,
-    crops: z.array(z.enum(cropKeys as [Crop, ...Crop[]])).max(5),
-    /** Land the farmer works, in acres, as they gave it. */
-    landAcres: z.number().positive().max(10000).nullable(),
-  })
-  .strict();
-export type ProfileFields = z.infer<typeof profileSchema>;
-export type Profile = ProfileFields & { version: number; updatedAt: Date };
-export const EMPTY_PROFILE: ProfileFields = { state: '', district: '', crops: [], landAcres: null };
 
 export type Source = { label: string; href: string; source?: string; checked?: string };
 export type TurnContext = { intent?: string; state: string; city: string; market: boolean };
@@ -83,8 +67,21 @@ export type MemoryContext = {
   history: { question: string; answer: string }[];
   topics: string;
   previous?: TurnContext;
+  /** The confirmed profile, unless the farmer switched off its use. */
   profile?: ProfileFields;
+  /** True when a profile exists but the farmer switched off its use in answers. */
+  optedOut: boolean;
 };
+
+const fieldsOf = ({ state, district, crops, landAcres, stages, water, personalize }: Profile): ProfileFields => ({
+  state,
+  district,
+  crops,
+  landAcres,
+  stages,
+  water,
+  personalize,
+});
 
 export function buildMemoryContext(turns: Turn[], profile: Profile | null): MemoryContext {
   const recent = turns.slice(-HISTORY_TURNS);
@@ -97,21 +94,12 @@ export function buildMemoryContext(turns: Turn[], profile: Profile | null): Memo
     history: recent.map((t) => ({ question: cut(t.question, TURN_CHARS), answer: cut(t.answer, TURN_CHARS) })),
     topics,
     previous: turns.at(-1)?.context,
-    profile: profile ? { state: profile.state, district: profile.district, crops: profile.crops, landAcres: profile.landAcres } : undefined,
+    profile: profile && profile.personalize !== false ? normalizeProfile(fieldsOf(profile)) : undefined,
+    optedOut: !!profile && profile.personalize === false,
   };
 }
 
-/** A readable description of the confirmed profile for the model, or '' when empty. */
-export function describeProfile(p?: ProfileFields): string {
-  if (!p) return '';
-  const parts = [
-    p.state ? 'State: ' + states[p.state] : '',
-    p.district ? 'District: ' + p.district : '',
-    p.crops.length ? 'Crops: ' + p.crops.map((c) => crops[c][0]).join(', ') : '',
-    p.landAcres ? 'Land: ' + p.landAcres + ' acres' : '',
-  ].filter(Boolean);
-  return parts.join('. ');
-}
+
 
 /**
  * A state or crop named in the question that the profile does not have yet. Only ever offered to the
@@ -229,7 +217,7 @@ export const mongoMemoryStore: MemoryStore = {
     const d = await profiles.findOne({ _id: owner });
     if (!d) return null;
     const { _id, ...rest } = d;
-    return rest;
+    return normalizeProfile(rest);
   },
   async saveProfile(owner, fields, version, now = new Date()) {
     const { profiles } = await db();
@@ -311,7 +299,7 @@ export function memoryMemoryStore(): MemoryStore {
       const d = profiles.get(owner);
       if (!d) return null;
       const { _id, ...rest } = d;
-      return { ...rest, crops: [...rest.crops] };
+      return normalizeProfile({ ...rest, crops: [...rest.crops], stages: { ...rest.stages } });
     },
     async saveProfile(owner, fields, version, now = new Date()) {
       const current = profiles.get(owner);

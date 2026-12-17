@@ -5,6 +5,7 @@ import { reserveQuery } from '@/lib/ai/budget';
 import { aiDeps as deps } from '@/lib/ai/deps';
 import { ground, runChat } from '@/lib/ai/chat';
 import { evidence, hybridSearch } from '@/lib/ai/knowledge/search';
+import { clarifyText, personalFacts, personalLabel, planPersonal } from '@/lib/ai/personal';
 import {
   DuplicateRequest,
   buildMemoryContext,
@@ -98,17 +99,52 @@ export async function POST(req: NextRequest) {
       if (!(e instanceof DuplicateRequest)) throw e;
     }
   };
-  const suggestion = profileSuggestion(input.question, memory.profile);
+  // A farmer who switched off the profile gets no suggestions to fill it either (AC-63).
+  const suggestion = memory.optedOut ? undefined : profileSuggestion(input.question, memory.profile);
+  // Questions about the farmer's own farm (EP-20): confirmed profile + calendar + dated forecast.
+  const plan = planPersonal(input.question, memory.profile);
+  const personal: ChatEvent | undefined = plan && {
+    type: 'personal',
+    label: personalLabel(plan, input.language),
+    missing: plan.missing,
+    blocking: plan.blocking,
+  };
   const withSuggestion = async function* (events: AsyncIterable<ChatEvent>) {
     for await (const e of events) {
       yield e;
-      if (e.type === 'meta' && suggestion) yield { type: 'suggest', ...suggestion } as ChatEvent;
+      if (e.type !== 'meta') continue;
+      if (personal) yield personal;
+      if (suggestion) yield { type: 'suggest', ...suggestion } as ChatEvent;
     }
   };
 
+  // Not enough to personalize (no crop or state): ask, and spend nothing (AC-64).
+  if (plan?.blocking) {
+    const text = clarifyText(plan, input.language);
+    const context = { state: plan.state, city: '', market: false };
+    return sse(
+      withSuggestion(
+        (async function* (): AsyncGenerator<ChatEvent> {
+          yield { type: 'meta', label: 'Kisaan AI', href: '/kisaan-ai', matched: false, context, conversationId };
+          yield { type: 'delta', text };
+          yield { type: 'done', remainingToday: -1 };
+        })(),
+      ),
+      () => remember({ text, ai: false, sources: [] }, context),
+    );
+  }
+
   // The knowledge base is optional: if it cannot load, answers come from the site's own matching.
   const corpus = await deps.corpus().catch(() => undefined);
-  const grounding = await ground(input, corpus, memory);
+  const [found, extraFacts] = await Promise.all([
+    ground(input, corpus, memory),
+    plan ? personalFacts(plan, input.language) : Promise.resolve([]),
+  ]);
+  // A personal question the site's matching missed is answered from the farm's own facts.
+  const grounding =
+    !found.reply.matched && extraFacts.length
+      ? { reply: extraFacts[0], context: { ...found.context, state: plan?.state || found.context.state } }
+      : found;
   const meta: ChatEvent = {
     type: 'meta',
     label: grounding.reply.label,
@@ -166,6 +202,8 @@ export async function POST(req: NextRequest) {
     signal: req.signal,
     memory,
     conversationId,
+    extraFacts,
+    missing: plan?.missing.filter((m) => m !== 'district'),
     knowledge: corpus
       ? async (query, spend) => {
           const { hits, tokens } = await hybridSearch(corpus, query, deps.vector(), 5, req.signal);
