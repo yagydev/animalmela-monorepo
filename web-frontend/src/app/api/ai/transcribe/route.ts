@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { traced, type TraceNote } from '@/lib/ai/trace';
 import { z } from 'zod';
 import { AUDIO_TYPES, MAX_AUDIO_BYTES, checkAudio, emptyTranscript } from '@/lib/ai/audio';
 import { reserveQuery } from '@/lib/ai/budget';
@@ -31,12 +32,13 @@ const headers = { 'Cache-Control': 'private, no-store' };
  * Returns the transcript for the farmer to check and edit; nothing is asked until they send it.
  * The recording is not stored or logged.
  */
-export async function POST(req: NextRequest) {
+export const POST = traced('transcribe', async (note: TraceNote, req: NextRequest) => {
   if (!aiVoiceEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const limited = checkRateLimit(req, { prefix: 'ai-voice', limit: 10, windowMs: 60000 });
   if (limited) return limited;
   const auth = await requireUser(req);
   if (!auth.ok) return auth.response;
+  note.user = auth.user.id;
   if (Number(req.headers.get('content-length')) > MAX_AUDIO_BYTES * 1.4 + 2000)
     return NextResponse.json({ error: 'Recording too large.' }, { status: 413, headers });
   const parsed = transcribeSchema.safeParse(await req.json().catch(() => null));
@@ -56,6 +58,7 @@ export async function POST(req: NextRequest) {
         : audio.problem === 'size'
           ? t('Recording too large. Keep it under 30 seconds.', 'रिकॉर्डिंग बहुत बड़ी है। 30 सेकंड से छोटी रखें।', 'ਰਿਕਾਰਡਿੰਗ ਬਹੁਤ ਵੱਡੀ ਹੈ। 30 ਸਕਿੰਟ ਤੋਂ ਛੋਟੀ ਰੱਖੋ।')
           : t('This recording could not be used. Record again.', 'यह रिकॉर्डिंग इस्तेमाल नहीं हो सकी। फिर से रिकॉर्ड करें।', 'ਇਹ ਰਿਕਾਰਡਿੰਗ ਵਰਤੀ ਨਹੀਂ ਜਾ ਸਕੀ। ਮੁੜ ਰਿਕਾਰਡ ਕਰੋ।');
+    note.reason = audio.problem;
     return NextResponse.json({ error: message, problem: audio.problem }, { status: audio.problem === 'size' ? 413 : 400, headers });
   }
   const again = t(
@@ -64,6 +67,7 @@ export async function POST(req: NextRequest) {
     'ਕੋਈ ਸਵਾਲ ਸੁਣਾਈ ਨਹੀਂ ਦਿੱਤਾ। ਫ਼ੋਨ ਦੇ ਨੇੜੇ ਬੋਲੋ, ਜਾਂ ਸਵਾਲ ਲਿਖੋ।',
   );
   // A silent recording is refused free (EV-020).
+  if (audio.silent) note.reason = 'silent';
   if (audio.silent) return NextResponse.json({ transcript: '', retry: true, message: again }, { headers });
 
   const provider = deps.provider();
@@ -83,6 +87,8 @@ export async function POST(req: NextRequest) {
   try {
     const result = await provider.transcribe({ audio: audio.bytes, mime: input.mime, language: input.language, signal: req.signal });
     await held.settle(result.tokens);
+    note.tokens = result.tokens;
+    if (emptyTranscript(result.text)) note.reason = 'empty-transcript';
     if (emptyTranscript(result.text)) return NextResponse.json({ transcript: '', retry: true, message: again }, { headers });
     return NextResponse.json(
       {
@@ -99,6 +105,7 @@ export async function POST(req: NextRequest) {
     );
   } catch {
     await held.release().catch(() => {});
+    note.reason = 'provider';
     return NextResponse.json({ error: t('Voice input is not available right now. Type your question.', 'आवाज़ से पूछना अभी उपलब्ध नहीं। सवाल लिखें।', 'ਆਵਾਜ਼ ਨਾਲ ਪੁੱਛਣਾ ਹੁਣ ਉਪਲਬਧ ਨਹੀਂ। ਸਵਾਲ ਲਿਖੋ।') }, { status: 503, headers });
   }
-}
+});

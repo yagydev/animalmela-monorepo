@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { traced, type TraceNote } from '@/lib/ai/trace';
 import { z } from 'zod';
-import { aiChatEnabled, getAiConfig } from '@/lib/ai/config';
+import { aiPhotoEnabled, getAiConfig } from '@/lib/ai/config';
 import { reserveQuery } from '@/lib/ai/budget';
 import { aiDeps as deps } from '@/lib/ai/deps';
 import { checkPhoto, MAX_PHOTO_BYTES } from '@/lib/ai/image';
@@ -46,12 +47,13 @@ const headers = { 'Cache-Control': 'private, no-store' };
  * server-side quality check (free) → daily budget → one vision call → answer written here.
  * The photo is never stored or logged: only the farmer's note and the answer are kept in the chat.
  */
-export async function POST(req: NextRequest) {
-  if (!aiChatEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+export const POST = traced('photo', async (note: TraceNote, req: NextRequest) => {
+  if (!aiPhotoEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const limited = checkRateLimit(req, { prefix: 'ai-photo', limit: 5, windowMs: 60000 });
   if (limited) return limited;
   const auth = await requireUser(req);
   if (!auth.ok) return auth.response;
+  note.user = auth.user.id;
   if (Number(req.headers.get('content-length')) > MAX_PHOTO_BYTES * 1.4 + 4000)
     return NextResponse.json({ error: 'Photo too large. Choose one photo under 1 MB.' }, { status: 413, headers });
   const parsed = photoRequestSchema.safeParse(await req.json().catch(() => null));
@@ -89,6 +91,7 @@ export async function POST(req: NextRequest) {
         : photo.problem === 'format'
           ? t('Use a JPEG or PNG photo.', 'JPEG या PNG फोटो भेजें।', 'JPEG ਜਾਂ PNG ਫੋਟੋ ਭੇਜੋ।')
           : t('This photo could not be read. Take a new photo.', 'यह फोटो पढ़ी नहीं जा सकी। नई फोटो लें।', 'ਇਹ ਫੋਟੋ ਪੜ੍ਹੀ ਨਹੀਂ ਜਾ ਸਕੀ। ਨਵੀਂ ਫੋਟੋ ਲਵੋ।');
+    note.reason = photo.problem;
     return NextResponse.json({ error: message, problem: photo.problem }, { status: photo.problem === 'size' ? 413 : 400, headers });
   }
 
@@ -124,6 +127,7 @@ export async function POST(req: NextRequest) {
   // Dark, blurred or blank: ask for a retake without a paid call (AC-56).
   if (photo.quality !== 'ok') {
     const answer = retakeAnswer(photo.quality, input.language, repeated);
+    note.reason = 'retake-' + photo.quality;
     await remember(answer, false);
     return reply(answer, -1);
   }
@@ -167,12 +171,16 @@ export async function POST(req: NextRequest) {
     const corpus = await deps.corpus().catch(() => undefined);
     const answer = photoAnswer(finding, input.question, input.language, corpus, repeated);
     await held.settle(tokens);
+    note.tokens = tokens;
+    note.reason = answer.retake ? 'model-retake' : undefined;
     await remember(answer, true);
     return reply(answer, held.remainingToday);
   } catch {
     // EV-212: nothing invented; the query is given back unless the provider already charged for it.
     if (tokens > 0) await held.settle(tokens).catch(() => {});
     else await held.release().catch(() => {});
+    note.tokens = tokens;
+    note.reason = 'provider';
     return NextResponse.json({ error: photoUnavailable(input.language) }, { status: 503, headers });
   }
-}
+});

@@ -1,6 +1,6 @@
 import { decode } from 'jpeg-js';
 import { openAIConfigured, openAIText } from '@/lib/kisaan/openai';
-import { aiChatEnabled, aiVoiceEnabled } from '@/lib/ai/config';
+import { aiChatEnabled, aiPhotoEnabled, aiVoiceEnabled } from '@/lib/ai/config';
 import { optionalUser } from '@/lib/auth/guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
   const chat = aiChatEnabled() && !!(await optionalUser(req).catch(() => null));
   return NextResponse.json(
     // `voice`: server speech to text and spoken answers for signed-in chat users (EP-07).
-    { ai: openAIConfigured(), mandi: !!process.env.DATA_GOV_IN_API_KEY, chat, voice: chat && aiVoiceEnabled() },
+    { ai: openAIConfigured(), mandi: !!process.env.DATA_GOV_IN_API_KEY, chat, voice: chat && aiVoiceEnabled(), photo: chat && aiPhotoEnabled() },
     { headers: { 'Cache-Control': 'private, no-store' } },
   );
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { traced, type TraceNote } from '@/lib/ai/trace';
 import { z } from 'zod';
 import { reserveQuery } from '@/lib/ai/budget';
 import { aiVoiceEnabled, getAiConfig } from '@/lib/ai/config';
@@ -31,12 +32,13 @@ const headers = { 'Cache-Control': 'private, no-store' };
  * POST /api/ai/speak — the caller's own stored answer read aloud (MP3). On any failure the written
  * answer stays as it is and the reply says playback is unavailable (AC-04).
  */
-export async function POST(req: NextRequest) {
+export const POST = traced('speak', async (note: TraceNote, req: NextRequest) => {
   if (!aiVoiceEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const limited = checkRateLimit(req, { prefix: 'ai-voice', limit: 10, windowMs: 60000 });
   if (limited) return limited;
   const auth = await requireUser(req);
   if (!auth.ok) return auth.response;
+  note.user = auth.user.id;
   const parsed = speakSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Choose one of your answers to play.' }, { status: 400, headers });
   const { conversationId, requestId, voice, language } = parsed.data;
@@ -76,9 +78,11 @@ export async function POST(req: NextRequest) {
     const text = answer.replace(/https?:\/\/\S+/g, '').slice(0, MAX_SPOKEN);
     const result = await provider.speak({ text, language, voice, signal: req.signal });
     await held.settle(result.tokens);
+    note.tokens = result.tokens;
     return new Response(new Uint8Array(result.audio), { headers: { ...headers, 'Content-Type': 'audio/mpeg' } });
   } catch {
     await held.release().catch(() => {});
+    note.reason = 'provider';
     return unavailable();
   }
-}
+});

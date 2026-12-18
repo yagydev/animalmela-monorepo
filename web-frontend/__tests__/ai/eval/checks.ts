@@ -180,6 +180,7 @@ const provider: LlmProvider = {
 export function reset() {
   process.env.AI_FEATURE_ENABLED = 'true';
   process.env.AI_VOICE_ENABLED = 'true';
+  process.env.AI_PHOTO_ENABLED = 'true';
   process.env.OPENAI_API_KEY = 'test-only';
   process.env.AI_DAILY_QUERY_LIMIT = '100';
   delete process.env.OPENWEATHER_API_KEY;

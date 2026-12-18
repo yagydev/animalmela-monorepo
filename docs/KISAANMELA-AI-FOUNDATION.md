@@ -109,7 +109,7 @@ Off unless `AI_VOICE_ENABLED=true` as well as the chat; `/api/assistant` then re
 - **Telugu** (EV-017) stays excluded, as approved. The quality of real Hindi and Punjabi transcripts needs the approved live test.
 
 ## Crop photo check (EP-19)
-Signed-in chat only, `POST /api/ai/photo` (JSON, not streamed). On /kisaan-ai a photo sent with "Allow OpenAI to process…" ticked goes here when the AI chat is on; otherwise the existing guide photo check runs as before.
+Signed-in chat only, `POST /api/ai/photo` (JSON, not streamed). On /kisaan-ai a photo sent with "Allow OpenAI to process…" ticked goes here when the AI chat and `AI_PHOTO_ENABLED` are on; otherwise the existing guide photo check runs as before.
 - **Checked before any spend** (AC-55, AC-56; `lib/ai/image.ts`): the request schema accepts exactly one photo (a second image, an image id or a URL is a 400). JPEG or PNG only, at most 1 MB, and the bytes must be that format (a text file called .jpg is refused) and decode cleanly. PNGs are decoded with Node's zlib, so no new library. Dark, blurred or blank photos get a retake message with no model call. The thresholds were calibrated on synthetic images and should be checked against real farm photos before release.
 - **No metadata, no storage** (AC-61): consent is required per request. The model gets a fresh JPEG re-encoded from the pixels, at most 1024 px, with no EXIF, GPS or device data. A test caught jpeg-js copying the EXIF block back; that is fixed and tested. The photo is never stored or logged; the conversation keeps only "[Crop photo] note" and the answer, and deleting the conversation deletes those.
 - **A form, not free text** (AC-57 – AC-59): the vision call (`inspectImage`, Responses API with a strict JSON schema, `detail: low`, 200 output tokens) can only fill fixed lists: retake reason, crop seen, visible signs, extent, and up to three broad possible causes. There is no confidence field, and any extra field or free text is refused as "photo check unavailable", so text written in the photo cannot steer the answer and no percentage can appear. The farmer's note reaches the model only as the crop they named.
@@ -149,10 +149,14 @@ AI_GLOBAL_DAILY_TOKEN_BUDGET=200000 # whole site per India day (input + output t
 AI_VECTOR_SEARCH=false              # needs embeddings published and the Atlas index above
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 AI_EMBEDDING_DIMENSIONS=512         # must match the index
+AI_PHOTO_ENABLED=false              # crop photo check in the chat; also needs the chat on
 AI_VOICE_ENABLED=false              # voice input and spoken answers; also needs the chat on
 OPENAI_TRANSCRIBE_MODEL=gpt-4o-mini-transcribe
 OPENAI_TTS_MODEL=gpt-4o-mini-tts
+AI_TRACE=true                       # redacted request traces in the server log; "false" turns them off
+AI_TRACE_SALT=                      # private value for the daily user hash in traces
 ```
+Switching features off, observing usage and rolling back: see [KISAANMELA-AI-RELEASE.md](KISAANMELA-AI-RELEASE.md).
 `OPENAI_API_KEY` is also used by the existing guide assistant (question classification, photo signs) when visitors consent.
 
 ## Status
@@ -161,4 +165,4 @@ OPENAI_TTS_MODEL=gpt-4o-mini-tts
 - Answers stay grounded in checked guides. Agricultural/veterinary expert review of advisory content remains a release gate.
 
 ## Not in this slice
-LangChain/LangGraph orchestration, MCP server for the tools, a reranking model, an admin page for publishing (the API exists), Telugu, AI-written conversation summaries, admin usage dashboard.
+LangChain/LangGraph orchestration, MCP server for the tools, a reranking model, an admin page for publishing (the API exists), Telugu, AI-written conversation summaries.
