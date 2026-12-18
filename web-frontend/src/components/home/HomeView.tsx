@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslation } from '@/lib/useTranslation';
+import { useAuth } from '@/components/providers/AuthProvider';
 
 const QUICK = [
   { href: '/weather', icon: '🌦️', key: 'qWeather' },
@@ -29,6 +30,9 @@ const FEATURES = [
 
 export function HomeView({ upcoming, hasEvents }: { upcoming: React.ReactNode; hasEvents: boolean }) {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  // Kisaan AI is admin-only until release.
+  const quick = QUICK.filter((q) => q.href !== '/kisaan-ai' || user?.authRole === 'ADMIN');
 
   return (
     <div className="bg-gray-50">
@@ -63,7 +67,7 @@ export function HomeView({ upcoming, hasEvents }: { upcoming: React.ReactNode; h
           {t('home.quickTitle')}
         </h2>
         <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-          {QUICK.map((q) => (
+          {quick.map((q) => (
             <li key={q.href}>
               <Link
                 href={q.href}

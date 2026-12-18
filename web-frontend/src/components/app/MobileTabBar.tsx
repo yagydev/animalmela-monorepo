@@ -16,7 +16,9 @@ const TABS = [
 export function MobileTabBar() {
   const pathname = usePathname() ?? '/';
   const { t } = useTranslation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  // Kisaan AI is admin-only until release.
+  const tabs = TABS.filter((tab) => tab.href !== '/kisaan-ai' || user?.authRole === 'ADMIN');
   const accountHref = isAuthenticated ? '/profile' : '/login';
   const accountActive = ['/profile', '/dashboard', '/settings', '/login', '/register'].some((p) => pathname.startsWith(p));
 
@@ -43,7 +45,7 @@ export function MobileTabBar() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="mx-auto flex max-w-lg">
-        {TABS.map((tab) => item(tab.href, tab.icon, t(`tabs.${tab.key}`), tab.match(pathname)))}
+        {tabs.map((tab) => item(tab.href, tab.icon, t(`tabs.${tab.key}`), tab.match(pathname)))}
         {item(accountHref, '👤', t(isAuthenticated ? 'tabs.account' : 'tabs.signIn'), accountActive)}
       </ul>
     </nav>

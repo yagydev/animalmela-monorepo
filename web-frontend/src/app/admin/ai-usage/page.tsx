@@ -27,6 +27,12 @@ export default function AiUsage() {
     <main className="mx-auto max-w-4xl space-y-8 px-4 py-10 text-gray-900">
       <h1 className="text-3xl font-bold">Kisaan AI usage</h1>
       <p>
+        <a href="/kisaan-ai" className="font-semibold text-green-800 underline">
+          Open Kisaan AI
+        </a>{' '}
+        (admins only until release)
+      </p>
+      <p>
         Site totals per India day. Users, questions and answers are not shown. Switches and limits are set in the server
         environment; see docs/KISAANMELA-AI-RELEASE.md to change them or switch a feature off.
       </p>
