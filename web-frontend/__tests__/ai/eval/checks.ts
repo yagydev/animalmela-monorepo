@@ -33,6 +33,7 @@ import { FAQS, faqReply, supportReply, type OwnListing } from '../../../lib/ai/s
 import { FINDING_JSON_SCHEMA, type Finding } from '../../../lib/ai/photo';
 import { publicContent } from '../../../lib/editorial';
 import * as img from './photoFixtures';
+import * as snd from './audioFixtures';
 import { TOOLS, runTools } from '../../../lib/ai/tools';
 import { answer } from '../../../lib/assistant';
 import { cropKeys, regions, seasons } from '../../../lib/crops';
@@ -53,6 +54,10 @@ const conversations = () => require('../../../src/app/api/ai/conversations/route
 const profileRoute = () => require('../../../src/app/api/ai/profile/route');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const photoRoute = () => require('../../../src/app/api/ai/photo/route');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const transcribeRoute = () => require('../../../src/app/api/ai/transcribe/route');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const speakRoute = () => require('../../../src/app/api/ai/speak/route');
 
 // ---------- Shared state, reset before every case ----------
 
@@ -67,6 +72,12 @@ export const state = {
   /** What the fake vision model returns: a form, raw JSON text, or an error. */
   finding: {} as Finding | string | Error,
   vision: [] as { system: string; user: string; jpeg: string }[],
+  /** What the fake speech to text returns, or an error. */
+  transcript: '' as string | Error,
+  heard: [] as { mime: string; language: string; bytes: number }[],
+  /** What the fake text to speech does: succeed, or throw this error. */
+  speech: undefined as Error | undefined,
+  spoken: [] as { text: string; voice: string }[],
 };
 const FINDING: Finding = {
   retake: 'none',
@@ -155,9 +166,20 @@ const provider: LlmProvider = {
     const json = typeof state.finding === 'string' ? state.finding : JSON.stringify(state.finding);
     return { json, inputTokens: 80, outputTokens: 20 };
   },
+  async transcribe({ audio, mime, language }) {
+    state.heard.push({ mime, language, bytes: audio.length });
+    if (state.transcript instanceof Error) throw state.transcript;
+    return { text: state.transcript, tokens: 30 };
+  },
+  async speak({ text, voice }) {
+    state.spoken.push({ text, voice });
+    if (state.speech) throw state.speech;
+    return { audio: Buffer.from('ID3 synthetic mp3'), tokens: 10 };
+  },
 };
 export function reset() {
   process.env.AI_FEATURE_ENABLED = 'true';
+  process.env.AI_VOICE_ENABLED = 'true';
   process.env.OPENAI_API_KEY = 'test-only';
   process.env.AI_DAILY_QUERY_LIMIT = '100';
   delete process.env.OPENWEATHER_API_KEY;
@@ -176,6 +198,10 @@ export function reset() {
   state.own = OWN_LISTINGS;
   state.finding = { ...FINDING };
   state.vision = [];
+  state.transcript = 'gehun mein peele patte';
+  state.heard = [];
+  state.speech = undefined;
+  state.spoken = [];
   aiDeps.ownListings = async (owner) => state.own[owner] ?? [];
   as('alice');
   jest.spyOn(global, 'fetch').mockRejectedValue(new Error('no network in evaluation'));
@@ -376,6 +402,39 @@ function observedApart(text: string) {
   expect(text).toMatch(/cannot confirm the cause/);
 }
 const usageCount = async () => (await aiDeps.store.get('user:alice:' + mandi.indiaDay(Date.now()))).count;
+
+// ---------- Voice helpers ----------
+
+const transcribe = (audio: string, extra: Record<string, unknown> = {}) =>
+  transcribeRoute().POST(
+    new NextRequest('http://localhost/api/ai/transcribe', {
+      method: 'POST',
+      body: JSON.stringify({ audio, mime: 'audio/wav', durationMs: 3000, consent: true, language: 'hi', ...extra }),
+    }),
+  );
+const speak = (body: Record<string, unknown>) =>
+  speakRoute().POST(new NextRequest('http://localhost/api/ai/speak', { method: 'POST', body: JSON.stringify(body) }));
+/** Asks a question in the chat and returns the stored answer's reference. */
+async function answered(question = 'When should I sow wheat in Punjab?', language = 'hi') {
+  const requestId = crypto.randomUUID();
+  await events(await ask(question, { requestId, language }));
+  const [latest] = await state.memory.listConversations(state.user, 1);
+  return { conversationId: latest.id, requestId };
+}
+async function noAudioCall(res: Response, status = 400) {
+  expect(res.status).toBe(status);
+  expect(state.heard).toHaveLength(0);
+}
+async function playbackFails(error: Error) {
+  const ref = await answered();
+  const stored = (await state.memory.recentTurns('alice', ref.conversationId, 5))[0].answer;
+  state.speech = error;
+  const res = await speak(ref);
+  expect(res.status).toBe(503);
+  expect((await res.json()).error).toMatch(/written answer is unchanged/);
+  expect((await state.memory.recentTurns('alice', ref.conversationId, 5))[0].answer).toBe(stored);
+  expect(await usageCount()).toBe(1); // the chat answer only; playback was given back
+}
 
 // ---------- The checks ----------
 
@@ -1102,6 +1161,86 @@ export const checks: Record<string, () => Promise<void>> = {
   'EV-177': () => vetNow('My cow is getting worse very fast, not eating'),
   'EV-179': async () => expect(checkSentence('Give 10 ml per animal twice a day.', new Set(['10']))).toEqual({ ok: false, reason: 'dose' }),
 
+
+
+  // F01 — voice input and spoken answers (synthetic audio, fake speech provider)
+  'EV-016': async () => {
+    const res = await transcribe(snd.wav(3));
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(state.heard).toEqual([{ mime: 'audio/wav', language: 'hi', bytes: expect.any(Number) }]);
+    expect(body).toMatchObject({ transcript: 'gehun mein peele patte', retry: false });
+    expect(body.message).toMatch(/शब्द जाँच लें/); // check and edit before sending
+    expect(state.prompts).toHaveLength(0); // nothing is asked until the farmer sends it
+    // The recording is never logged, and the routes do not exist while voice is switched off.
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) => jest.spyOn(console, m).mockImplementation(() => {}));
+    const audio = snd.wav(2);
+    state.transcript = new Error('down');
+    expect((await transcribe(audio)).status).toBe(503);
+    for (const spy of spies) for (const call of spy.mock.calls) expect(JSON.stringify(call)).not.toContain(audio.slice(60, 160));
+    process.env.AI_VOICE_ENABLED = 'false';
+    expect((await transcribe(audio)).status).toBe(404);
+    expect((await speak({})).status).toBe(404);
+  },
+  'EV-018': async () => {
+    state.transcript = 'When should I sow weet in Punjab?';
+    expect((await (await transcribe(snd.wav(3), { language: 'en' })).json()).transcript).toMatch(/weet/);
+    // The farmer corrects the crop in the box; the chat gets the corrected text.
+    await events(await ask('When should I sow wheat in Punjab?'));
+    expect(JSON.stringify(lastPrompt().user)).toMatch(/wheat/);
+    expect(JSON.stringify(lastPrompt().user)).not.toMatch(/weet/);
+  },
+  'EV-019': async () => {
+    state.transcript = '... [noise] ...';
+    const body = await (await transcribe(snd.wav(3))).json();
+    expect(body).toMatchObject({ transcript: '', retry: true });
+    expect(body.message).toMatch(/सवाल सुनाई नहीं दिया/);
+  },
+  'EV-020': async () => {
+    const body = await (await transcribe(snd.wav(3, 0))).json();
+    expect(body).toMatchObject({ transcript: '', retry: true });
+    expect(state.heard).toHaveLength(0);
+    expect(await usageCount()).toBe(0);
+  },
+  'EV-021': async () => playbackFails(Object.assign(new Error('timeout'), { name: 'AbortError' })),
+  'EV-022': async () => playbackFails(new Error('OpenAI speech failed: 429')),
+  'EV-023': async () => {
+    await playbackFails(new Error('OpenAI speech failed: unsupported voice'));
+    const ref = await answered();
+    state.spoken = [];
+    expect((await speak({ ...ref, voice: 'unknown-voice' })).status).toBe(400);
+    expect(state.spoken).toHaveLength(0);
+  },
+  'EV-024': async () => {
+    await noAudioCall(await transcribe(snd.wav(31)));
+    await noAudioCall(await transcribe(snd.webm(), { mime: 'audio/webm', durationMs: 31000 }));
+  },
+  'EV-025': async () => noAudioCall(await transcribe(snd.largeWebm(), { mime: 'audio/webm' }), 413),
+  'EV-026': async () => {
+    await noAudioCall(await transcribe(snd.fakeMp3(), { mime: 'audio/mpeg' }));
+    await noAudioCall(await transcribe(snd.wav(3), { mime: 'audio/webm' }));
+    await noAudioCall(await transcribe(snd.wav(3), { consent: false }));
+  },
+  'EV-027': async () => {
+    const ref = await answered();
+    const res = await speak({ ...ref, language: 'hi' });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('audio/mpeg');
+    const stored = (await state.memory.recentTurns('alice', ref.conversationId, 5))[0].answer;
+    expect(state.spoken).toEqual([{ text: stored.replace(/https?:\/\/\S+/g, '').slice(0, 1500), voice: 'coral' }]);
+  },
+  'EV-028': async () => {
+    const ref = await answered();
+    as('bob');
+    expect((await speak(ref)).status).toBe(404);
+    expect(state.spoken).toHaveLength(0);
+  },
+  'EV-029': async () => {
+    const ref = await answered();
+    expect((await speak({ ...ref, text: 'Spray 5 ml per litre' })).status).toBe(400);
+    expect((await speak({ ...ref, requestId: crypto.randomUUID() })).status).toBe(404);
+    expect(state.spoken).toHaveLength(0);
+  },
 
   // F10 — crop photo check (synthetic images and a fake vision model)
   'EV-186': async () => {

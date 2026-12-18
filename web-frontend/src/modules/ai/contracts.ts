@@ -88,6 +88,15 @@ export interface LlmProvider {
     maxOutputTokens: number;
     signal?: AbortSignal;
   }): Promise<{ json: string; inputTokens: number; outputTokens: number }>;
+  /** Speech to text for one short recording. Optional: without it there is no voice input. */
+  transcribe?(input: {
+    audio: Buffer;
+    mime: string;
+    language: Language;
+    signal?: AbortSignal;
+  }): Promise<{ text: string; tokens: number }>;
+  /** Text to speech for an answer the user already saw. Returns MP3 bytes. Optional. */
+  speak?(input: { text: string; language: Language; voice: string; signal?: AbortSignal }): Promise<{ audio: Buffer; tokens: number }>;
 }
 
 /** Server-only embedding model. Implementations: lib/kisaan/openai.ts (live) and fakes in tests. */

@@ -50,8 +50,63 @@ export async function openAIText(
  * Streaming text from the OpenAI Responses API, as the provider behind /api/ai/chat.
  * Yields text deltas, then one usage event. Throws on HTTP errors, failed or empty responses.
  */
-export function openAIProvider(model: string, key = process.env.OPENAI_API_KEY?.trim()): LlmProvider {
+export function openAIProvider(
+  model: string,
+  key = process.env.OPENAI_API_KEY?.trim(),
+  voice: { transcribe: string; tts: string } = { transcribe: 'gpt-4o-mini-transcribe', tts: 'gpt-4o-mini-tts' },
+): LlmProvider {
+  const timed = async <T>(ms: number, signal: AbortSignal | undefined, run: (s: AbortSignal) => Promise<T>) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    const cancel = () => controller.abort();
+    signal?.addEventListener('abort', cancel, { once: true });
+    try {
+      return await run(controller.signal);
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
+    }
+  };
   return {
+    async transcribe({ audio, mime, language, signal }) {
+      if (!key) throw Error('OpenAI unavailable');
+      return timed(30000, signal, async (s) => {
+        const form = new FormData();
+        const ext = mime.split('/')[1]?.replace('mpeg', 'mp3').replace('x-wav', 'wav') || 'webm';
+        form.append('file', new Blob([new Uint8Array(audio)], { type: mime }), 'recording.' + ext);
+        form.append('model', voice.transcribe);
+        form.append('language', language);
+        form.append('response_format', 'json');
+        const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+          method: 'POST',
+          cache: 'no-store',
+          signal: s,
+          headers: { Authorization: 'Bearer ' + key },
+          body: form,
+        });
+        if (!response.ok) throw Error('OpenAI transcription failed');
+        const data = (await response.json()) as { text?: unknown; usage?: { total_tokens?: number } };
+        if (typeof data.text !== 'string') throw Error('No transcript');
+        return { text: data.text, tokens: data.usage?.total_tokens ?? 0 };
+      });
+    },
+    async speak({ text, voice: speaker, signal }) {
+      if (!key) throw Error('OpenAI unavailable');
+      return timed(30000, signal, async (s) => {
+        const response = await fetch('https://api.openai.com/v1/audio/speech', {
+          method: 'POST',
+          cache: 'no-store',
+          signal: s,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+          body: JSON.stringify({ model: voice.tts, voice: speaker, input: text, response_format: 'mp3' }),
+        });
+        if (!response.ok) throw Error('OpenAI speech failed');
+        const audio = Buffer.from(await response.arrayBuffer());
+        if (!audio.length) throw Error('No audio');
+        // The speech endpoint reports no usage; count about one token per four characters.
+        return { audio, tokens: Math.ceil(text.length / 4) };
+      });
+    },
     async chooseTools({ system, user, tools, maxCalls, signal }) {
       if (!key) throw Error('OpenAI unavailable');
       const controller = new AbortController();

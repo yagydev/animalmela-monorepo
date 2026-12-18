@@ -18,14 +18,13 @@ const TELANGANA: Status = {
   kind: 'not-built',
   reason: 'Telangana is not covered: the crop calendar has Uttar Pradesh, Haryana, Madhya Pradesh, Punjab and Rajasthan.',
 };
-const VOICE: Status = { kind: 'not-built', reason: 'Voice input and spoken answers are not built (EP-07).' };
 const LIVE: Status = { kind: 'live', reason: 'Depends on the model’s wording; check in the approved live test.' };
 const STAGE: Status = { kind: 'not-built', reason: 'No reviewed stage-specific crop guidance yet; the model is told not to apply one stage’s advice to another.' };
 
 export const STATUS: Record<string, Status> = {
   ...all(['EV-002', 'EV-004', 'EV-007', 'EV-010', 'EV-013', 'EV-078'], TELUGU),
   'EV-014': { kind: 'live', reason: 'Combining weather and price in one answer is chosen by the model’s tool step.' },
-  ...all(range(16, 29), VOICE),
+  'EV-017': TELUGU,
   'EV-037': { kind: 'not-applicable', reason: 'No weather cache in the app: every question fetches the forecast (EV-038 covers the provider being down).' },
   'EV-042': { kind: 'not-built', reason: 'Soil and moisture are not collected; the profile asks irrigated or rain-fed only.' },
   'EV-051': { kind: 'not-applicable', reason: 'The government mandi feed publishes prices per quintal only.' },

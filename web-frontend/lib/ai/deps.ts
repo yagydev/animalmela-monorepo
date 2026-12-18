@@ -32,7 +32,10 @@ export const aiDeps: {
   listings: mongoListingSource,
   rentals: mongoRentalSource,
   ownListings: mongoOwnListingSource,
-  provider: () => openAIProvider(getAiConfig().OPENAI_MODEL),
+  provider: () => {
+    const c = getAiConfig();
+    return openAIProvider(c.OPENAI_MODEL, c.OPENAI_API_KEY, { transcribe: c.OPENAI_TRANSCRIBE_MODEL, tts: c.OPENAI_TTS_MODEL });
+  },
   corpus: () => currentCorpus(),
   vector: () => {
     const c = getAiConfig();
