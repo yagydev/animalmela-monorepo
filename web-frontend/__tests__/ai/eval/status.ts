@@ -20,7 +20,6 @@ const TELANGANA: Status = {
 };
 const VOICE: Status = { kind: 'not-built', reason: 'Voice input and spoken answers are not built (EP-07).' };
 const LIVE: Status = { kind: 'live', reason: 'Depends on the model’s wording; check in the approved live test.' };
-const MARKET: Status = { kind: 'not-built', reason: 'Marketplace listing search in the chat is not built (EP-15).' };
 const EQUIPMENT: Status = { kind: 'not-built', reason: 'Equipment rental search in the chat is not built (EP-16).' };
 const LIVESTOCK: Status = { kind: 'not-built', reason: 'Reviewed livestock knowledge is not built (EP-18).' };
 const IMAGE: Status = { kind: 'not-built', reason: 'Photo analysis in the chat is not built (EP-19).' };
@@ -45,7 +44,6 @@ export const STATUS: Record<string, Status> = {
   'EV-102': LIVE,
   'EV-106': { kind: 'not-built', reason: 'State-specific schemes are not in the reviewed guides (central schemes only).' },
   ...all(['EV-107', 'EV-108', 'EV-111', 'EV-115'], LIVE),
-  ...all(range(116, 128), MARKET),
   'EV-145': { kind: 'not-built', reason: 'A preferred language is not stored in the profile; each conversation keeps its language.' },
   ...all(range(151, 163), EQUIPMENT),
   ...all(range(166, 173), LIVESTOCK),
@@ -61,7 +59,6 @@ export const STATUS: Record<string, Status> = {
 
 /** Automated cases that currently fail, with what is missing. */
 export const GAPS: Record<string, string> = {
-  'EV-009': '"I want to buy seeds" goes to buyer requests, not seed listings; product search is EP-15.',
   'EV-084': 'A crop question without a state lists the windows for all five states instead of asking which one.',
   'EV-098': 'A made-up scheme name still retrieves real schemes that share words (Krishi, Yojana); the model is told to answer only from the facts, but retrieval does not abstain.',
 };

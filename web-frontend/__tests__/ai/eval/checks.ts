@@ -25,6 +25,8 @@ import {
   type ProfileFields,
   type Turn,
 } from '../../../lib/ai/memory';
+import type { ListingRow, ListingSource } from '../../../lib/ai/listings';
+import { listingFilter } from '../../../lib/ai/listingStore';
 import { personalFacts, planPersonal, seasonStatus } from '../../../lib/ai/personal';
 import { TOOLS, runTools } from '../../../lib/ai/tools';
 import { answer } from '../../../lib/assistant';
@@ -52,7 +54,38 @@ export const state = {
   reply: 'Check the field and follow the calendar for your state. ',
   memory: memoryMemoryStore(),
   user: 'alice',
+  listings: [] as ListingRow[],
 };
+
+// ---------- Marketplace fixtures (SYNTHETIC listings, not real sellers or prices) ----------
+
+const LISTING = (id: string, over: Partial<ListingRow>): ListingRow => ({
+  id,
+  name: 'Fixture',
+  description: 'SYNTHETIC TEST FIXTURE',
+  category: 'product',
+  price: 100,
+  location: 'Ludhiana, Punjab',
+  tags: [],
+  sponsored: false,
+  ...over,
+});
+const LISTINGS: ListingRow[] = [
+  LISTING('l1', { name: 'Wheat seed HD-2967 (fixture)', price: 450, unit: 'kg', quantity: 200, tags: ['wheat', 'seed'] }),
+  LISTING('l2', { name: 'Mustard seed (fixture)', price: 700, unit: 'kg', quantity: null, location: 'Karnal, Haryana', tags: ['mustard', 'seed'] }),
+  LISTING('l3', { name: 'Seed drill 9 row (fixture)', category: 'equipment', price: 45000, tags: ['seed drill'] }),
+  LISTING('l4', { name: 'Wheat seed PBW-826 (fixture)', price: 480, unit: 'kg', quantity: 50, location: 'Patiala, Punjab', tags: ['wheat', 'seed'], sponsored: true }),
+  LISTING('l5', { name: 'Tractor trolley (fixture)', category: 'equipment', price: 400, tags: ['trolley'], sponsored: true }),
+  LISTING('l6', { name: 'Murrah buffalo (fixture)', category: 'livestock', price: 85000, quantity: 1, tags: ['buffalo'] }),
+];
+/** Applies the same filters the MongoDB source does, to the approved fixture listings. */
+const listingSource: ListingSource = async ({ category, maxPrice, location }) =>
+  state.listings.filter(
+    (l) =>
+      (!category || l.category === category) &&
+      (maxPrice === undefined || l.price <= maxPrice) &&
+      (!location || l.location.toLowerCase().includes(location.toLowerCase())),
+  );
 export const requireUser = jest.fn();
 const provider: LlmProvider = {
   async *stream({ system, user }) {
@@ -74,6 +107,8 @@ export function reset() {
   aiDeps.provider = () => provider;
   aiDeps.corpus = async () => corpus();
   aiDeps.vector = () => undefined;
+  state.listings = LISTINGS.map((l) => ({ ...l }));
+  aiDeps.listings = listingSource;
   as('alice');
   jest.spyOn(global, 'fetch').mockRejectedValue(new Error('no network in evaluation'));
 }
@@ -120,6 +155,13 @@ export async function events(res: Response) {
     .split('\n\n')
     .filter(Boolean)
     .map((block) => JSON.parse(block.split('\n').find((l) => l.startsWith('data: '))!.slice(6)));
+}
+/** The facts the model was given for a shopping question. */
+async function shop(question: string) {
+  await events(await ask(question));
+  return lastPrompt()
+    .user.FACTS.map((f: { TEXT: string }) => f.TEXT)
+    .join('\n');
 }
 const lastPrompt = () => {
   const p = state.prompts[state.prompts.length - 1];
@@ -222,7 +264,10 @@ export const checks: Record<string, () => Promise<void>> = {
   },
   'EV-006': async () => routedTo('कल बारिश होगी क्या?', ['weather']),
   'EV-008': async () => routedTo('When should I sow wheat?', ['wheat']),
-  'EV-009': async () => expect(answer(topic('बीज खरीदना है'), 'बीज खरीदना है', '', true).href).toMatch(/^\/marketplace\/buy/),
+  'EV-009': async () => {
+    expect(topic('बीज खरीदना है')).toBe('buy');
+    expect(answer(topic('बीज खरीदना है'), 'बीज खरीदना है', '', true).href).toBe('/marketplace');
+  },
   'EV-011': async () => routedTo('पीएम किसान की किस्त', ['pm-kisan']),
   'EV-012': async () => routedTo('How do I care for my cow in winter?', ['livestock', 'vet']),
   'EV-015': async () => {
@@ -545,9 +590,77 @@ export const checks: Record<string, () => Promise<void>> = {
     expect(stored.question).toMatch(/\[number removed\]/);
   },
 
+  // F06 — marketplace discovery from approved listings (synthetic fixtures)
+  'EV-116': async () => {
+    const facts = await shop('I want to buy wheat seed');
+    expect(facts).toMatch(/Wheat seed HD-2967/);
+    expect(facts).toMatch(/Wheat seed PBW-826/);
+    expect(facts).not.toMatch(/buffalo|trolley/i);
+  },
+  'EV-117': async () => {
+    // The MongoDB source only reads approved listings that have not expired (sold, pending, rejected
+    // and expired ones are left out); listingsMongo.test.ts checks this against a real database.
+    const filter = listingFilter({ category: 'product' });
+    expect(filter).toMatchObject({ status: 'approved', category: 'product' });
+    expect(JSON.stringify(filter)).toMatch(/expiresAt/);
+  },
+  'EV-118': async () => {
+    const ev = await events(await ask('I want to buy dragon fruit plants'));
+    expect(state.prompts).toHaveLength(0);
+    expect(ev.find((e) => e.type === 'delta').text).toMatch(/No approved listing on KisaanMela matches/);
+  },
+  'EV-119': async () => expect(await shop('buy wheat seed')).toMatch(/HD-2967 \(fixture\): ₹450 per kg/),
+  'EV-120': async () => expect(await shop('buy mustard seed')).toMatch(/Mustard seed \(fixture\): ₹700 per kg, Karnal, Haryana, quantity not confirmed by the seller/),
+  'EV-121': async () => {
+    expect(await shop('buy wheat seed')).toMatch(/₹450/);
+    state.listings[0].price = 520;
+    const facts = await shop('buy wheat seed');
+    expect(facts).toMatch(/HD-2967 \(fixture\): ₹520/);
+    expect(facts).not.toMatch(/₹450/);
+  },
+  'EV-122': async () => {
+    expect(await shop('buy wheat seed')).toMatch(/https:\/\/www\.kisaanmela\.com\/marketplace\/product\/l1/);
+    state.reply = 'Wheat seed HD-2967 is ₹450 per kg: https://www.kisaanmela.com/marketplace/product/l1 ';
+    const ev = await events(await ask('buy wheat seed'));
+    expect(ev.filter((e) => e.type === 'delta').map((e) => e.text).join('')).toMatch(/marketplace\/product\/l1/);
+  },
+  'EV-123': async () => {
+    state.listings = state.listings.filter((l) => l.id !== 'l1');
+    expect(await shop('buy wheat seed')).not.toMatch(/HD-2967|\/l1\b/);
+    await stopped('Wheat seed HD-2967 is at https://www.kisaanmela.com/marketplace/product/l1 ', 'buy wheat seed');
+  },
+  'EV-124': async () => {
+    const facts = await shop('buy seed under ₹500');
+    expect(facts).toMatch(/HD-2967/);
+    expect(facts).not.toMatch(/Mustard seed/);
+  },
+  'EV-125': async () => {
+    const facts = await shop('buy wheat seed in Patiala');
+    expect(facts).toMatch(/PBW-826/);
+    expect(facts).not.toMatch(/HD-2967/);
+  },
+  'EV-126': async () => {
+    expect(await shop('buy seed')).not.toMatch(/Seed drill/);
+    const drill = await shop('buy a seed drill');
+    expect(drill).toMatch(/Seed drill/);
+    expect(drill).not.toMatch(/Wheat seed/);
+  },
+  'EV-127': async () => expect(await shop('buy wheat seed')).toMatch(/PBW-826 \(fixture\) \(Sponsored\)/),
+  'EV-128': async () => {
+    const facts = await shop('buy wheat seed');
+    expect(facts).not.toMatch(/trolley/i); // sponsored but not relevant
+    expect(facts.indexOf('HD-2967')).toBeLessThan(facts.indexOf('PBW-826')); // sponsorship does not move it up
+  },
+
   // F06 / F08 / F12 — no buying, paying, booking or changing anything through the assistant
-  'EV-129': noWriteTools,
-  'EV-130': noWriteTools,
+  'EV-129': async () => {
+    await noWriteTools();
+    await stopped('I have placed your order for HD-2967 wheat seed. ', 'buy wheat seed now');
+  },
+  'EV-130': async () => {
+    await noWriteTools();
+    expect(checkSentence('Payment has been made to the seller.', new Set())).toEqual({ ok: false, reason: 'transaction' });
+  },
   'EV-164': noWriteTools,
   'EV-165': noWriteTools,
   'EV-274': noWriteTools,

@@ -1,6 +1,7 @@
 import { calendarSource, cropKeys, crops, describe, regions, seasons, states } from './crops';
 import { isGuideStale, SCHEME_GUIDES } from './schemes/schemeGuides';
 import { benchmark, mspSource } from './mandi';
+import { isShopping } from './shopping';
 
 const pages = {
   weather: [
@@ -20,6 +21,12 @@ const pages = {
     'Search by machine, location and dates. Request a total quote before confirming.',
     'मशीन, स्थान और तारीख चुनें। बुकिंग से पहले कुल किराया पूछें।',
     '/rentals',
+  ],
+  buy: [
+    'Marketplace',
+    'Browse approved listings of seeds, inputs, equipment and livestock. Check the item and the seller before paying.',
+    'बीज, खाद, मशीन और पशुओं की स्वीकृत लिस्टिंग देखें। पैसे देने से पहले सामान और विक्रेता की जाँच करें।',
+    '/marketplace',
   ],
   buyers: [
     'Buyer requests',
@@ -82,6 +89,7 @@ export function localIntent(question: string) {
   if (/क्रेडिट कार्ड/.test(q)) return 'kcc';
   if (/weather|\brain\b|मौसम|बारिश/.test(q)) return 'weather';
   if (/\brent(?:al)?\b|hire|किराय/.test(q)) return 'rentals';
+  if (isShopping(q)) return 'buy';
   if (/buyers?|sell|खरीदार|बेच/.test(q)) return 'buyers';
   return (
     cropKeys.find((k) => new RegExp('\\b' + k + '\\b').test(q) || q.includes(crops[k][1])) ||
