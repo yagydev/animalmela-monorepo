@@ -1,19 +1,20 @@
 import { createHash } from 'node:crypto';
 import { calendarSource, cropKeys, crops, describe, seasons, states, topics, type Crop } from '../../crops';
 import type { z } from 'zod';
-import type { cropGuide } from '../../editorial';
+import { careTopics, type LivestockGuide, type Species, type cropGuide } from '../../editorial';
 import { SCHEME_GUIDES, isGuideStale, type SchemeGuide } from '../../schemes/schemeGuides';
 
 /**
  * Kisaan AI knowledge base, built only from content KisaanMela already publishes and has checked:
  * - scheme guides checked against official sources (stale guides are left out);
  * - state crop calendars from the government's Agricultural Statistics at a Glance 2024–25;
- * - crop guides published through the editorial workflow and reviewed by a named agronomist.
+ * - crop guides published through the editorial workflow and reviewed by a named agronomist;
+ * - livestock care guides published the same way and reviewed by a named veterinarian.
  * Nothing is scraped or copied from elsewhere. A document without rights, a source, and a review
  * date or official edition is rejected (see `admit`).
  */
 
-export type Domain = 'scheme' | 'calendar' | 'crop-guide';
+export type Domain = 'scheme' | 'calendar' | 'crop-guide' | 'livestock-guide';
 
 export type KnowledgeDoc = {
   docId: string;
@@ -31,6 +32,9 @@ export type KnowledgeDoc = {
   edition?: string;
   crop?: Crop;
   states?: string[];
+  /** Livestock guides: the species and the region the guide was written for. */
+  species?: Species;
+  region?: string;
   sections: { heading: string; text: string }[];
 };
 
@@ -125,6 +129,25 @@ export function cropGuideDocs(guides: CropGuide[]): KnowledgeDoc[] {
     sections: [
       { heading: 'Overview · ' + g.region, text: g.description },
       ...GUIDE_TOPICS.map((k) => ({ heading: topics[k], text: g[k] })),
+    ],
+  }));
+}
+
+export function livestockGuideDocs(guides: LivestockGuide[]): KnowledgeDoc[] {
+  return guides.map((g) => ({
+    docId: 'livestock-guide:' + g.slug,
+    domain: 'livestock-guide' as const,
+    title: g.title,
+    href: '/livestock-care/' + g.slug,
+    source: g.source,
+    rights: 'KisaanMela editorial content',
+    reviewedBy: g.veterinarian + ', ' + g.credentials,
+    checkedOn: g.checkedOn,
+    species: g.species,
+    region: g.region,
+    sections: [
+      { heading: 'Overview · ' + g.region, text: g.description },
+      ...(Object.keys(careTopics) as (keyof typeof careTopics)[]).map((k) => ({ heading: careTopics[k], text: g[k] })),
     ],
   }));
 }

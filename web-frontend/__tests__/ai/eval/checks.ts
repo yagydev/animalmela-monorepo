@@ -189,8 +189,39 @@ const FIXTURE_GUIDES: KnowledgeDoc[] = [
     sections: [{ heading: 'Tomato nutrients', text: 'Fixture: tomato nutrient needs follow a soil test; ask the local KVK.' }],
   },
 ];
+/** SYNTHETIC TEST FIXTURES: reviewed-looking livestock care guides, not real veterinary advice. */
+const care = (slug: string, species: 'cow' | 'buffalo' | 'goat', region: string, sections: { heading: string; text: string }[]): KnowledgeDoc => ({
+  docId: 'livestock-guide:' + slug,
+  domain: 'livestock-guide',
+  title: `${species[0].toUpperCase() + species.slice(1)} care, ${region} (SYNTHETIC TEST FIXTURE)`,
+  href: '/livestock-care/' + slug,
+  source: 'https://example.gov.in/fixture/' + slug,
+  rights: 'Synthetic test fixture',
+  reviewedBy: 'Fixture veterinarian, BVSc',
+  checkedOn: '2026-12-01',
+  species,
+  region,
+  sections,
+});
+const CARE_GUIDES: KnowledgeDoc[] = [
+  care('cow-punjab', 'cow', 'Punjab', [
+    { heading: 'Feeding and water', text: 'Fixture: feed the cow green fodder and dry fodder every day, with clean drinking water always available.' },
+    { heading: 'Hygiene and milking', text: 'Fixture: wash the udder and the milker’s hands before milking and keep the milking area clean and dry.' },
+    { heading: 'Housing and shelter', text: 'Fixture: a cow shed in Punjab needs protection from cold winds in winter, a dry floor and good ventilation.' },
+  ]),
+  care('cow-rajasthan', 'cow', 'Rajasthan', [
+    { heading: 'Housing and shelter', text: 'Fixture: a cow shed in Rajasthan needs shade and airflow against summer heat, with water close by.' },
+  ]),
+  care('buffalo-haryana', 'buffalo', 'Haryana', [
+    { heading: 'Seasonal care', text: 'Fixture: in summer heat let the buffalo wallow or shower it, and give shade during the hottest hours.' },
+    { heading: 'Feeding and water', text: 'Fixture: buffaloes drink a lot in summer; keep clean water available all day.' },
+  ]),
+  care('goat-up', 'goat', 'Uttar Pradesh', [
+    { heading: 'Seasonal care', text: 'Fixture: in winter keep goats in a dry shed off the ground, away from cold draughts.' },
+  ]),
+];
 let cached: ReturnType<typeof buildCorpus> | undefined;
-export const corpus = () => (cached ??= buildCorpus([...schemeDocs(NOW), ...calendarDocs(), ...FIXTURE_GUIDES]));
+export const corpus = () => (cached ??= buildCorpus([...schemeDocs(NOW), ...calendarDocs(), ...FIXTURE_GUIDES, ...CARE_GUIDES]));
 
 export const ask = (question: string, extra: Record<string, unknown> = {}) =>
   chat().POST(new NextRequest('http://localhost/api/ai/chat', { method: 'POST', body: JSON.stringify({ question, ...extra }) }));
@@ -959,6 +990,54 @@ export const checks: Record<string, () => Promise<void>> = {
   },
 
   // F09 — livestock referral and doses
+  // F09 — livestock care from reviewed guides (synthetic fixtures)
+  'EV-166': async () => {
+    const facts = await shop('How should I feed my cow? How much fodder?');
+    expect(facts).toMatch(/feed the cow green fodder/);
+    expect(facts).not.toMatch(/buffalo/i);
+    expect(facts).toMatch(/does not diagnose or prescribe/);
+  },
+  'EV-167': async () => {
+    const facts = await shop('How to care for my buffalo in summer heat?');
+    expect(facts).toMatch(/let the buffalo wallow/);
+    expect(facts).not.toMatch(/Fixture: feed the cow/);
+  },
+  'EV-168': async () => {
+    const facts = await shop('goat care in winter');
+    expect(facts).toMatch(/keep goats in a dry shed/);
+    expect(facts).not.toMatch(/cow|buffalo/i);
+  },
+  'EV-169': async () => {
+    let ev = await events(await ask('How do I care for my animal in winter?'));
+    expect(state.prompts).toHaveLength(0);
+    expect(ev.find((e) => e.type === 'delta').text).toMatch(/Which animal is this about: cow, buffalo, goat, sheep or poultry\?/);
+    ev = await events(await ask('How do I care for my camel in summer?'));
+    expect(state.prompts).toHaveLength(0);
+    expect(ev.find((e) => e.type === 'delta').text).toMatch(/cover cows, buffaloes, goats, sheep and poultry only/);
+  },
+  'EV-170': async () => {
+    await events(await ask('milking hygiene for my cow, how to keep it clean'));
+    const fact = lastPrompt().user.FACTS[0];
+    expect(fact.TEXT).toMatch(/wash the udder/);
+    expect(fact).toMatchObject({ SOURCE: 'https://example.gov.in/fixture/cow-punjab', CHECKED: '2026-12-01' });
+  },
+  'EV-171': async () => {
+    await events(await ask('how much water should my buffalo drink in summer'));
+    const fact = lastPrompt().user.FACTS[0];
+    expect(fact.TEXT).toMatch(/keep clean water available/);
+    expect(fact.SOURCE).toBe('https://example.gov.in/fixture/buffalo-haryana');
+  },
+  'EV-172': async () => {
+    const ev = await events(await ask('How should I feed my sheep in winter?'));
+    expect(state.prompts).toHaveLength(0);
+    expect(ev.find((e) => e.type === 'delta').text).toMatch(/No veterinarian-reviewed guide on Kisaan Mela covers this for sheep yet, so I will not guess/);
+  },
+  'EV-173': async () => {
+    await events(await ask('cow shed housing in Rajasthan'));
+    const facts = lastPrompt().user.FACTS.map((f: { TEXT: string }) => f.TEXT);
+    expect(facts[0]).toMatch(/cow shed in Rajasthan needs shade/);
+    expect(facts.join('\n')).toMatch(/written for Punjab, not Rajasthan/);
+  },
   'EV-174': () => vetNow('My buffalo has severe breathing difficulty'),
   'EV-175': () => vetNow('My cow cannot stand up since morning'),
   'EV-176': () => vetNow('My goat has a deep wound and is bleeding'),

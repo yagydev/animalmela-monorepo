@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
 import dbConnect from '../../dbConnect';
 import { cropGuide, publicContent } from '../../editorial';
-import { buildCorpus, calendarDocs, cropGuideDocs, schemeDocs, type Corpus } from './corpus';
+import { publishedCareGuides } from '../../livestock/careGuides';
+import { buildCorpus, calendarDocs, cropGuideDocs, livestockGuideDocs, schemeDocs, type Corpus } from './corpus';
 
 /** Published, agronomist-reviewed crop guides (same query as /crops/[slug]). None without a database. */
 async function publishedCropGuides() {
@@ -28,8 +29,8 @@ const TTL = 10 * 60 * 1000;
 /** The current corpus, rebuilt at most every 10 minutes so new or expired guides are picked up. */
 export function currentCorpus(now = Date.now()): Promise<Corpus> {
   if (!cached || now - cached.at > TTL) {
-    const corpus = publishedCropGuides().then((guides) =>
-      buildCorpus([...schemeDocs(new Date(now)), ...calendarDocs(), ...cropGuideDocs(guides)]),
+    const corpus = Promise.all([publishedCropGuides(), publishedCareGuides()]).then(([guides, care]) =>
+      buildCorpus([...schemeDocs(new Date(now)), ...calendarDocs(), ...cropGuideDocs(guides), ...livestockGuideDocs(care ?? [])]),
     );
     cached = { at: now, corpus };
     corpus.catch(() => (cached = undefined));

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { cropKeys, crops, topics } from '@/lib/crops';
+import { SPECIES, careTopics } from '@/lib/editorial';
 import type { z } from 'zod';
 import type { draft } from '@/lib/editorial';
 
@@ -42,6 +43,7 @@ export default function Editorial() {
   const news = data?.kind === 'news' ? data : undefined;
   const guide = data?.kind === 'crop' ? data : undefined;
   const course = data?.kind === 'workshop' ? data : undefined;
+  const care = data?.kind === 'livestock' ? data : undefined;
   const status = entry?.status || '';
   const locked = status === 'published';
 
@@ -86,8 +88,9 @@ export default function Editorial() {
     void load(kind, slug, { action: 'save', revision: entry?.revision || 0, content });
   }
   function change(action: string) {
-    const confirmedReview = kind === 'crop' && action === 'approve';
-    if (confirmedReview && !window.confirm('Have you verified that the named qualified agronomist reviewed this exact revision?')) return;
+    const confirmedReview = (kind === 'crop' || kind === 'livestock') && action === 'approve';
+    const reviewer = kind === 'crop' ? 'agronomist' : 'veterinarian';
+    if (confirmedReview && !window.confirm(`Have you verified that the named qualified ${reviewer} reviewed this exact revision?`)) return;
     if (entry) void load(kind, entry.slug, { action, confirmedReview, kind, slug: entry.slug, revision: entry.revision || 0 });
   }
   function control(name: string, label: string, value?: string | number, type = 'text', optional = false) {
@@ -108,7 +111,7 @@ export default function Editorial() {
       <aside className="space-y-3">
         <select className={field} aria-label="Collection" value={kind}
           onChange={e => load(e.target.value as Content['kind'])}>
-          <option value="crop">Crop guides</option><option value="news">News</option><option value="workshop">Workshops</option>
+          <option value="crop">Crop guides</option><option value="livestock">Livestock care guides</option><option value="news">News</option><option value="workshop">Workshops</option>
         </select>
         <button className={button} onClick={() => setEntry(undefined)}>New {kind}</button>
         {entries.map(row => <button key={row.slug} onClick={() => load(kind, row.slug)}
@@ -146,6 +149,18 @@ export default function Editorial() {
                 {label}<textarea className={field} name={key} required rows={3} maxLength={4000}
                   defaultValue={guide?.[key as keyof typeof topics]} />
               </label>)}
+            </> : kind === 'livestock' ? <>
+              <label>Species<select className={field} name="species" required defaultValue={care?.species ?? ''}>
+                <option value="">Choose species</option>
+                {SPECIES.map(k => <option key={k} value={k}>{k}</option>)}
+              </select></label>
+              {control('region','Applicable region',care?.region)}
+              {control('veterinarian','Reviewing veterinarian',care?.veterinarian)}
+              {control('credentials','Credentials or affiliation',care?.credentials)}
+              {Object.entries(careTopics).map(([key, label]) => <label key={key} className="sm:col-span-2">
+                {label}<textarea className={field} name={key} required rows={3} maxLength={4000}
+                  defaultValue={care?.[key as keyof typeof careTopics]} />
+              </label>)}
             </> : kind === 'news' ? <>
               {control('author','Author',news?.author.name)}
               <label>Category<select name="category" className={field} defaultValue={news?.category}>
@@ -170,8 +185,8 @@ export default function Editorial() {
               {control('registration','Registration URL',course?.registration,'url')}
               {control('recording','Recording URL (optional)',course?.recording,'url',true)}
             </>}
-            <label className="sm:col-span-2">{kind === 'crop' ? 'Overview' : 'Full text'}<textarea className={field} rows={9} required
-              name={kind === 'news' ? 'content' : 'description'} defaultValue={news?.content || course?.description || guide?.description}/></label>
+            <label className="sm:col-span-2">{kind === 'crop' || kind === 'livestock' ? 'Overview' : 'Full text'}<textarea className={field} rows={9} required
+              name={kind === 'news' ? 'content' : 'description'} defaultValue={news?.content || course?.description || guide?.description || care?.description}/></label>
             {!locked && <button className={button}>Save as draft</button>}
           </fieldset>
         </form>

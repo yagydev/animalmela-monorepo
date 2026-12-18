@@ -7,7 +7,7 @@ import { draft } from '@/lib/editorial';
 import { NewsUpdate } from '@/lib/models/CMSModels';
 
 const transition = z.object({
-  kind: z.enum(['workshop', 'news', 'crop']),
+  kind: z.enum(['workshop', 'news', 'crop', 'livestock']),
   slug: z
     .string()
     .min(1)
@@ -28,7 +28,8 @@ const save = z.object({
   content: draft
 });
 function collection(kind: string) {
-  return mongoose.connection.collection(kind === 'news' ? NewsUpdate.collection.name : kind === 'crop' ? 'cropguides' : 'workshops');
+  const names: Record<string, string> = { news: NewsUpdate.collection.name, crop: 'cropguides', livestock: 'livestockguides' };
+  return mongoose.connection.collection(names[kind] ?? 'workshops');
 }
 function error(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
   const { searchParams: p } = req.nextUrl;
   const kind = p.get('kind'),
     slug = p.get('slug');
-  if (!kind || !['news', 'workshop', 'crop'].includes(kind)) return error('Choose news, workshop or crop');
+  if (!kind || !['news', 'workshop', 'crop', 'livestock'].includes(kind)) return error('Choose news, workshop, crop or livestock');
   await dbConnect();
   const db = collection(kind);
   const data = slug
@@ -93,11 +94,13 @@ export async function POST(req: NextRequest) {
       return error('Another administrator must approve this draft', 403);
     if (kind === 'crop' && c.action === 'approve' && !c.confirmedReview)
       return error('Confirm the agronomist review before approval', 400);
+    if (kind === 'livestock' && c.action === 'approve' && !c.confirmedReview)
+      return error('Confirm the veterinarian review before approval', 400);
     if (c.action !== 'archive' && !draft.safeParse(old.snapshot).success)
       return error('Content requires a fresh review', 409);
     status = to;
   }
-  const audit = [...(old?.audit ?? []), { action: c.action, at: now, actor, revision, ...(kind === 'crop' && c.action === 'approve' ? { confirmedReview: true } : {}) }];
+  const audit = [...(old?.audit ?? []), { action: c.action, at: now, actor, revision, ...((kind === 'crop' || kind === 'livestock') && c.action === 'approve' ? { confirmedReview: true } : {}) }];
   const update = content
     ? {
         ...content,
