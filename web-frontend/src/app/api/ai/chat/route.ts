@@ -7,6 +7,9 @@ import { ground, runChat } from '@/lib/ai/chat';
 import { evidence, hybridSearch } from '@/lib/ai/knowledge/search';
 import { clarifyText, personalFacts, personalLabel, planPersonal } from '@/lib/ai/personal';
 import { redactNumbers } from '@/lib/ai/redact';
+import { startTrace } from '@/lib/ai/trace';
+import { isSupportQuestion } from '@/lib/ai/support';
+import { isLivestockCare } from '@/lib/ai/livestock';
 import {
   DuplicateRequest,
   buildMemoryContext,
@@ -63,8 +66,12 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   const auth = await requireUser(req);
   if (!auth.ok) return auth.response;
+  const end = startTrace('chat', auth.user.id);
   const parsed = chatRequestSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: 'Check the question and town.' }, { status: 400 });
+  if (!parsed.success) {
+    end('refused', { reason: 'input', status: 400 });
+    return NextResponse.json({ error: 'Check the question and town.' }, { status: 400 });
+  }
   // Account, Aadhaar and phone numbers never reach matching, the model or storage.
   const input = { ...parsed.data, question: redactNumbers(parsed.data.question) };
   const t = translator(input.language);
@@ -77,10 +84,14 @@ export async function POST(req: NextRequest) {
   let conversationId = input.conversationId;
   try {
     if (conversationId) {
-      if (!(await deps.memory.getConversation(owner, conversationId)))
+      if (!(await deps.memory.getConversation(owner, conversationId))) {
+        end('refused', { reason: 'conversation', status: 404 });
         return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
-      if (await deps.memory.hasRequest(owner, conversationId, requestId))
+      }
+      if (await deps.memory.hasRequest(owner, conversationId, requestId)) {
+        end('refused', { reason: 'duplicate', status: 409 });
         return NextResponse.json({ error: 'Already answered' }, { status: 409 });
+      }
     }
     const [turns, profile] = await Promise.all([
       conversationId ? deps.memory.recentTurns(owner, conversationId, 20) : Promise.resolve([]),
@@ -90,7 +101,10 @@ export async function POST(req: NextRequest) {
     conversationId ??= (await deps.memory.createConversation(owner, input.language, newConversationTitle(input.question))).id;
   } catch {
     // Continuing a conversation needs its history; a new one can go ahead without being stored.
-    if (input.conversationId) return NextResponse.json({ error: t('AI service unavailable.', 'AI सेवा उपलब्ध नहीं।', 'AI ਸੇਵਾ ਉਪਲਬਧ ਨਹੀਂ।') }, { status: 503 });
+    if (input.conversationId) {
+      end('failed', { reason: 'memory', status: 503 });
+      return NextResponse.json({ error: t('AI service unavailable.', 'AI सेवा उपलब्ध नहीं।', 'AI ਸੇਵਾ ਉਪਲਬਧ ਨਹੀਂ।') }, { status: 503 });
+    }
     conversationId = undefined;
   }
   const remember = async (answer: { text: string; ai: boolean; sources: Turn['sources'] } | undefined, context: Turn['context']) => {
@@ -104,7 +118,7 @@ export async function POST(req: NextRequest) {
   // A farmer who switched off the profile gets no suggestions to fill it either (AC-63).
   const suggestion = memory.optedOut ? undefined : profileSuggestion(input.question, memory.profile);
   // Questions about the farmer's own farm (EP-20): confirmed profile + calendar + dated forecast.
-  const plan = planPersonal(input.question, memory.profile);
+  const plan = isSupportQuestion(input.question) || isLivestockCare(input.question) ? undefined : planPersonal(input.question, memory.profile);
   const personal: ChatEvent | undefined = plan && {
     type: 'personal',
     label: personalLabel(plan, input.language),
@@ -124,6 +138,7 @@ export async function POST(req: NextRequest) {
   if (plan?.blocking) {
     const text = clarifyText(plan, input.language);
     const context = { state: plan.state, city: '', market: false };
+    end('free', { reason: 'clarify-profile', language: input.language });
     return sse(
       withSuggestion(
         (async function* (): AsyncGenerator<ChatEvent> {
@@ -139,7 +154,7 @@ export async function POST(req: NextRequest) {
   // The knowledge base is optional: if it cannot load, answers come from the site's own matching.
   const corpus = await deps.corpus().catch(() => undefined);
   const [found, extraFacts] = await Promise.all([
-    ground(input, corpus, memory),
+    ground(input, corpus, memory, deps.listings, deps.rentals, { owner, source: deps.ownListings }),
     plan ? personalFacts(plan, input.language) : Promise.resolve([]),
   ]);
   // A personal question the site's matching missed is answered from the farm's own facts.
@@ -160,6 +175,7 @@ export async function POST(req: NextRequest) {
 
   // Nothing checked to rewrite: give the normal guide reply and spend nothing.
   if (!grounding.reply.matched) {
+    end('free', { reason: 'guide', intent: grounding.context.intent, language: input.language });
     return sse(
       withSuggestion(
         (async function* (): AsyncGenerator<ChatEvent> {
@@ -176,9 +192,11 @@ export async function POST(req: NextRequest) {
   try {
     reservation = await reserveQuery(deps.store, auth.user.id, config);
   } catch {
+    end('failed', { reason: 'budget-store', status: 503 });
     return NextResponse.json({ error: t('AI service unavailable.', 'AI सेवा उपलब्ध नहीं।', 'AI ਸੇਵਾ ਉਪਲਬਧ ਨਹੀਂ।') }, { status: 503 });
   }
   if ('reason' in reservation) {
+    end('refused', { reason: reservation.reason, status: 429 });
     const message =
       reservation.reason === 'user-limit'
         ? t(
@@ -204,9 +222,10 @@ export async function POST(req: NextRequest) {
     signal: req.signal,
     memory,
     conversationId,
-    extraFacts,
+    extraFacts: [...(grounding.more ?? []), ...extraFacts],
     missing: plan?.missing.filter((m) => m !== 'district'),
-    knowledge: corpus
+    // Listings are the whole answer to a shopping question; the knowledge base would only add noise.
+    knowledge: corpus && !['buy', 'rentals', 'support', 'livestock'].includes(grounding.context.intent ?? '')
       ? async (query, spend) => {
           const { hits, tokens } = await hybridSearch(corpus, query, deps.vector(), 5, req.signal);
           spend(tokens);
@@ -218,6 +237,7 @@ export async function POST(req: NextRequest) {
     // A query only counts when the user got (part of) an AI answer.
     if (run.delivered() || run.tokens() > 0) await held.settle(run.tokens());
     else await held.release();
+    end(run.delivered() ? 'answered' : 'failed', { intent: grounding.context.intent, language: input.language, tokens: run.tokens() });
     await remember(run.result(), grounding.context);
   });
 }

@@ -73,7 +73,7 @@ export type MemoryContext = {
   optedOut: boolean;
 };
 
-const fieldsOf = ({ state, district, crops, landAcres, stages, water, personalize }: Profile): ProfileFields => ({
+const fieldsOf = ({ state, district, crops, landAcres, stages, water, personalize, language }: Profile): ProfileFields => ({
   state,
   district,
   crops,
@@ -81,6 +81,7 @@ const fieldsOf = ({ state, district, crops, landAcres, stages, water, personaliz
   stages,
   water,
   personalize,
+  language: language ?? '',
 });
 
 export function buildMemoryContext(turns: Turn[], profile: Profile | null): MemoryContext {

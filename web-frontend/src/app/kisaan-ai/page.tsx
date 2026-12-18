@@ -48,6 +48,8 @@ type Turn = Reply & {
   suggest?: { state?: Region; crops?: Crop[] };
   /** Personalized for this farm; details the farmer has not given yet. */
   personal?: { label: string; missing: string[]; blocking: boolean };
+  /** The stored answer this turn shows, for playing it aloud (signed-in chat only). */
+  requestId?: string;
 };
 const field = 'min-w-0 rounded-xl border border-gray-300 bg-white p-3';
 const examples = [
@@ -67,7 +69,10 @@ export default function KisaanAI() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [consent, setConsent] = useState(false);
-  const [services, setServices] = useState<{ ai: boolean; mandi: boolean; chat?: boolean }>();
+  const [services, setServices] = useState<{ ai: boolean; mandi: boolean; chat?: boolean; voice?: boolean; photo?: boolean }>();
+  /** Shown under the question box after voice input: check the transcript before sending. */
+  const [voiceNote, setVoiceNote] = useState('');
+  const recorder = useRef<MediaRecorder | null>(null);
   /** Signed-in chat only: the stored conversation and the farmer's confirmed profile. */
   const [conversationId, setConversationId] = useState<string>();
   const [profile, setProfile] = useState<(ProfileFields & { version: number }) | null>(null);
@@ -89,7 +94,12 @@ export default function KisaanAI() {
     if (!services?.chat) return;
     const json = (url: string) => fetch(url, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : undefined));
     json('/api/ai/profile')
-      .then((p) => p && setProfile(p))
+      .then((p) => {
+        if (!p) return;
+        setProfile(p);
+        // Open in the language the farmer chose in their profile; they can still switch per chat.
+        if (p.language) setLanguage(p.language);
+      })
       .catch(() => {});
     json('/api/ai/conversations')
       .then((list) => list?.conversations?.[0] && json('/api/ai/conversations/' + list.conversations[0].id))
@@ -112,6 +122,7 @@ export default function KisaanAI() {
                 mode: turn.ai ? 'AI answer' : 'Guide search',
                 unavailable: false,
                 context: turn.context,
+                requestId: turn.requestId,
               })),
         );
       })
@@ -144,7 +155,57 @@ export default function KisaanAI() {
   useEffect(() => {
     if (history.length) last.current?.scrollIntoView({ block: 'nearest' });
   }, [history]);
+  /**
+   * Signed-in voice input (/api/ai/transcribe): records up to 30 seconds, then puts the transcript in
+   * the question box for the farmer to check and edit before sending (AC-03). Needs consent.
+   */
+  async function record() {
+    if (recorder.current?.state === 'recording') return recorder.current.stop();
+    setError('');
+    setVoiceNote('');
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      return setError(t('Microphone unavailable. Type your question.', 'माइक्रोफ़ोन उपलब्ध नहीं। सवाल लिखें।', 'ਮਾਈਕ੍ਰੋਫੋਨ ਉਪਲਬਧ ਨਹੀਂ। ਸਵਾਲ ਲਿਖੋ।'));
+    }
+    const media = new MediaRecorder(stream);
+    recorder.current = media;
+    const chunks: Blob[] = [];
+    const started = Date.now();
+    const limit = setTimeout(() => media.state === 'recording' && media.stop(), 30000);
+    media.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    media.onstop = async () => {
+      clearTimeout(limit);
+      stream.getTracks().forEach((track) => track.stop());
+      setListening(false);
+      const mime = (media.mimeType || 'audio/webm').split(';')[0];
+      const blob = new Blob(chunks, { type: mime });
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...Array.from(bytes.subarray(i, i + 0x8000)));
+      setBusy(true);
+      try {
+        const res = await fetch('/api/ai/transcribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ audio: btoa(binary), mime, durationMs: Date.now() - started, consent, language }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw Error(data.error || t('Please try again.', 'फिर कोशिश करें।', 'ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।'));
+        if (data.transcript) setQuestion(data.transcript);
+        setVoiceNote(data.message ?? '');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Connection error');
+      } finally {
+        setBusy(false);
+      }
+    };
+    media.start();
+    setListening(true);
+  }
   function dictate() {
+    if (services?.voice && consent && typeof MediaRecorder !== 'undefined') return void record();
     const browser = window as unknown as {
       SpeechRecognition?: new () => Speech;
       webkitSpeechRecognition?: new () => Speech;
@@ -174,7 +235,29 @@ export default function KisaanAI() {
       fail();
     }
   }
-  function read(turn: Turn) {
+  /** Plays the caller's own stored answer through /api/ai/speak; the written answer stays as it is (AC-04). */
+  async function play(index: number, turn: Turn) {
+    const res = await fetch('/api/ai/speak', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ conversationId, requestId: turn.requestId, language: turn.language }),
+    }).catch(() => undefined);
+    if (res?.ok) {
+      const audio = new Audio(URL.createObjectURL(await res.blob()));
+      return audio.play().catch(() => undefined);
+    }
+    const data = await res?.json().catch(() => undefined);
+    const note =
+      data?.error ??
+      t(
+        'Spoken answer is not available right now. The written answer is unchanged.',
+        'बोलकर सुनाना अभी उपलब्ध नहीं। लिखा हुआ जवाब वैसा ही है।',
+        'ਬੋਲ ਕੇ ਸੁਣਾਉਣਾ ਹੁਣ ਉਪਲਬਧ ਨਹੀਂ। ਲਿਖਿਆ ਜਵਾਬ ਉਵੇਂ ਹੀ ਹੈ।',
+      );
+    setHistory((old) => old.map((item, i) => (i === index ? { ...item, note } : item)));
+  }
+  function read(turn: Turn, index = -1) {
+    if (services?.voice && conversationId && turn.requestId && index >= 0) return void play(index, turn);
     if (!window.speechSynthesis)
       return setError(t('Speech unavailable.', 'आवाज़ उपलब्ध नहीं।', 'ਆਵਾਜ਼ ਉਪਲਬਧ ਨਹੀਂ।'));
     const utterance = new SpeechSynthesisUtterance(
@@ -189,10 +272,11 @@ export default function KisaanAI() {
    * Returns false when the caller should use the normal guide search instead.
    */
   async function streamAnswer(prompt: string): Promise<boolean> {
+    const requestId = crypto.randomUUID();
     const res = await fetch('/api/ai/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: prompt, language, state, city, conversationId, requestId: crypto.randomUUID() }),
+      body: JSON.stringify({ question: prompt, language, state, city, conversationId, requestId }),
     }).catch(() => undefined);
     if (!res?.ok || !res.body) {
       if (res?.status === 429) {
@@ -219,6 +303,7 @@ export default function KisaanAI() {
             // Unmatched questions get the plain guide reply, not an AI answer.
             mode: e.matched ? 'AI answer' : 'Guide search',
             unavailable: false,
+            requestId,
           },
         ]);
         if (e.context.state) setState(e.context.state);
@@ -247,6 +332,55 @@ export default function KisaanAI() {
     }
     return started;
   }
+  /**
+   * Crop photo check for signed-in users when the chat is switched on (/api/ai/photo). The photo is
+   * sent once for this check and not stored. Returns false when the guide photo check should be used.
+   */
+  async function photoAnswer(prompt: string, image: string): Promise<boolean> {
+    const requestId = crypto.randomUUID();
+    const res = await fetch('/api/ai/photo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image,
+        mime: 'image/jpeg',
+        consent,
+        question: question.trim(),
+        language,
+        conversationId,
+        requestId,
+      }),
+    }).catch(() => undefined);
+    if (!res || res.status === 404) return false;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Error(data.error || t('Please try again.', 'फिर कोशिश करें।', 'ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।'));
+    setHistory((old) => [
+      ...old.slice(-9),
+      {
+        text: data.text,
+        label: t('Photo check', 'फोटो जाँच', 'ਫੋਟੋ ਜਾਂਚ'),
+        href: '/kisaan-ai',
+        matched: true,
+        question: prompt,
+        language,
+        mode: 'Photo check',
+        unavailable: false,
+        context: { intent: 'photo', state, city, market: false },
+        lookups: data.sources,
+        requestId,
+        note:
+          data.remainingToday >= 0
+            ? t(
+                `AI answers left today: ${data.remainingToday}`,
+                `आज के बचे AI जवाब: ${data.remainingToday}`,
+                `ਅੱਜ ਦੇ ਬਾਕੀ AI ਜਵਾਬ: ${data.remainingToday}`,
+              )
+            : undefined,
+      },
+    ]);
+    if (data.conversationId) setConversationId(data.conversationId);
+    return true;
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -261,6 +395,11 @@ export default function KisaanAI() {
       if (!prompt) throw Error(t('Enter a question.', 'सवाल लिखें।', 'ਸਵਾਲ ਲਿਖੋ।'));
       if (services?.chat && !image && (await streamAnswer(prompt))) {
         setQuestion('');
+        return;
+      }
+      if (services?.photo && image && (await photoAnswer(prompt, image))) {
+        setQuestion('');
+        if (fileRef.current) fileRef.current.value = '';
         return;
       }
       const previous = history[history.length - 1]?.context;
@@ -282,6 +421,7 @@ export default function KisaanAI() {
         throw Error(data.error || t('Please try again.', 'फिर कोशिश करें।', 'ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।'));
       setHistory((old) => [...old.slice(-9), { ...data, question: prompt, language }]);
       setQuestion('');
+      setVoiceNote('');
       if (data.context?.state) setState(data.context.state);
       if (data.context?.city) setCity(data.context.city);
       if (fileRef.current) fileRef.current.value = '';
@@ -363,6 +503,8 @@ export default function KisaanAI() {
                       ? t('Market report', 'मंडी रिपोर्ट', 'ਮੰਡੀ ਰਿਪੋਰਟ')
                       : turn.mode === 'Photo observation'
                         ? t('Photo observation', 'फोटो के संकेत', 'ਫੋਟੋ ਦੇ ਸੰਕੇਤ')
+                        : turn.mode === 'Photo check'
+                          ? t('AI photo check · not a diagnosis', 'AI फोटो जाँच · निदान नहीं', 'AI ਫੋਟੋ ਜਾਂਚ · ਨਿਦਾਨ ਨਹੀਂ')
                         : turn.mode === 'AI answer'
                           ? t('AI answer from checked guides', 'जाँची गई गाइड से AI जवाब', 'ਜਾਂਚੀ ਗਾਈਡ ਤੋਂ AI ਜਵਾਬ')
                           : t('AI-assisted search', 'AI खोज', 'AI ਖੋਜ'))}{' '}
@@ -440,7 +582,7 @@ export default function KisaanAI() {
                     MSP ↗
                   </a>
                 )}
-                <button onClick={() => read(turn)}>{t('Read aloud', 'सुनें', 'ਸੁਣੋ')}</button>
+                <button onClick={() => read(turn, index)}>{t('Read aloud', 'सुनें', 'ਸੁਣੋ')}</button>
               </div>
               {!!turn.lookups?.length && (
                 <div className="space-y-1 border-t border-green-200 pt-3 text-sm">
@@ -537,11 +679,17 @@ export default function KisaanAI() {
           {services?.ai ? (
             <label className="block text-sm">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{' '}
-              {t(
-                'Allow OpenAI to process this chat’s questions or crop photos. Leave off for guide search only.',
-                'इस चैट के सवाल या फसल की फोटो OpenAI को भेजने की अनुमति दें।',
-                'ਇਸ ਗੱਲਬਾਤ ਦੇ ਸਵਾਲ ਜਾਂ ਫ਼ਸਲ ਦੀਆਂ ਤਸਵੀਰਾਂ OpenAI ਨੂੰ ਭੇਜਣ ਦੀ ਸਹਿਮਤੀ ਦਿਓ।',
-              )}
+              {services.voice
+                ? t(
+                    'Allow OpenAI to process this chat’s questions, voice recordings or crop photos. Recordings and photos are not stored. Leave off for guide search only.',
+                    'इस चैट के सवाल, आवाज़ रिकॉर्डिंग या फसल की फोटो OpenAI को भेजने की अनुमति दें। रिकॉर्डिंग और फोटो सहेजे नहीं जाते।',
+                    'ਇਸ ਗੱਲਬਾਤ ਦੇ ਸਵਾਲ, ਆਵਾਜ਼ ਰਿਕਾਰਡਿੰਗ ਜਾਂ ਫ਼ਸਲ ਦੀਆਂ ਤਸਵੀਰਾਂ OpenAI ਨੂੰ ਭੇਜਣ ਦੀ ਸਹਿਮਤੀ ਦਿਓ। ਰਿਕਾਰਡਿੰਗ ਅਤੇ ਤਸਵੀਰਾਂ ਸੰਭਾਲੀਆਂ ਨਹੀਂ ਜਾਂਦੀਆਂ।',
+                  )
+                : t(
+                    'Allow OpenAI to process this chat’s questions or crop photos. Leave off for guide search only.',
+                    'इस चैट के सवाल या फसल की फोटो OpenAI को भेजने की अनुमति दें।',
+                    'ਇਸ ਗੱਲਬਾਤ ਦੇ ਸਵਾਲ ਜਾਂ ਫ਼ਸਲ ਦੀਆਂ ਤਸਵੀਰਾਂ OpenAI ਨੂੰ ਭੇਜਣ ਦੀ ਸਹਿਮਤੀ ਦਿਓ।',
+                  )}
             </label>
           ) : (
             services && (
@@ -569,9 +717,18 @@ export default function KisaanAI() {
               />
             </label>
           )}
+          {voiceNote && (
+            <p className="text-sm text-gray-700" role="status">
+              {voiceNote}
+            </p>
+          )}
           <div className="flex justify-between gap-2">
             <button type="button" className="text-green-800 underline" onClick={dictate}>
-              {listening ? '…' : t('Dictate question', 'बोलें', 'ਬੋਲੋ')}
+              {listening
+                ? recorder.current?.state === 'recording'
+                  ? t('Stop recording', 'रिकॉर्डिंग रोकें', 'ਰਿਕਾਰਡਿੰਗ ਰੋਕੋ')
+                  : '…'
+                : t('Dictate question', 'बोलें', 'ਬੋਲੋ')}
             </button>
             <button className="rounded-xl bg-green-800 px-6 py-3 font-bold text-white disabled:opacity-50">
               {busy ? '…' : t('Ask', 'पूछें', 'ਪੁੱਛੋ')}

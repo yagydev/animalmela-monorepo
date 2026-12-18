@@ -1,6 +1,7 @@
 import { calendarSource, cropKeys, crops, describe, regions, seasons, states } from './crops';
 import { isGuideStale, SCHEME_GUIDES } from './schemes/schemeGuides';
 import { benchmark, mspSource } from './mandi';
+import { isShopping } from './shopping';
 
 const pages = {
   weather: [
@@ -20,6 +21,12 @@ const pages = {
     'Search by machine, location and dates. Request a total quote before confirming.',
     'मशीन, स्थान और तारीख चुनें। बुकिंग से पहले कुल किराया पूछें।',
     '/rentals',
+  ],
+  buy: [
+    'Marketplace',
+    'Browse approved listings of seeds, inputs, equipment and livestock. Check the item and the seller before paying.',
+    'बीज, खाद, मशीन और पशुओं की स्वीकृत लिस्टिंग देखें। पैसे देने से पहले सामान और विक्रेता की जाँच करें।',
+    '/marketplace',
   ],
   buyers: [
     'Buyer requests',
@@ -50,6 +57,12 @@ const pages = {
     'Select a state, crop and month to see reported farming windows.',
     'राज्य, फसल और महीना चुनें।',
     '/crops',
+  ],
+  support: [
+    'Help centre',
+    'Answers about signing in, listings, payments and refunds, and complaints, with Kisaan Mela’s support contact.',
+    'साइन इन, लिस्टिंग, भुगतान, रिफंड और शिकायत के जवाब, और Kisaan Mela सहायता का संपर्क।',
+    '/help',
   ],
   expert: [
     'Expert support',
@@ -82,6 +95,8 @@ export function localIntent(question: string) {
   if (/क्रेडिट कार्ड/.test(q)) return 'kcc';
   if (/weather|\brain\b|मौसम|बारिश/.test(q)) return 'weather';
   if (/\brent(?:al)?\b|hire|किराय/.test(q)) return 'rentals';
+  if (isShopping(q)) return 'buy';
+  if (/\b(otp|log ?in|sign ?in|refund|complain|complaint|grievance|customer care|helpline|help cent(re|er)|my listing|my account)\b|रिफंड|शिकायत|ओटीपी|लॉग ?इन|ਰਿਫੰਡ|ਸ਼ਿਕਾਇਤ/.test(q)) return 'support';
   if (/buyers?|sell|खरीदार|बेच/.test(q)) return 'buyers';
   return (
     cropKeys.find((k) => new RegExp('\\b' + k + '\\b').test(q) || q.includes(crops[k][1])) ||

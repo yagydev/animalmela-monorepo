@@ -95,7 +95,25 @@ export const cropGuide = z.object({
   climate: section, varieties: section, sowing: section, water: section,
   health: section, harvest: section, economics: section,
 });
-export const draft = z.discriminatedUnion('kind', [workshop, news, cropGuide]).refine(d => {
+/** Species a livestock care guide can cover (plan EP-18). */
+export const SPECIES = ['cow', 'buffalo', 'goat', 'sheep', 'poultry'] as const;
+export type Species = (typeof SPECIES)[number];
+/** Sections of a livestock care guide, in display order. */
+export const careTopics = {
+  feeding: 'Feeding and water',
+  housing: 'Housing and shelter',
+  hygiene: 'Hygiene and milking',
+  health: 'General health and vaccination',
+  seasonal: 'Seasonal care',
+} as const;
+/** General care written for one species and region, reviewed by a named veterinarian before approval. */
+export const livestockGuide = z.object({
+  ...common, kind: z.literal('livestock'), species: z.enum(SPECIES),
+  region: short, veterinarian: short, credentials: short, description: section,
+  feeding: section, housing: section, hygiene: section, health: section, seasonal: section,
+});
+export type LivestockGuide = z.infer<typeof livestockGuide>;
+export const draft = z.discriminatedUnion('kind', [workshop, news, cropGuide, livestockGuide]).refine(d => {
   const checked = Date.parse(d.checkedOn + 'T00:00:00+05:30');
   return (
     checked <= Date.now() && Date.parse(d.expiresAt) > Math.max(Date.now(), Date.parse(d.publishedAt))
