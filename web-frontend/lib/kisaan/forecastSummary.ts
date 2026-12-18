@@ -52,8 +52,19 @@ export function forecastSummary(town: string, slots: Slot[], lang: Language, now
           low + '°C से ' + high + '°C के बीच',
           low + '°C ਤੋਂ ' + high + '°C ਵਿਚਕਾਰ',
         );
+  // The provider's probability, stated as a chance and never as a certainty (plan EV-035).
+  const known = slots.some((s) => s.probability !== null);
+  const likelihood =
+    known && chance > 0
+      ? t(
+          'The chance of rain is up to ' + chance + '%.',
+          'बारिश की संभावना ' + chance + '% तक है।',
+          'ਮੀਂਹ ਦੀ ਸੰਭਾਵਨਾ ' + chance + '% ਤੱਕ ਹੈ।',
+        )
+      : '';
   return [
     first,
+    likelihood,
     partial ? timing : '',
     amount
       ? t(

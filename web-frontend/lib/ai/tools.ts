@@ -104,8 +104,12 @@ export const TOOLS = {
         day: z.enum(['today', 'tomorrow', 'next_days']),
       })
       .strict(),
-    run: ({ town, state, day }, ctx) =>
-      respond('weather', day === 'next_days' ? 'forecast' : day, state, town, ctx.language, false),
+    // A failed forecast is kept as a fact, so the answer says weather was not available instead of
+    // leaving it out silently (plan EV-044).
+    run: async ({ town, state, day }, ctx) => {
+      const r = await respond('weather', day === 'next_days' ? 'forecast' : day, state, town, ctx.language, false);
+      return { ...r, matched: true };
+    },
   }),
 };
 export type ToolName = keyof typeof TOOLS;

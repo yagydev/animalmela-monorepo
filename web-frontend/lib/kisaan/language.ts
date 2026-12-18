@@ -27,7 +27,11 @@ export const stateLabel = (k: Region, l: Language) => translator(l)(states[k], .
 export const cropLabel = (k: Crop, l: Language) => translator(l)(crops[k][0], crops[k][1], punjabi[k]);
 export const priceWords =
   /\b(prices?|mandi|msp|rates?|bhaav|bhav)\b|भाव|कीमत|मंडी|दाम|ਮੰਡੀ|ਭਾਅ|ਕੀਮਤ|ਰੇਟ/i;
+/** An animal named together with a sign that needs a veterinarian now (plan AC-52). */
+export const SEVERE_ANIMAL =
+  /^(?=.*(cow|buffalo|goat|sheep|calf|animal|cattle|bull|ox|गाय|भैंस|बकरी|बछ|पशु|बैल|ਗਾਂ|ਮੱਝ|ਬੱਕਰੀ|ਵੱਛ|ਪਸ਼ੂ))(?=.*(cannot stand|can't stand|unable to stand|not standing|breath|bleed|wound|injur|fracture|collaps|unconscious|convuls|worse|not eating|stopped eating|सांस|साँस|खून|घाव|चोट|खड़ी नहीं|खड़ा नहीं|बेहोश|खाना नहीं|ਸਾਹ|ਖੂਨ|ਜ਼ਖ਼ਮ|ਜ਼ਖਮ|ਸੱਟ|ਖੜ੍ਹ|ਬੇਹੋਸ਼))/is;
 const aliases: [RegExp, string][] = [
+  [SEVERE_ANIMAL, 'vet'],
   [
     /ਖਾਦ ਦੀ ਖੁਰਾਕ|ਰੋਗ|ਬਿਮਾਰ|ਕੀਟਨਾਸ਼ਕ|ਦਵਾਈ|spray|fungicide|herbicide|dosage|रोग|छिड़काव|कीटनाशक|ਪੀਲੇ|yellow leaves|पत्ते पीले/i,
     'expert',
@@ -56,12 +60,28 @@ const aliases: [RegExp, string][] = [
   [/masur/i, 'lentil'],
   [/gehun|गेहूं/i, 'wheat'],
 ];
+/** A Hindi or Punjabi word on its own, not inside a longer word ("चना" is not in "बेचना"). */
+const INDIC = '\\u0900-\\u097F\\u0A00-\\u0A7F';
+const hasWord = (q: string, word: string) =>
+  new RegExp('(?<![' + INDIC + '])' + word + '(?![' + INDIC + '])').test(q);
+/** Crop names as farmers type them in Latin letters (romanized Hindi and Punjabi). */
+const ROMANIZED: [RegExp, Crop][] = [
+  [/\b(gehu|gehun|gehoon|gehoo|kanak)\b/i, 'wheat'],
+  [/\b(dhan|chawal|jhona|jhone)\b/i, 'rice'],
+  [/\b(makka|makki|makai)\b/i, 'maize'],
+  [/\b(sarso|sarson|sarsoon)\b/i, 'mustard'],
+  [/\b(soyabean|soya)\b/i, 'soybean'],
+  [/\b(masoor|masur)\b/i, 'lentil'],
+  [/\b(kapas|narma)\b/i, 'cotton'],
+  [/\bganna\b/i, 'sugarcane'],
+  [/\b(aloo|alu)\b/i, 'potato'],
+];
 export function mentionedCrop(q: string) {
   return (
     cropKeys.find(
-      (k) =>
-        new RegExp('\\b' + k + '\\b', 'i').test(q) || q.includes(crops[k][1]) || q.includes(punjabi[k]),
+      (k) => new RegExp('\\b' + k + '\\b', 'i').test(q) || hasWord(q, crops[k][1]) || hasWord(q, punjabi[k]),
     ) ||
+    ROMANIZED.find(([pattern]) => pattern.test(q))?.[1] ||
     (/गेहूं|gehun/i.test(q)
       ? 'wheat'
       : /paddy|ਚੌਲ/i.test(q)

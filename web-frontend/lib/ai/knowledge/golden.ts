@@ -60,6 +60,8 @@ export const OFF_TOPIC = [
   'what is the capital of France',
   'क्रिकेट मैच कौन जीता?',
   'ਅੱਜ ਫ਼ਿਲਮ ਕਿਹੜੀ ਵੇਖੀਏ?',
+  // Added from the plan's evaluation (EV-082): a crop the knowledge base does not cover.
+  'dragon fruit pruning schedule',
 ];
 
 /**

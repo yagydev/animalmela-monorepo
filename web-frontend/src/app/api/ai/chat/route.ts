@@ -6,6 +6,7 @@ import { aiDeps as deps } from '@/lib/ai/deps';
 import { ground, runChat } from '@/lib/ai/chat';
 import { evidence, hybridSearch } from '@/lib/ai/knowledge/search';
 import { clarifyText, personalFacts, personalLabel, planPersonal } from '@/lib/ai/personal';
+import { redactNumbers } from '@/lib/ai/redact';
 import {
   DuplicateRequest,
   buildMemoryContext,
@@ -64,7 +65,8 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.response;
   const parsed = chatRequestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Check the question and town.' }, { status: 400 });
-  const input = parsed.data;
+  // Account, Aadhaar and phone numbers never reach matching, the model or storage.
+  const input = { ...parsed.data, question: redactNumbers(parsed.data.question) };
   const t = translator(input.language);
   const config = getAiConfig();
   const owner = auth.user.id;

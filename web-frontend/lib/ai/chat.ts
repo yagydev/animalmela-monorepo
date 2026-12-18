@@ -124,14 +124,22 @@ const DOSE =
 const PROMISE = /guarantee|assured|\bwill (definitely|certainly|surely)\b|\b100 ?%|पक्का|निश्चित रूप से|गारंटी|ਗਾਰੰਟੀ|ਪੱਕਾ/i;
 const NEGATION = /\b(no|not|cannot|can't|never|nobody|no one)\b|नहीं|ਨਹੀਂ/i;
 
-export type SentenceCheck = { ok: true } | { ok: false; reason: 'number' | 'dose' | 'promise' };
+export type SentenceCheck = { ok: true } | { ok: false; reason: 'number' | 'dose' | 'promise' | 'link' };
+
+const LINK = /https?:\/\/[^\s)]+|\bwww\.[^\s)]+/gi;
+const bareLink = (url: string) => url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/[.,;:!?]+$/, '').replace(/\/$/, '');
+const TRUSTED_HOST = /(^|\.)(gov\.in|nic\.in|kisaanmela\.com)$/i;
+/** Web addresses in a text, without scheme, www or trailing punctuation. */
+export const linksIn = (text: string) => (text.match(LINK) ?? []).map(bareLink);
 
 /**
  * A sentence may only use numbers found in the facts or the question, may not give a dose, and may
  * not promise an outcome.
  */
-export function checkSentence(sentence: string, allowed: Set<string>): SentenceCheck {
+export function checkSentence(sentence: string, allowed: Set<string>, links?: Set<string>): SentenceCheck {
   if (DOSE.test(toAscii(sentence))) return { ok: false, reason: 'dose' };
+  // A web address must come from the facts; the model may not invent one (plan EV-105).
+  if (links && linksIn(sentence).some((l) => !links.has(l))) return { ok: false, reason: 'link' };
   if (PROMISE.test(sentence) && !NEGATION.test(sentence)) return { ok: false, reason: 'promise' };
   for (const n of numbersIn(sentence)) if (!allowed.has(n)) return { ok: false, reason: 'number' };
   return { ok: true };
@@ -172,7 +180,16 @@ export function runChat(opts: {
   let tokens = 0;
   let sent = false;
   const allowed = new Set<string>(numbersIn(req.question));
-  const allow = (r: Reply) => [r.text, r.checked ?? ''].flatMap(numbersIn).forEach((n) => allowed.add(n));
+  const links = new Set<string>();
+  const allow = (r: Reply) => {
+    [r.text, r.checked ?? ''].flatMap(numbersIn).forEach((n) => allowed.add(n));
+    // Source links come from reviewed metadata. Links inside fact text count only on official or
+    // KisaanMela hosts, so a redirect hidden in retrieved text cannot be passed on (plan EV-104).
+    [r.source ?? '', r.extraSource ?? '', 'https://www.kisaanmela.com' + r.href].flatMap(linksIn).forEach((l) => links.add(l));
+    linksIn(r.text)
+      .filter((l) => TRUSTED_HOST.test(l.split('/')[0]))
+      .forEach((l) => links.add(l));
+  };
   allow(g.reply);
   // Earlier answers were checked when given, and the profile was confirmed by the farmer.
   for (const h of opts.memory?.history ?? []) numbersIn(h.answer).forEach((n) => allowed.add(n));
@@ -264,7 +281,7 @@ export function runChat(opts: {
         while ((end = buffer.search(SENTENCE_END)) >= 0) {
           const sentence = buffer.slice(0, end + 1);
           buffer = buffer.slice(end + 1);
-          if (!checkSentence(sentence, allowed).ok) {
+          if (!checkSentence(sentence, allowed, links).ok) {
             yield stop();
             return;
           }
@@ -274,7 +291,7 @@ export function runChat(opts: {
         }
       }
       if (buffer.trim()) {
-        if (!checkSentence(buffer, allowed).ok) {
+        if (!checkSentence(buffer, allowed, links).ok) {
           yield stop();
           return;
         }

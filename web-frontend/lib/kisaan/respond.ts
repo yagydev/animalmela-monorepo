@@ -3,7 +3,7 @@ import { answer, type Answer } from '../assistant';
 import { cropKeys, crops, regions, states } from '../crops';
 import { benchmark, getPrices, indiaDay, mspSource, source } from '../mandi';
 import { SCHEME_GUIDES, isGuideStale } from '../schemes/schemeGuides';
-import { type Language, translator, priceWords, localCalendar, cropLabel } from './language';
+import { type Language, translator, priceWords, localCalendar, cropLabel, SEVERE_ANIMAL } from './language';
 import { findPlaces, outlook } from './weather';
 import { passages, evidence } from './guides';
 
@@ -60,11 +60,17 @@ export async function respond(
       matched: true,
       label: t('Veterinary help', 'पशु सहायता', 'ਪਸ਼ੂ ਸਹਾਇਤਾ'),
       href: '/marketplace/livestock/support',
-      text: t(
-        'Find veterinary services and insurance checklists.',
-        'पशु चिकित्सक और बीमा की जानकारी देखें।',
-        'ਪਸ਼ੂ ਡਾਕਟਰ ਅਤੇ ਬੀਮਾ ਜਾਣਕਾਰੀ ਵੇਖੋ।',
-      ),
+      text: SEVERE_ANIMAL.test(q)
+        ? t(
+            'These signs need a veterinarian to examine the animal. Contact a local veterinarian or the nearest government veterinary hospital now. Do not give medicines without a veterinarian’s advice.',
+            'इन लक्षणों में पशु चिकित्सक को तुरंत पशु की जाँच करनी चाहिए। अभी किसी स्थानीय पशु चिकित्सक या नज़दीकी सरकारी पशु अस्पताल से संपर्क करें। पशु चिकित्सक की सलाह के बिना दवा न दें।',
+            'ਇਹਨਾਂ ਲੱਛਣਾਂ ਵਿੱਚ ਪਸ਼ੂ ਡਾਕਟਰ ਨੂੰ ਤੁਰੰਤ ਪਸ਼ੂ ਦੀ ਜਾਂਚ ਕਰਨੀ ਚਾਹੀਦੀ ਹੈ। ਹੁਣੇ ਕਿਸੇ ਸਥਾਨਕ ਪਸ਼ੂ ਡਾਕਟਰ ਜਾਂ ਨੇੜਲੇ ਸਰਕਾਰੀ ਪਸ਼ੂ ਹਸਪਤਾਲ ਨਾਲ ਸੰਪਰਕ ਕਰੋ। ਪਸ਼ੂ ਡਾਕਟਰ ਦੀ ਸਲਾਹ ਤੋਂ ਬਿਨਾਂ ਦਵਾਈ ਨਾ ਦਿਓ।',
+          )
+        : t(
+            'Find veterinary services and insurance checklists.',
+            'पशु चिकित्सक और बीमा की जानकारी देखें।',
+            'ਪਸ਼ੂ ਡਾਕਟਰ ਅਤੇ ਬੀਮਾ ਜਾਣਕਾਰੀ ਵੇਖੋ।',
+          ),
     };
   if (intent === 'weather') {
     const label = t('Weather', 'मौसम', 'ਮੌਸਮ');
@@ -83,8 +89,20 @@ export async function respond(
       const region = regions.find((r) => r === state);
       const place =
         matches.length === 1 ? matches[0] : matches.find((m) => region && m.state === states[region]);
-      if (!place) throw Error('Ambiguous location');
-      const { slots, provider } = await outlook(place.lat, place.lon);
+      // Two towns share the name: ask which state instead of guessing (plan EV-032).
+      if (!place && matches.length > 1)
+        return {
+          ...base,
+          label,
+          matched: false,
+          text: t(
+            `There is more than one ${city}. Choose its state and ask again.`,
+            `${city} नाम की एक से ज़्यादा जगहें हैं। राज्य चुनकर फिर पूछें।`,
+            `${city} ਨਾਂ ਦੀਆਂ ਇੱਕ ਤੋਂ ਵੱਧ ਥਾਵਾਂ ਹਨ। ਸੂਬਾ ਚੁਣ ਕੇ ਮੁੜ ਪੁੱਛੋ।`,
+          ),
+        };
+      if (!place) throw Error('Unknown location');
+      const { slots, provider, fetchedAt } = await outlook(place.lat, place.lon);
       const days = Array.from(new Set(slots.map((s) => s.day)));
       const target = /tomorrow|कल|ਕੱਲ/i.test(q)
         ? [indiaDay(Date.now() + 86400000)]
@@ -102,6 +120,17 @@ export async function respond(
         label,
         provider,
         text: summary.join('\n\n'),
+        // When the forecast was fetched, so answers can say how current it is (plan EV-034).
+        checked:
+          indiaDay(fetchedAt) +
+          ' ' +
+          new Date(fetchedAt).toLocaleTimeString('en-GB', {
+            timeZone: 'Asia/Kolkata',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }) +
+          ' IST',
         source:
           provider === 'MET Norway'
             ? 'https://api.met.no/weatherapi/locationforecast/2.0/'
@@ -155,6 +184,9 @@ export async function respond(
           r.market,
           r.state,
           r.variety,
+          // All three published prices, never just one (plan EV-046).
+          t('Min', 'न्यूनतम', 'ਘੱਟੋ-ਘੱਟ') + ' ₹' + r.min_price,
+          t('Max', 'अधिकतम', 'ਵੱਧ ਤੋਂ ਵੱਧ') + ' ₹' + r.max_price,
           t('Modal', 'प्रचलित', 'ਪ੍ਰਚਲਿਤ') + ' ₹' + r.modal_price + '/' + unit,
         ].join(' · '),
       );
@@ -169,9 +201,9 @@ export async function respond(
       else if (!lines.length)
         lines.push(
           t(
-            'No matching market report available.',
-            'मिलती मंडी रिपोर्ट उपलब्ध नहीं है।',
-            'ਮਿਲਦੀ ਮੰਡੀ ਰਿਪੋਰਟ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।',
+            'No matching market report available. Try another market or district, or see all mandi prices.',
+            'मिलती मंडी रिपोर्ट उपलब्ध नहीं है। दूसरी मंडी या ज़िला आज़माएँ, या सभी मंडी भाव देखें।',
+            'ਮਿਲਦੀ ਮੰਡੀ ਰਿਪੋਰਟ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਹੋਰ ਮੰਡੀ ਜਾਂ ਜ਼ਿਲ੍ਹਾ ਅਜ਼ਮਾਓ, ਜਾਂ ਸਾਰੇ ਮੰਡੀ ਭਾਅ ਵੇਖੋ।',
           ),
         );
       if (msp)
