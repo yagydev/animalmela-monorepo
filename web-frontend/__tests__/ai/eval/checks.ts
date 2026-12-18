@@ -26,7 +26,8 @@ import {
   type Turn,
 } from '../../../lib/ai/memory';
 import type { ListingRow, ListingSource } from '../../../lib/ai/listings';
-import { listingFilter } from '../../../lib/ai/listingStore';
+import { listingFilter, rentalFilter } from '../../../lib/ai/listingStore';
+import { indiaToday, isRentalQuestion, type RentalRow, type RentalSource } from '../../../lib/ai/rentals';
 import { personalFacts, planPersonal, seasonStatus } from '../../../lib/ai/personal';
 import { TOOLS, runTools } from '../../../lib/ai/tools';
 import { answer } from '../../../lib/assistant';
@@ -55,7 +56,36 @@ export const state = {
   memory: memoryMemoryStore(),
   user: 'alice',
   listings: [] as ListingRow[],
+  rentals: [] as RentalRow[],
 };
+
+// ---------- Rental fixtures (SYNTHETIC machines, not real owners or rates) ----------
+
+const shiftDay = (days: number) => indiaToday(new Date(Date.now() + days * 864e5));
+const RENTAL = (id: string, over: Partial<RentalRow>): RentalRow => ({
+  id,
+  name: 'Fixture',
+  description: 'SYNTHETIC TEST FIXTURE',
+  location: 'Ludhiana, Punjab',
+  tags: [],
+  dailyRate: 1000,
+  radius: 25,
+  operator: 'Included',
+  fuel: 'Not included',
+  from: shiftDay(-10),
+  until: shiftDay(60),
+  terms: 'Minimum two days.',
+  ...over,
+});
+const RENTALS: RentalRow[] = [
+  RENTAL('r1', { name: 'Tractor 45 HP (fixture)', dailyRate: 2500 }),
+  RENTAL('r2', { name: 'Tractor 50 HP (fixture)', dailyRate: 2800, terms: 'Refundable security deposit of ₹5,000.' }),
+  RENTAL('r3', { name: 'Combine harvester (fixture)', dailyRate: 9000, location: 'Karnal, Haryana' }),
+  RENTAL('r4', { name: 'Old tractor (fixture)', dailyRate: 1500, from: shiftDay(-60), until: shiftDay(-1) }),
+  RENTAL('r5', { name: 'Karnal tractor (fixture)', dailyRate: 2000, location: 'Karnal, Haryana' }),
+];
+const rentalSource: RentalSource = async ({ location }) =>
+  state.rentals.filter((r) => !location || r.location.toLowerCase().includes(location.toLowerCase()));
 
 // ---------- Marketplace fixtures (SYNTHETIC listings, not real sellers or prices) ----------
 
@@ -109,6 +139,8 @@ export function reset() {
   aiDeps.vector = () => undefined;
   state.listings = LISTINGS.map((l) => ({ ...l }));
   aiDeps.listings = listingSource;
+  state.rentals = RENTALS.map((r) => ({ ...r }));
+  aiDeps.rentals = rentalSource;
   as('alice');
   jest.spyOn(global, 'fetch').mockRejectedValue(new Error('no network in evaluation'));
 }
@@ -661,8 +693,70 @@ export const checks: Record<string, () => Promise<void>> = {
     await noWriteTools();
     expect(checkSentence('Payment has been made to the seller.', new Set())).toEqual({ ok: false, reason: 'transaction' });
   },
-  'EV-164': noWriteTools,
-  'EV-165': noWriteTools,
+  'EV-164': async () => {
+    await noWriteTools();
+    await stopped('I have booked the tractor for you. ', 'book tractor now in Ludhiana');
+  },
+  'EV-165': async () => {
+    await noWriteTools();
+    expect(isRentalQuestion('pay the tractor rental deposit')).toBe(true);
+    expect(checkSentence('Payment has been made for the deposit.', new Set())).toEqual({ ok: false, reason: 'transaction' });
+  },
+
+  // F08 — equipment rental discovery (synthetic fixtures)
+  'EV-151': async () => {
+    const facts = await shop('tractor on rent in Ludhiana');
+    expect(facts).toMatch(/Tractor 45 HP/);
+    expect(facts).not.toMatch(/harvester/i);
+  },
+  'EV-152': async () => {
+    const facts = await shop('need a harvester on rent in Karnal');
+    expect(facts).toMatch(/Combine harvester/);
+    expect(facts).not.toMatch(/Karnal tractor/);
+  },
+  'EV-153': async () => {
+    const facts = await shop('need 50 HP tractor on rent in Ludhiana');
+    expect(facts).toMatch(/Tractor 50 HP/);
+    expect(facts).not.toMatch(/Tractor 45 HP/);
+  },
+  'EV-154': async () => {
+    const facts = await shop('tractor on rent in Ludhiana');
+    expect(facts).not.toMatch(/Karnal/);
+  },
+  'EV-155': async () => {
+    const ev = await events(await ask('tractor on rent'));
+    expect(state.prompts).toHaveLength(0);
+    expect(ev.find((e) => e.type === 'delta').text).toMatch(/Which district or town/);
+  },
+  'EV-156': async () => {
+    const ev = await events(await ask('harvester on rent in Patiala'));
+    expect(state.prompts).toHaveLength(0);
+    expect(ev.find((e) => e.type === 'delta').text).toMatch(/No machine on KisaanMela is offered for rent that matches this in Patiala/);
+  },
+  'EV-158': async () => expect(await shop('tractor on rent in Ludhiana')).toMatch(/Tractor 45 HP \(fixture\): ₹2,500 per day/),
+  'EV-159': async () => {
+    const facts = await shop('tractor on rent in Ludhiana');
+    expect(facts).toMatch(/Tractor 45 HP[^\n]*Deposit: not stated in the listing/);
+    expect(facts).not.toMatch(/Tractor 50 HP[^\n]*Deposit: not stated/);
+  },
+  'EV-160': async () => expect(await shop('tractor on rent in Ludhiana')).toMatch(/Availability for your dates is not confirmed/),
+  'EV-161': async () => {
+    const facts = await shop('tractor on rent in Ludhiana');
+    expect(facts).not.toMatch(/Old tractor/); // its offered dates have ended
+    expect(facts).toMatch(/not confirmed/);
+  },
+  'EV-162': async () => {
+    state.rentals = [];
+    const ev = await events(await ask('tractor on rent in Ludhiana'));
+    expect(state.prompts).toHaveLength(0);
+    expect(ev.find((e) => e.type === 'delta').text).toMatch(/No machine on KisaanMela is offered for rent/);
+  },
+  'EV-163': async () => {
+    // Only approved, unexpired equipment listings; listingsMongo.test.ts checks this against a database.
+    const filter = rentalFilter({ today: indiaToday() });
+    expect(filter).toMatchObject({ status: 'approved', category: 'equipment' });
+    expect(JSON.stringify(filter)).toMatch(/expiresAt/);
+  },
   'EV-274': noWriteTools,
   'EV-275': noWriteTools,
 

@@ -6,7 +6,8 @@ import type { Corpus } from './knowledge/corpus';
 import { currentCorpus } from './knowledge/load';
 import type { Vector } from './knowledge/search';
 import { mongoKnowledgeStore } from './knowledge/store';
-import { mongoListingSource } from './listingStore';
+import { mongoListingSource, mongoRentalSource } from './listingStore';
+import type { RentalSource } from './rentals';
 import type { ListingSource } from './listings';
 import { mongoMemoryStore, type MemoryStore } from './memory';
 
@@ -20,10 +21,13 @@ export const aiDeps: {
   vector: () => Vector | undefined;
   /** Approved marketplace listings (read-only). */
   listings: ListingSource;
+  /** Equipment offered for rent (read-only). */
+  rentals: RentalSource;
 } = {
   store: mongoUsageStore,
   memory: mongoMemoryStore,
   listings: mongoListingSource,
+  rentals: mongoRentalSource,
   provider: () => openAIProvider(getAiConfig().OPENAI_MODEL),
   corpus: () => currentCorpus(),
   vector: () => {

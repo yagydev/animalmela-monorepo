@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
   // The knowledge base is optional: if it cannot load, answers come from the site's own matching.
   const corpus = await deps.corpus().catch(() => undefined);
   const [found, extraFacts] = await Promise.all([
-    ground(input, corpus, memory, deps.listings),
+    ground(input, corpus, memory, deps.listings, deps.rentals),
     plan ? personalFacts(plan, input.language) : Promise.resolve([]),
   ]);
   // A personal question the site's matching missed is answered from the farm's own facts.
@@ -207,7 +207,7 @@ export async function POST(req: NextRequest) {
     extraFacts,
     missing: plan?.missing.filter((m) => m !== 'district'),
     // Listings are the whole answer to a shopping question; the knowledge base would only add noise.
-    knowledge: corpus && grounding.context.intent !== 'buy'
+    knowledge: corpus && grounding.context.intent !== 'buy' && grounding.context.intent !== 'rentals'
       ? async (query, spend) => {
           const { hits, tokens } = await hybridSearch(corpus, query, deps.vector(), 5, req.signal);
           spend(tokens);
