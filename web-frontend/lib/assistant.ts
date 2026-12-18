@@ -78,7 +78,9 @@ const rules: [RegExp, keyof typeof pages][] = [
   [/buyer|sell|खरीद|बेच/, 'buyers'],
   [/mela|fair|event|मेला|मेले/, 'events'],
   [/buffalo|cow|goat|livestock|पशु|गाय|भैंस/, 'livestock'],
-  [/scheme|subsid|योजना|सब्सिडी/, 'schemes'],
+  // Also common misspellings of "scheme" (sceme, skeem, scheem). Romanised "yojana" is left to the
+  // scheme-name matching, so a made-up "… Yojana" still gets "Scheme not found".
+  [/\bs[ck]h?e+m(?:es?|s)?\b|scheme|subsid|योजना|सब्सिडी|ਯੋਜਨਾ|ਸਬਸਿਡੀ/, 'schemes'],
   [/price|मंडी|भाव|mandi|msp/, 'mandi'],
   [/sowing|harvest|calendar|बुवाई|कटाई/, 'calendar'],
 ];
