@@ -104,7 +104,7 @@ export function listingQuery(q: string): ListingQuery {
  * How well a listing matches the search terms: name counts most, then tags, then description.
  * Sponsorship is not part of it (AC-36).
  */
-function relevance(row: ListingRow, terms: string[]): number {
+export function relevance(row: Pick<ListingRow, 'name' | 'tags' | 'description'>, terms: string[]): number {
   if (!terms.length) return 1;
   const name = row.name.toLowerCase();
   const tags = row.tags.join(' ').toLowerCase();

@@ -2,7 +2,9 @@ import dbConnect from '../dbConnect';
 import { activeListing } from '../marketplace/listingInput';
 import MarketplaceListing from '../models/MarketplaceListing';
 import { containsRegex } from '../security/input';
+import { rentalTerms } from '../rentalTerms';
 import type { ListingFilter, ListingRow, ListingSource } from './listings';
+import type { RentalRow, RentalSource } from './rentals';
 
 /** Candidates read for one search; relevance is ranked in memory. */
 const CANDIDATES = 200;
@@ -41,4 +43,42 @@ export const mongoListingSource: ListingSource = async (query) => {
       sponsored: !!r.boostedUntil && new Date(r.boostedUntil) > now,
     }),
   );
+};
+
+/**
+ * Approved equipment listings with valid rental terms whose offered dates have not ended (EV-161,
+ * EV-163). Bookings for particular days are not checked here: the answer says availability for the
+ * farmer's dates is unconfirmed and links to /rentals, which checks them.
+ */
+export function rentalFilter({ location, today }: { location?: string; today: string }, now = new Date()) {
+  const filter: Record<string, unknown> = {
+    ...activeListing(now),
+    category: 'equipment',
+    'specifications.rental.until': { $gte: today },
+  };
+  if (location) filter.location = containsRegex(location);
+  return filter;
+}
+
+export const mongoRentalSource: RentalSource = async (query) => {
+  await dbConnect();
+  const docs = await MarketplaceListing.find(rentalFilter(query))
+    .select('name description location tags specifications.rental')
+    .sort({ updatedAt: -1 })
+    .limit(CANDIDATES)
+    .lean<Record<string, any>[]>();
+  return docs.flatMap((d): RentalRow[] => {
+    const terms = rentalTerms.safeParse(d.specifications?.rental);
+    if (!terms.success) return [];
+    return [
+      {
+        id: String(d._id),
+        name: String(d.name ?? ''),
+        description: String(d.description ?? ''),
+        location: String(d.location ?? ''),
+        tags: Array.isArray(d.tags) ? d.tags.map(String) : [],
+        ...terms.data,
+      },
+    ];
+  });
 };

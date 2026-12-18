@@ -51,3 +51,25 @@ test('MongoDB listings: only approved, unexpired listings, filters applied, no s
   expect(rows.find((r) => r.name === 'Boosted wheat seed')?.sponsored).toBe(true);
   expect(rows.find((r) => r.name === 'Approved wheat seed')).toMatchObject({ sponsored: false, price: 450, unit: 'kg', quantity: null });
 });
+
+test('MongoDB rentals: only approved equipment with valid terms whose offered dates have not ended', async () => {
+  const { default: MarketplaceListing } = await import('../../lib/models/MarketplaceListing');
+  const { mongoRentalSource } = await import('../../lib/ai/listingStore');
+  const { indiaToday } = await import('../../lib/ai/rentals');
+  const day = (n: number) => indiaToday(new Date(Date.now() + n * 864e5));
+  const rental = (from: number, until: number) => ({
+    dailyRate: 2500, radius: 20, operator: 'Included', fuel: 'Not included', from: day(from), until: day(until), terms: 'Minimum two days.',
+  });
+  const machine = { ...base, category: 'equipment', tags: ['tractor'], price: 500000 };
+  await MarketplaceListing.create([
+    { ...machine, name: 'Rental tractor', status: 'approved', specifications: { rental: rental(-5, 30) } },
+    { ...machine, name: 'Ended rental tractor', status: 'approved', specifications: { rental: rental(-30, -1) } },
+    { ...machine, name: 'Pending rental tractor', status: 'pending', specifications: { rental: rental(-5, 30) } },
+    { ...machine, name: 'Bad terms tractor', status: 'approved', specifications: { rental: { dailyRate: -1, until: day(30) } } },
+    { ...machine, name: 'Karnal rental tractor', status: 'approved', location: 'Karnal, Haryana', specifications: { rental: rental(0, 30) } },
+  ]);
+  const rows = await mongoRentalSource({ location: 'Ludhiana', today: day(0) });
+  expect(rows.map((r) => r.name)).toEqual(['Rental tractor']);
+  expect(rows[0]).toMatchObject({ dailyRate: 2500, operator: 'Included', fuel: 'Not included', radius: 20 });
+  expect(JSON.stringify(rows)).not.toMatch(/9999999999/);
+});
