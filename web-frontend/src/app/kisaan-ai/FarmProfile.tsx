@@ -27,7 +27,7 @@ export default function FarmProfile({
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    setDraft(profile ?? EMPTY_PROFILE);
+    setDraft(profile ? { ...EMPTY_PROFILE, ...profile } : EMPTY_PROFILE);
   }, [profile]);
 
   async function save(e: FormEvent) {
@@ -153,6 +153,19 @@ export default function FarmProfile({
               <option value="">—</option>
               <option value="irrigated">{t('Irrigated', 'सिंचित', 'ਸਿੰਜਿਆ')}</option>
               <option value="rainfed">{t('Rain-fed', 'बारिश पर निर्भर', 'ਮੀਂਹ ਉੱਤੇ ਨਿਰਭਰ')}</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="block font-medium">{t('Preferred language', 'पसंद की भाषा', 'ਪਸੰਦ ਦੀ ਭਾਸ਼ਾ')}</span>
+            <select
+              className="rounded-lg border border-gray-300 p-2"
+              value={draft.language}
+              onChange={(e) => setDraft({ ...draft, language: e.target.value as ProfileFields['language'] })}
+            >
+              <option value="">—</option>
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+              <option value="pa">ਪੰਜਾਬੀ</option>
             </select>
           </label>
           <label className="flex items-center gap-2 pb-2">

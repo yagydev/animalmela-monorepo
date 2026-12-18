@@ -33,6 +33,8 @@ export const profileSchema = z
     water: z.enum(['', 'irrigated', 'rainfed']).default(''),
     /** The farmer can keep the profile but switch off its use in answers (AC-63). */
     personalize: z.boolean().default(true),
+    /** Language the farmer chose in the profile form; '' when not chosen. Never inferred (AC-42, EV-145). */
+    language: z.enum(['', 'en', 'hi', 'pa']).default(''),
   })
   .strict();
 export type ProfileFields = z.output<typeof profileSchema>;
@@ -45,11 +47,13 @@ export const EMPTY_PROFILE: ProfileFields = {
   stages: {},
   water: '',
   personalize: true,
+  language: '',
 };
 
 /** Profiles saved before a field existed get its default; stages only for listed crops. */
 export function normalizeProfile<T extends Partial<ProfileFields>>(p: T): T & ProfileFields {
   const out = { ...EMPTY_PROFILE, ...p } as T & ProfileFields;
+  out.language ??= '';
   out.stages = Object.fromEntries(Object.entries(out.stages ?? {}).filter(([c]) => out.crops.includes(c as Crop)));
   return out;
 }

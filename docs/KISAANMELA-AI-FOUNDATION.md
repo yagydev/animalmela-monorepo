@@ -68,6 +68,7 @@ Signed-in chat only, off with the feature flag. Everything is scoped to the sign
 - **Conversations** (`ai_conversations`, `ai_messages`): each finished turn is stored (question, the answer the user saw, whether it was AI or guide text, sources, topic context). Kept 30 days after the last message (TTL index; also refused on read once expired). A repeated `requestId` is refused with 409 and costs nothing.
 - **Bounded context**: the model sees the last 3 exchanges (each cut to 600 characters) plus earlier questions as a topic list capped at 300 characters. No AI-written summaries, so memory adds no paid calls. A follow-up without a crop ("when to harvest?") keeps the previous turn's topic.
 - **Farm profile** (`ai_farmer_profiles`): state, district, up to 5 crops, land in acres. Only what the farmer typed or confirmed. When a question names a state or crop the profile lacks, the chat sends a `suggest` event and the page asks "Add to your farm profile?"; nothing is saved unless the farmer taps Yes. Saves carry a version (409 if it changed in another tab). The profile fills the state and district when a question leaves them out, and is shown to the model as `FARMER` data, never as facts.
+- **Preferred language** (EV-145): an optional field in the profile form (English, हिन्दी, ਪੰਜਾਬੀ). It is saved only when the farmer picks it there, never inferred from the language they ask in. When set, /kisaan-ai opens in it, and the language switch still works for each chat.
 - **Controls on /kisaan-ai**: "My farm profile and saved chats" panel (save, delete profile, delete all saved chats). On return, the latest saved conversation is restored. "Clear chat" starts a new conversation.
 - Private data never enters the knowledge base, vector index or any cache (`Cache-Control: private, no-store`).
 - If the memory store is down, a new question is still answered (just not stored); continuing a conversation returns 503.
@@ -78,6 +79,10 @@ Signed-in chat only, off with the feature flag. Everything is scoped to the sign
 | `GET /api/ai/profile`, `PATCH` `{profile, version}`, `DELETE` | the caller's farm profile |
 | `GET /api/ai/conversations`, `DELETE` | list the caller's 20 latest conversations / delete all |
 | `GET /api/ai/conversations/:id`, `DELETE` | one conversation with its turns / delete it with its messages |
+
+## Clarifying and abstaining in grounding (`lib/ai/chat.ts`)
+- **Which state?** (AC-23, EV-084): a question about when to sow or harvest a crop, with no state in the question, the form, the profile or the previous turn, gets "Which state is your farm in…" and the five calendar states. No model call is made. Replying with just the state continues the same crop. Other crop questions (irrigation, for example) are not held up.
+- **No verified scheme** (AC-26, EV-098): when a question names a scheme ("… Yojana / Scheme / Mission / Abhiyan") and keyword search finds a scheme that shares only common words (Krishi, Kisan, Yojana, PM…), the reply is "I could not find a verified scheme with that name… Do not pay anyone to apply", with no model call. Real names and the usual abbreviations still match.
 
 ## Personalized advice (`lib/ai/personal.ts`, plan EP-20)
 For questions about the farmer's own farm ("my wheat", "मेरी फसल", "ਮੇਰੀ ਕਣਕ"), signed-in chat only.

@@ -11,7 +11,8 @@ export async function GET(req: NextRequest) {
   const gate = await aiUser(req, 'ai-profile');
   if ('response' in gate) return gate.response;
   const profile = await deps.memory.getProfile(gate.user.id);
-  return privateJson(profile ?? { ...EMPTY_PROFILE, version: 0 });
+  // Profiles saved before a field existed get its default (e.g. no preferred language).
+  return privateJson(profile ? normalizeProfile(profile) : { ...EMPTY_PROFILE, version: 0 });
 }
 
 const patch = z.object({ profile: profileSchema, version: z.number().int().min(0) }).strict();
