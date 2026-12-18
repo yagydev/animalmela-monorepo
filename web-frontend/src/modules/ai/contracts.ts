@@ -76,6 +76,18 @@ export interface LlmProvider {
     maxOutputTokens: number;
     signal?: AbortSignal;
   }): AsyncIterable<LlmEvent>;
+  /**
+   * One photo, one call, answered as JSON matching `schema` (strict). Optional: without it there is no
+   * photo check. `jpeg` is base64 of an image the server re-encoded (no metadata).
+   */
+  inspectImage?(input: {
+    system: string;
+    user: string;
+    jpeg: string;
+    schema: Record<string, unknown>;
+    maxOutputTokens: number;
+    signal?: AbortSignal;
+  }): Promise<{ json: string; inputTokens: number; outputTokens: number }>;
 }
 
 /** Server-only embedding model. Implementations: lib/kisaan/openai.ts (live) and fakes in tests. */

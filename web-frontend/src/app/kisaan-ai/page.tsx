@@ -247,6 +247,53 @@ export default function KisaanAI() {
     }
     return started;
   }
+  /**
+   * Crop photo check for signed-in users when the chat is switched on (/api/ai/photo). The photo is
+   * sent once for this check and not stored. Returns false when the guide photo check should be used.
+   */
+  async function photoAnswer(prompt: string, image: string): Promise<boolean> {
+    const res = await fetch('/api/ai/photo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image,
+        mime: 'image/jpeg',
+        consent,
+        question: question.trim(),
+        language,
+        conversationId,
+        requestId: crypto.randomUUID(),
+      }),
+    }).catch(() => undefined);
+    if (!res || res.status === 404) return false;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Error(data.error || t('Please try again.', 'फिर कोशिश करें।', 'ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।'));
+    setHistory((old) => [
+      ...old.slice(-9),
+      {
+        text: data.text,
+        label: t('Photo check', 'फोटो जाँच', 'ਫੋਟੋ ਜਾਂਚ'),
+        href: '/kisaan-ai',
+        matched: true,
+        question: prompt,
+        language,
+        mode: 'Photo check',
+        unavailable: false,
+        context: { intent: 'photo', state, city, market: false },
+        lookups: data.sources,
+        note:
+          data.remainingToday >= 0
+            ? t(
+                `AI answers left today: ${data.remainingToday}`,
+                `आज के बचे AI जवाब: ${data.remainingToday}`,
+                `ਅੱਜ ਦੇ ਬਾਕੀ AI ਜਵਾਬ: ${data.remainingToday}`,
+              )
+            : undefined,
+      },
+    ]);
+    if (data.conversationId) setConversationId(data.conversationId);
+    return true;
+  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -261,6 +308,11 @@ export default function KisaanAI() {
       if (!prompt) throw Error(t('Enter a question.', 'सवाल लिखें।', 'ਸਵਾਲ ਲਿਖੋ।'));
       if (services?.chat && !image && (await streamAnswer(prompt))) {
         setQuestion('');
+        return;
+      }
+      if (services?.chat && image && (await photoAnswer(prompt, image))) {
+        setQuestion('');
+        if (fileRef.current) fileRef.current.value = '';
         return;
       }
       const previous = history[history.length - 1]?.context;
@@ -363,6 +415,8 @@ export default function KisaanAI() {
                       ? t('Market report', 'मंडी रिपोर्ट', 'ਮੰਡੀ ਰਿਪੋਰਟ')
                       : turn.mode === 'Photo observation'
                         ? t('Photo observation', 'फोटो के संकेत', 'ਫੋਟੋ ਦੇ ਸੰਕੇਤ')
+                        : turn.mode === 'Photo check'
+                          ? t('AI photo check · not a diagnosis', 'AI फोटो जाँच · निदान नहीं', 'AI ਫੋਟੋ ਜਾਂਚ · ਨਿਦਾਨ ਨਹੀਂ')
                         : turn.mode === 'AI answer'
                           ? t('AI answer from checked guides', 'जाँची गई गाइड से AI जवाब', 'ਜਾਂਚੀ ਗਾਈਡ ਤੋਂ AI ਜਵਾਬ')
                           : t('AI-assisted search', 'AI खोज', 'AI ਖੋਜ'))}{' '}

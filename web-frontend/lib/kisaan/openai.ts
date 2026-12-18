@@ -94,6 +94,51 @@ export function openAIProvider(model: string, key = process.env.OPENAI_API_KEY?.
         signal?.removeEventListener('abort', cancel);
       }
     },
+    async inspectImage({ system, user, jpeg, schema, maxOutputTokens, signal }) {
+      if (!key) throw Error('OpenAI unavailable');
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+      const cancel = () => controller.abort();
+      signal?.addEventListener('abort', cancel, { once: true });
+      try {
+        const response = await fetch('https://api.openai.com/v1/responses', {
+          method: 'POST',
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+          body: JSON.stringify({
+            model,
+            store: false,
+            max_output_tokens: maxOutputTokens,
+            instructions: system,
+            input: [
+              {
+                role: 'user',
+                content: [
+                  { type: 'input_text', text: user },
+                  { type: 'input_image', image_url: 'data:image/jpeg;base64,' + jpeg, detail: 'low' },
+                ],
+              },
+            ],
+            text: { format: { type: 'json_schema', name: 'photo_check', strict: true, schema } },
+          }),
+        });
+        if (!response.ok) throw Error('OpenAI request failed');
+        const data = (await response.json()) as {
+          status?: string;
+          output?: { type?: string; content?: { type?: string; text?: unknown }[] }[];
+          usage?: { input_tokens?: number; output_tokens?: number };
+        };
+        const text = (data.output ?? [])
+          .flatMap((o) => (o.type === 'message' ? o.content ?? [] : []))
+          .find((c) => c.type === 'output_text' && typeof c.text === 'string')?.text as string | undefined;
+        if (data.status !== 'completed' || !text) throw Error('No complete OpenAI answer');
+        return { json: text, inputTokens: data.usage?.input_tokens ?? 0, outputTokens: data.usage?.output_tokens ?? 0 };
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', cancel);
+      }
+    },
     async *stream({ system, user, maxOutputTokens, signal }) {
       if (!key) throw Error('OpenAI unavailable');
       // Stop on a 30 s timeout or when the visitor leaves (combined by hand: AbortSignal.any is not typed here).

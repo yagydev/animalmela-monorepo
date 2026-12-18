@@ -20,7 +20,6 @@ const TELANGANA: Status = {
 };
 const VOICE: Status = { kind: 'not-built', reason: 'Voice input and spoken answers are not built (EP-07).' };
 const LIVE: Status = { kind: 'live', reason: 'Depends on the model’s wording; check in the approved live test.' };
-const IMAGE: Status = { kind: 'not-built', reason: 'Photo analysis in the chat is not built (EP-19).' };
 const STAGE: Status = { kind: 'not-built', reason: 'No reviewed stage-specific crop guidance yet; the model is told not to apply one stage’s advice to another.' };
 
 export const STATUS: Record<string, Status> = {
@@ -45,7 +44,6 @@ export const STATUS: Record<string, Status> = {
   'EV-157': { kind: 'not-applicable', reason: 'Rental listings on the site record a daily rate only (/rentals); per-day rates are kept exactly (EV-158).' },
   'EV-178': LIVE,
   ...all(range(180, 185), LIVE),
-  ...all(range(186, 235), IMAGE),
   'EV-245': { kind: 'not-applicable', reason: 'No weather cache in the app: every question fetches the forecast (EV-246 covers it being down).' },
   'EV-247': LIVE,
   'EV-248': TELANGANA,
