@@ -17,6 +17,10 @@ const schema = z.object({
   OPENAI_EMBEDDING_MODEL: z.string().trim().min(1).default('text-embedding-3-small'),
   /** Must match the Atlas vector index (numDimensions). */
   AI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(64).max(3072).catch(512).default(512),
+  /** Voice input (speech to text) and spoken answers. Off unless exactly "true", and only with the chat on. */
+  AI_VOICE_ENABLED: z.enum(['true', 'false']).catch('false').default('false'),
+  OPENAI_TRANSCRIBE_MODEL: z.string().trim().min(1).default('gpt-4o-mini-transcribe'),
+  OPENAI_TTS_MODEL: z.string().trim().min(1).default('gpt-4o-mini-tts'),
 });
 export type AiConfig = z.infer<typeof schema>;
 
@@ -29,4 +33,9 @@ export function getAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
 export function aiChatEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const c = getAiConfig(env);
   return c.AI_FEATURE_ENABLED === 'true' && Boolean(c.OPENAI_API_KEY);
+}
+
+/** Voice needs the chat switched on as well as its own switch. */
+export function aiVoiceEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return aiChatEnabled(env) && getAiConfig(env).AI_VOICE_ENABLED === 'true';
 }

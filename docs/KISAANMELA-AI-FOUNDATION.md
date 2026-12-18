@@ -95,6 +95,14 @@ A question asking to buy or find something for sale (`lib/shopping.ts`: buy, ख
 ## Equipment rental discovery (EP-16)
 Rental questions (rent, hire, किराये, ਕਿਰਾਏ, kiraye, or booking/deposit with a machine) are grounded on equipment listings that offer rental terms on /rentals (`lib/ai/rentals.ts`, `mongoRentalSource` in `lib/ai/listingStore.ts`): approved, unexpired, with valid terms whose offered dates have not ended. The machine (tractor, harvester, rotavator, seed drill…), size ("50 HP", "9 row", "14 feet": every size given must match) and place come from the question; the farmer's town field or confirmed district or state fills a missing place, and with none the farmer is asked which district (free, no model call). Up to 5 machines, each with the owner's exact daily rate, place, operator and fuel included or not, radius served, offered dates, the owner's terms, "Deposit: not stated in the listing" when the terms do not mention one, and its link. Availability for the farmer's own dates is always called unconfirmed, with the /rentals link where requests and quotes are made. No match is a free "no machine … offered for rent" answer. The assistant cannot book or pay (no such tool; the `transaction` sentence check stops claims that it did).
 
+## Voice input and spoken answers (EP-07)
+Off unless `AI_VOICE_ENABLED=true` as well as the chat; `/api/assistant` then reports `voice: true` to signed-in users. With voice off, the routes return 404 and the page keeps the browser's own dictation and read-aloud as before.
+- **Speech to text** (`POST /api/ai/transcribe`, AC-03, AC-05): needs the "Allow OpenAI to process…" box ticked. The page records up to 30 seconds. The server accepts one recording of at most 1 MB and 30 seconds, in WebM, Ogg, MP4, MP3 or WAV, and the bytes must really be that format (a text file called .mp3 is refused). These checks happen before any paid call. WAV length is read from the file; for compressed formats the length the browser reports is checked. A silent WAV is refused free. A transcript that is empty or only sound tags ("[noise]") asks the farmer to speak again or type.
+- **The transcript is only filled in, never sent**: it goes into the question box with "Check the words, especially place and crop names, then send", so the farmer can correct it first. Account and Aadhaar numbers are removed as for typed questions. The recording is not stored or logged.
+- **Spoken answers** (`POST /api/ai/speak`, AC-04, AC-06): the request names only the caller's own conversation and the requestId of an answer stored there, so only an answer that already passed the chat checks can be read aloud. Text cannot be sent in, another user's answer is 404, and voices are a fixed list. Links are left out of the spoken text. If speech fails (timeout, rate limit, provider error), the reply says "The written answer is unchanged" and the query is given back.
+- **Cost**: each transcription or playback uses one query from the daily budget. Recordings refused on the server are free.
+- **Telugu** (EV-017) stays excluded, as approved. The quality of real Hindi and Punjabi transcripts needs the approved live test.
+
 ## Crop photo check (EP-19)
 Signed-in chat only, `POST /api/ai/photo` (JSON, not streamed). On /kisaan-ai a photo sent with "Allow OpenAI to process…" ticked goes here when the AI chat is on; otherwise the existing guide photo check runs as before.
 - **Checked before any spend** (AC-55, AC-56; `lib/ai/image.ts`): the request schema accepts exactly one photo (a second image, an image id or a URL is a 400). JPEG or PNG only, at most 1 MB, and the bytes must be that format (a text file called .jpg is refused) and decode cleanly. PNGs are decoded with Node's zlib, so no new library. Dark, blurred or blank photos get a retake message with no model call. The thresholds were calibrated on synthetic images and should be checked against real farm photos before release.
@@ -136,6 +144,9 @@ AI_GLOBAL_DAILY_TOKEN_BUDGET=200000 # whole site per India day (input + output t
 AI_VECTOR_SEARCH=false              # needs embeddings published and the Atlas index above
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 AI_EMBEDDING_DIMENSIONS=512         # must match the index
+AI_VOICE_ENABLED=false              # voice input and spoken answers; also needs the chat on
+OPENAI_TRANSCRIBE_MODEL=gpt-4o-mini-transcribe
+OPENAI_TTS_MODEL=gpt-4o-mini-tts
 ```
 `OPENAI_API_KEY` is also used by the existing guide assistant (question classification, photo signs) when visitors consent.
 
@@ -145,4 +156,4 @@ AI_EMBEDDING_DIMENSIONS=512         # must match the index
 - Answers stay grounded in checked guides. Agricultural/veterinary expert review of advisory content remains a release gate.
 
 ## Not in this slice
-Voice (STT/TTS), LangChain/LangGraph orchestration, MCP server for the tools, a reranking model, an admin page for publishing (the API exists), Telugu, AI-written conversation summaries, admin usage dashboard.
+LangChain/LangGraph orchestration, MCP server for the tools, a reranking model, an admin page for publishing (the API exists), Telugu, AI-written conversation summaries, admin usage dashboard.
