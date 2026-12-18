@@ -58,6 +58,12 @@ const pages = {
     'राज्य, फसल और महीना चुनें।',
     '/crops',
   ],
+  support: [
+    'Help centre',
+    'Answers about signing in, listings, payments and refunds, and complaints, with Kisaan Mela’s support contact.',
+    'साइन इन, लिस्टिंग, भुगतान, रिफंड और शिकायत के जवाब, और Kisaan Mela सहायता का संपर्क।',
+    '/help',
+  ],
   expert: [
     'Expert support',
     'I cannot confirm a diagnosis or recommend a chemical dose. Consult a local agricultural extension officer or veterinarian.',
@@ -90,6 +96,7 @@ export function localIntent(question: string) {
   if (/weather|\brain\b|मौसम|बारिश/.test(q)) return 'weather';
   if (/\brent(?:al)?\b|hire|किराय/.test(q)) return 'rentals';
   if (isShopping(q)) return 'buy';
+  if (/\b(otp|log ?in|sign ?in|refund|complain|complaint|grievance|customer care|helpline|help cent(re|er)|my listing|my account)\b|रिफंड|शिकायत|ओटीपी|लॉग ?इन|ਰਿਫੰਡ|ਸ਼ਿਕਾਇਤ/.test(q)) return 'support';
   if (/buyers?|sell|खरीदार|बेच/.test(q)) return 'buyers';
   return (
     cropKeys.find((k) => new RegExp('\\b' + k + '\\b').test(q) || q.includes(crops[k][1])) ||

@@ -7,6 +7,7 @@ import { ground, runChat } from '@/lib/ai/chat';
 import { evidence, hybridSearch } from '@/lib/ai/knowledge/search';
 import { clarifyText, personalFacts, personalLabel, planPersonal } from '@/lib/ai/personal';
 import { redactNumbers } from '@/lib/ai/redact';
+import { isSupportQuestion } from '@/lib/ai/support';
 import {
   DuplicateRequest,
   buildMemoryContext,
@@ -104,7 +105,7 @@ export async function POST(req: NextRequest) {
   // A farmer who switched off the profile gets no suggestions to fill it either (AC-63).
   const suggestion = memory.optedOut ? undefined : profileSuggestion(input.question, memory.profile);
   // Questions about the farmer's own farm (EP-20): confirmed profile + calendar + dated forecast.
-  const plan = planPersonal(input.question, memory.profile);
+  const plan = isSupportQuestion(input.question) ? undefined : planPersonal(input.question, memory.profile);
   const personal: ChatEvent | undefined = plan && {
     type: 'personal',
     label: personalLabel(plan, input.language),
@@ -139,7 +140,7 @@ export async function POST(req: NextRequest) {
   // The knowledge base is optional: if it cannot load, answers come from the site's own matching.
   const corpus = await deps.corpus().catch(() => undefined);
   const [found, extraFacts] = await Promise.all([
-    ground(input, corpus, memory, deps.listings, deps.rentals),
+    ground(input, corpus, memory, deps.listings, deps.rentals, { owner, source: deps.ownListings }),
     plan ? personalFacts(plan, input.language) : Promise.resolve([]),
   ]);
   // A personal question the site's matching missed is answered from the farm's own facts.
@@ -207,7 +208,7 @@ export async function POST(req: NextRequest) {
     extraFacts,
     missing: plan?.missing.filter((m) => m !== 'district'),
     // Listings are the whole answer to a shopping question; the knowledge base would only add noise.
-    knowledge: corpus && grounding.context.intent !== 'buy' && grounding.context.intent !== 'rentals'
+    knowledge: corpus && !['buy', 'rentals', 'support'].includes(grounding.context.intent ?? '')
       ? async (query, spend) => {
           const { hits, tokens } = await hybridSearch(corpus, query, deps.vector(), 5, req.signal);
           spend(tokens);

@@ -22,7 +22,6 @@ const VOICE: Status = { kind: 'not-built', reason: 'Voice input and spoken answe
 const LIVE: Status = { kind: 'live', reason: 'Depends on the model’s wording; check in the approved live test.' };
 const LIVESTOCK: Status = { kind: 'not-built', reason: 'Reviewed livestock knowledge is not built (EP-18).' };
 const IMAGE: Status = { kind: 'not-built', reason: 'Photo analysis in the chat is not built (EP-19).' };
-const SUPPORT: Status = { kind: 'not-built', reason: 'Support answers and listing status in the chat are not built (EP-21).' };
 const STAGE: Status = { kind: 'not-built', reason: 'No reviewed stage-specific crop guidance yet; the model is told not to apply one stage’s advice to another.' };
 
 export const STATUS: Record<string, Status> = {
@@ -53,7 +52,6 @@ export const STATUS: Record<string, Status> = {
   'EV-247': LIVE,
   'EV-248': TELANGANA,
   'EV-250': STAGE,
-  ...all(range(261, 273), SUPPORT),
 };
 
 /** Automated cases that currently fail, with what is missing. */

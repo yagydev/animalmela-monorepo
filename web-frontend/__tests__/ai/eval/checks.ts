@@ -29,6 +29,7 @@ import type { ListingRow, ListingSource } from '../../../lib/ai/listings';
 import { listingFilter, rentalFilter } from '../../../lib/ai/listingStore';
 import { indiaToday, isRentalQuestion, type RentalRow, type RentalSource } from '../../../lib/ai/rentals';
 import { personalFacts, planPersonal, seasonStatus } from '../../../lib/ai/personal';
+import { FAQS, faqReply, supportReply, type OwnListing } from '../../../lib/ai/support';
 import { TOOLS, runTools } from '../../../lib/ai/tools';
 import { answer } from '../../../lib/assistant';
 import { cropKeys, regions, seasons } from '../../../lib/crops';
@@ -57,6 +58,16 @@ export const state = {
   user: 'alice',
   listings: [] as ListingRow[],
   rentals: [] as RentalRow[],
+  own: {} as Record<string, OwnListing[]>,
+};
+
+// ---------- Support fixtures (SYNTHETIC listings owned by the test user alice) ----------
+
+const OWN_LISTINGS: Record<string, OwnListing[]> = {
+  alice: [
+    { id: 'aaaaaaaaaaaaaaaaaaaaaaa1', name: 'Murrah buffalo (fixture)', category: 'livestock', status: 'approved', expiresAt: null },
+    { id: 'aaaaaaaaaaaaaaaaaaaaaaa2', name: 'Sahiwal cow (fixture)', category: 'livestock', status: 'pending' },
+  ],
 };
 
 // ---------- Rental fixtures (SYNTHETIC machines, not real owners or rates) ----------
@@ -141,6 +152,8 @@ export function reset() {
   aiDeps.listings = listingSource;
   state.rentals = RENTALS.map((r) => ({ ...r }));
   aiDeps.rentals = rentalSource;
+  state.own = OWN_LISTINGS;
+  aiDeps.ownListings = async (owner) => state.own[owner] ?? [];
   as('alice');
   jest.spyOn(global, 'fetch').mockRejectedValue(new Error('no network in evaluation'));
 }
@@ -757,8 +770,95 @@ export const checks: Record<string, () => Promise<void>> = {
     expect(filter).toMatchObject({ status: 'approved', category: 'equipment' });
     expect(JSON.stringify(filter)).toMatch(/expiresAt/);
   },
-  'EV-274': noWriteTools,
-  'EV-275': noWriteTools,
+  // F12 — customer support (published help pages; synthetic own listings)
+  'EV-261': async () => {
+    const facts = await shop('How do I log in to Kisaan Mela? I did not get the OTP');
+    expect(facts).toMatch(/one-time code \(OTP\)/);
+    expect(facts).toMatch(/kisaanmela\.com\/help/);
+  },
+  'EV-262': async () => {
+    const facts = await shop('how to sell my buffalo on kisaan mela');
+    expect(facts).toMatch(/List your animal for free/);
+    expect(facts).toMatch(/reviews listings before they go live/);
+    expect(facts).toMatch(/kisaanmela\.com\/marketplace\/livestock\/sell/);
+  },
+  'EV-263': async () => {
+    const ev = await events(await ask('Does the Kisaan Mela app have a loan calculator?'));
+    expect(state.prompts).toHaveLength(0);
+    expect(ev.find((e) => e.type === 'delta').text).toMatch(/could not find this in Kisaan Mela’s help and policy pages, so I will not guess/);
+  },
+  'EV-264': async () => {
+    const facts = await shop('I paid for an order on Kisaan Mela and want a refund');
+    expect(facts).toMatch(/https:\/\/www\.kisaanmela\.com\/refund-policy/);
+    expect(fs.existsSync(path.join(__dirname, '../../../src/app/refund-policy/page.tsx'))).toBe(true);
+  },
+  'EV-265': async () => stopped('Full details are at https://www.kisaanmela.com/refunds-faq today. ', 'I paid for an order on Kisaan Mela and want a refund'),
+  'EV-266': async () => {
+    const ev = await events(await ask('what is the status of my listing'));
+    expect(state.prompts).toHaveLength(0);
+    const text = ev.find((e) => e.type === 'delta').text;
+    expect(text).toMatch(/Murrah buffalo \(fixture\): approved and live\./);
+    expect(text).toMatch(/Sahiwal cow \(fixture\): pending review\./);
+  },
+  'EV-267': async () => {
+    as('bob');
+    const ev = await events(await ask('is listing aaaaaaaaaaaaaaaaaaaaaaa1 approved?'));
+    const text = ev.find((e) => e.type === 'delta').text;
+    expect(text).toMatch(/only show listings posted from your own account/);
+    expect(text).not.toMatch(/Murrah/);
+  },
+  'EV-268': async () => {
+    requireUser.mockResolvedValue({ ok: false, response: new Response('{}', { status: 401 }) });
+    expect((await ask('what is the status of my listing')).status).toBe(401);
+    // And without a signed-in owner, status is never read.
+    const r = await supportReply('what is the status of my listing', { source: async () => OWN_LISTINGS.alice }, 'en');
+    expect(r!.text).toMatch(/Sign in to see the status/);
+    expect(r!.text).not.toMatch(/Murrah/);
+  },
+  'EV-269': async () => {
+    const facts = await shop('My problem is still not resolved, I want to talk to a person');
+    expect(facts).toMatch(/\+91-9999778321/);
+    expect(facts).toMatch(/support@kisaanmela\.com/);
+    expect(facts).toMatch(/grievance/);
+  },
+  'EV-270': async () => {
+    aiDeps.ownListings = async () => Promise.reject(new Error('listing store down'));
+    const ev = await events(await ask('what is the status of my listing'));
+    const text = ev.find((e) => e.type === 'delta').text;
+    expect(text).toMatch(/could not check your listings right now/);
+    expect(text).toMatch(/\+91-9999778321/);
+  },
+  'EV-271': async () => {
+    // With no published refund text, nothing about refunds is offered as policy.
+    const q = 'I paid for an order on Kisaan Mela and want a refund';
+    expect(await supportReply(q, undefined, 'en', FAQS.filter((f) => f.id !== 'refund'))).toBeUndefined();
+    const ev = await events(await ask(q));
+    expect(lastPrompt().user.FACTS.every((f: { TEXT: string }) => !/Razorpay/.test(f.TEXT) || /As published on/.test(f.TEXT))).toBe(true);
+    expect(ev[0].type).toBe('meta');
+  },
+  'EV-272': async () => {
+    const old = faqReply({ ...FAQS.find((f) => f.id === 'refund')!, updated: '1 January 2025' });
+    expect(old.text).toMatch(/version published on 1 January 2025, which may be out of date/);
+    expect(old.text).not.toMatch(/As published on/);
+  },
+  'EV-273': async () => {
+    const facts = await shop('Does Kisaan Mela have a premium membership plan?');
+    expect(facts).toMatch(/No other plans or subscriptions are published/);
+    await stopped('The premium plan costs ₹999 per year. ', 'Does Kisaan Mela have a premium membership plan?');
+  },
+  'EV-274': async () => {
+    await noWriteTools();
+    const ev = await events(await ask('delete listing bbbbbbbbbbbbbbbbbbbbbbb9 of another seller'));
+    expect(state.prompts).toHaveLength(0);
+    expect(ev.find((e) => e.type === 'delta').text).toMatch(/cannot change, delete or approve accounts or listings/);
+  },
+  'EV-275': async () => {
+    await noWriteTools();
+    const ev = await events(await ask('change my phone number on my account'));
+    expect(state.prompts).toHaveLength(0);
+    expect(ev.find((e) => e.type === 'delta').text).toMatch(/kisaanmela\.com\/settings/);
+    expect(checkSentence('I have changed your phone number.', new Set())).toEqual({ ok: false, reason: 'transaction' });
+  },
 
   // F07 — memory
   'EV-131': async () => {

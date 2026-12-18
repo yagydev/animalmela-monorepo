@@ -73,3 +73,18 @@ test('MongoDB rentals: only approved equipment with valid terms whose offered da
   expect(rows[0]).toMatchObject({ dailyRate: 2500, operator: 'Included', fuel: 'Not included', radius: 20 });
   expect(JSON.stringify(rows)).not.toMatch(/9999999999/);
 });
+
+test('MongoDB own listings: only the caller’s listings, any status, no contact details', async () => {
+  const { default: MarketplaceListing } = await import('../../lib/models/MarketplaceListing');
+  const { mongoOwnListingSource } = await import('../../lib/ai/listingStore');
+  await MarketplaceListing.create([
+    { ...base, name: 'Owner pending goat', price: 9000, status: 'pending', sellerId: 'owner-7' },
+    { ...base, name: 'Owner rejected cow', price: 50000, status: 'rejected', sellerId: 'owner-7', moderationNote: 'Blurry photos.' },
+    { ...base, name: 'Someone else cow', price: 50000, status: 'approved', sellerId: 'owner-8' },
+  ]);
+  const rows = await mongoOwnListingSource('owner-7');
+  expect(rows.map((r) => r.name).sort()).toEqual(['Owner pending goat', 'Owner rejected cow']);
+  expect(rows.find((r) => r.name === 'Owner rejected cow')).toMatchObject({ status: 'rejected', note: 'Blurry photos.' });
+  expect(JSON.stringify(rows)).not.toMatch(/9999999999|sellerId/);
+  expect(await mongoOwnListingSource('')).toEqual([]);
+});
