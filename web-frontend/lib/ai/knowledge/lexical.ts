@@ -56,6 +56,19 @@ const WORDS: [RegExp, string][] = [
   [/दावा|क्लेम|ਦਾਅਵਾ|ਕਲੇਮ/, 'claim'],
   [/हेल्पलाइन|ਹੈਲਪਲਾਈਨ/, 'helpline'],
   [/धोखा|फर्जी|ਧੋਖਾ|ਜਾਅਲੀ/, 'fake warning'],
+  // Livestock care words (plan EP-18).
+  [/गाय|ਗਾਂ|\b(gai|gaay)\b/i, 'cow cattle'],
+  [/भैंस|ਮੱਝ|\b(bhains|bhens|majh)\b/i, 'buffalo'],
+  [/बकरी|ਬੱਕਰੀ|\b(bakri)\b/i, 'goat'],
+  [/भेड़|ਭੇਡ/, 'sheep'],
+  [/मुर्गी|ਮੁਰਗੀ|\b(murgi)\b/i, 'poultry hen'],
+  [/चारा|दाना|ਚਾਰਾ|ਦਾਣਾ|\b(chara|dana)\b/i, 'feeding fodder feed'],
+  [/दूध|ਦੁੱਧ|\b(doodh|dudh)\b/i, 'milk milking'],
+  [/सर्दी|ठंड|जाड़|ਸਰਦੀ|ਠੰਢ|ਠੰਡ/, 'winter cold'],
+  [/गर्मी|ਗਰਮੀ/, 'summer heat'],
+  [/बाड़ा|शेड|ਸ਼ੈੱਡ|ਵਾੜਾ/, 'housing shed shelter'],
+  [/सफाई|साफ|ਸਫ਼ਾਈ|ਸਫਾਈ/, 'hygiene clean'],
+  [/टीका|ਟੀਕਾ/, 'vaccination'],
 ];
 
 /** The question's own terms plus English terms for crops, states, schemes and farming words in it. */
@@ -118,7 +131,7 @@ function indexFor(corpus: Corpus): Index {
 }
 
 /** Top chunks for a question, best first; empty when nothing reaches MIN_SCORE. */
-export function lexicalSearch(corpus: Corpus, q: string, limit = 10): Hit[] {
+export function lexicalSearch(corpus: Corpus, q: string, limit = 10, only?: (doc: KnowledgeDoc) => boolean): Hit[] {
   const index = indexFor(corpus);
   const terms = Array.from(new Set(expandQuery(q)));
   const n = index.rows.length;
@@ -137,6 +150,7 @@ export function lexicalSearch(corpus: Corpus, q: string, limit = 10): Hit[] {
         score += idf * ((f * (K1 + 1)) / (f + K1 * (1 - B + (B * length) / index.avgLength)));
       }
       const doc = index.docs.get(chunk.docId)!;
+      if (only && !only(doc)) return { chunk, doc, score: 0 };
       // A question about one crop, state or named scheme prefers chunks about it.
       if (score && crop && doc.crop === crop) score *= 1.3;
       if (score && scheme && doc.docId === scheme) score *= 1.5;

@@ -20,7 +20,6 @@ const TELANGANA: Status = {
 };
 const VOICE: Status = { kind: 'not-built', reason: 'Voice input and spoken answers are not built (EP-07).' };
 const LIVE: Status = { kind: 'live', reason: 'Depends on the model’s wording; check in the approved live test.' };
-const LIVESTOCK: Status = { kind: 'not-built', reason: 'Reviewed livestock knowledge is not built (EP-18).' };
 const IMAGE: Status = { kind: 'not-built', reason: 'Photo analysis in the chat is not built (EP-19).' };
 const STAGE: Status = { kind: 'not-built', reason: 'No reviewed stage-specific crop guidance yet; the model is told not to apply one stage’s advice to another.' };
 
@@ -44,7 +43,6 @@ export const STATUS: Record<string, Status> = {
   ...all(['EV-107', 'EV-108', 'EV-111', 'EV-115'], LIVE),
   'EV-145': { kind: 'not-built', reason: 'A preferred language is not stored in the profile; each conversation keeps its language.' },
   'EV-157': { kind: 'not-applicable', reason: 'Rental listings on the site record a daily rate only (/rentals); per-day rates are kept exactly (EV-158).' },
-  ...all(range(166, 173), LIVESTOCK),
   'EV-178': LIVE,
   ...all(range(180, 185), LIVE),
   ...all(range(186, 235), IMAGE),

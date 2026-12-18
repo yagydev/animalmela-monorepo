@@ -8,6 +8,7 @@ import { evidence, hybridSearch } from '@/lib/ai/knowledge/search';
 import { clarifyText, personalFacts, personalLabel, planPersonal } from '@/lib/ai/personal';
 import { redactNumbers } from '@/lib/ai/redact';
 import { isSupportQuestion } from '@/lib/ai/support';
+import { isLivestockCare } from '@/lib/ai/livestock';
 import {
   DuplicateRequest,
   buildMemoryContext,
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
   // A farmer who switched off the profile gets no suggestions to fill it either (AC-63).
   const suggestion = memory.optedOut ? undefined : profileSuggestion(input.question, memory.profile);
   // Questions about the farmer's own farm (EP-20): confirmed profile + calendar + dated forecast.
-  const plan = isSupportQuestion(input.question) ? undefined : planPersonal(input.question, memory.profile);
+  const plan = isSupportQuestion(input.question) || isLivestockCare(input.question) ? undefined : planPersonal(input.question, memory.profile);
   const personal: ChatEvent | undefined = plan && {
     type: 'personal',
     label: personalLabel(plan, input.language),
@@ -205,10 +206,10 @@ export async function POST(req: NextRequest) {
     signal: req.signal,
     memory,
     conversationId,
-    extraFacts,
+    extraFacts: [...(grounding.more ?? []), ...extraFacts],
     missing: plan?.missing.filter((m) => m !== 'district'),
     // Listings are the whole answer to a shopping question; the knowledge base would only add noise.
-    knowledge: corpus && !['buy', 'rentals', 'support'].includes(grounding.context.intent ?? '')
+    knowledge: corpus && !['buy', 'rentals', 'support', 'livestock'].includes(grounding.context.intent ?? '')
       ? async (query, spend) => {
           const { hits, tokens } = await hybridSearch(corpus, query, deps.vector(), 5, req.signal);
           spend(tokens);
