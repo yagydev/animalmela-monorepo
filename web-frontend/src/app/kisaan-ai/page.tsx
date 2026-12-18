@@ -69,7 +69,7 @@ export default function KisaanAI() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [consent, setConsent] = useState(false);
-  const [services, setServices] = useState<{ ai: boolean; mandi: boolean; chat?: boolean; voice?: boolean }>();
+  const [services, setServices] = useState<{ ai: boolean; mandi: boolean; chat?: boolean; voice?: boolean; photo?: boolean }>();
   /** Shown under the question box after voice input: check the transcript before sending. */
   const [voiceNote, setVoiceNote] = useState('');
   const recorder = useRef<MediaRecorder | null>(null);
@@ -397,7 +397,7 @@ export default function KisaanAI() {
         setQuestion('');
         return;
       }
-      if (services?.chat && image && (await photoAnswer(prompt, image))) {
+      if (services?.photo && image && (await photoAnswer(prompt, image))) {
         setQuestion('');
         if (fileRef.current) fileRef.current.value = '';
         return;

@@ -17,6 +17,8 @@ const schema = z.object({
   OPENAI_EMBEDDING_MODEL: z.string().trim().min(1).default('text-embedding-3-small'),
   /** Must match the Atlas vector index (numDimensions). */
   AI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(64).max(3072).catch(512).default(512),
+  /** Crop photo check in the chat. Off unless exactly "true", and only with the chat on. */
+  AI_PHOTO_ENABLED: z.enum(['true', 'false']).catch('false').default('false'),
   /** Voice input (speech to text) and spoken answers. Off unless exactly "true", and only with the chat on. */
   AI_VOICE_ENABLED: z.enum(['true', 'false']).catch('false').default('false'),
   OPENAI_TRANSCRIBE_MODEL: z.string().trim().min(1).default('gpt-4o-mini-transcribe'),
@@ -38,4 +40,9 @@ export function aiChatEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 /** Voice needs the chat switched on as well as its own switch. */
 export function aiVoiceEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return aiChatEnabled(env) && getAiConfig(env).AI_VOICE_ENABLED === 'true';
+}
+
+/** The photo check needs the chat switched on as well as its own switch. */
+export function aiPhotoEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return aiChatEnabled(env) && getAiConfig(env).AI_PHOTO_ENABLED === 'true';
 }
