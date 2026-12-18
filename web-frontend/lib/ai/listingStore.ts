@@ -5,6 +5,7 @@ import { containsRegex } from '../security/input';
 import { rentalTerms } from '../rentalTerms';
 import type { ListingFilter, ListingRow, ListingSource } from './listings';
 import type { RentalRow, RentalSource } from './rentals';
+import type { OwnListing, OwnListingSource } from './support';
 
 /** Candidates read for one search; relevance is ranked in memory. */
 const CANDIDATES = 200;
@@ -81,4 +82,30 @@ export const mongoRentalSource: RentalSource = async (query) => {
       },
     ];
   });
+};
+
+/**
+ * The caller's own listings, for listing status in the chat (plan AC-72): only listings whose seller is
+ * `owner`, newest first, with just the name, category, status, expiry and the moderator's note.
+ */
+export const ownListingFilter = (owner: string) => ({ sellerId: owner });
+
+export const mongoOwnListingSource: OwnListingSource = async (owner) => {
+  if (!owner) return [];
+  await dbConnect();
+  const rows = await MarketplaceListing.find(ownListingFilter(owner))
+    .select('name category status expiresAt moderationNote')
+    .sort({ updatedAt: -1 })
+    .limit(10)
+    .lean<Record<string, any>[]>();
+  return rows.map(
+    (r): OwnListing => ({
+      id: String(r._id),
+      name: String(r.name ?? ''),
+      category: String(r.category ?? ''),
+      status: r.status,
+      expiresAt: r.expiresAt ? new Date(r.expiresAt) : null,
+      note: r.moderationNote ? String(r.moderationNote) : undefined,
+    }),
+  );
 };

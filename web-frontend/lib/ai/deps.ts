@@ -6,9 +6,10 @@ import type { Corpus } from './knowledge/corpus';
 import { currentCorpus } from './knowledge/load';
 import type { Vector } from './knowledge/search';
 import { mongoKnowledgeStore } from './knowledge/store';
-import { mongoListingSource, mongoRentalSource } from './listingStore';
+import { mongoListingSource, mongoOwnListingSource, mongoRentalSource } from './listingStore';
 import type { RentalSource } from './rentals';
 import type { ListingSource } from './listings';
+import type { OwnListingSource } from './support';
 import { mongoMemoryStore, type MemoryStore } from './memory';
 
 /** Live dependencies of /api/ai/chat. Tests replace them so no test calls OpenAI or MongoDB. */
@@ -23,11 +24,14 @@ export const aiDeps: {
   listings: ListingSource;
   /** Equipment offered for rent (read-only). */
   rentals: RentalSource;
+  /** The caller's own listings, for listing status (read-only, owner only). */
+  ownListings: OwnListingSource;
 } = {
   store: mongoUsageStore,
   memory: mongoMemoryStore,
   listings: mongoListingSource,
   rentals: mongoRentalSource,
+  ownListings: mongoOwnListingSource,
   provider: () => openAIProvider(getAiConfig().OPENAI_MODEL),
   corpus: () => currentCorpus(),
   vector: () => {
