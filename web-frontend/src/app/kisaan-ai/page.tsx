@@ -11,6 +11,7 @@ import type { Crop, Region } from '@/lib/crops';
 import type { Turn as SavedTurn } from '@/lib/ai/memory';
 import { EMPTY_PROFILE, type ProfileFields } from '@/lib/ai/profile';
 import FarmProfile from './FarmProfile';
+import { useAuth } from '@/components/providers/AuthProvider';
 
 type Speech = {
   lang: string;
@@ -58,7 +59,7 @@ const examples = [
   ['Rain in Ludhiana tomorrow?', 'कल लुधियाना में बारिश?', 'ਕੱਲ ਲੁਧਿਆਣਾ ਵਿੱਚ ਮੀਂਹ?'],
   ['Wheat price in Haryana', 'हरियाणा में गेहूँ का भाव', 'ਹਰਿਆਣਾ ਵਿੱਚ ਕਣਕ ਦਾ ਭਾਅ'],
 ] as const;
-export default function KisaanAI() {
+function KisaanAI() {
   const [language, setLanguage] = useState<Language>('en');
   const t = translator(language);
   const [question, setQuestion] = useState('');
@@ -776,4 +777,24 @@ export default function KisaanAI() {
       </footer>
     </main>
   );
+}
+
+/**
+ * Kisaan AI is open to admins only while it is being checked before release.
+ * Guests are sent to /login by the middleware; other signed-in users see a notice.
+ */
+export default function KisaanAIAdminOnly() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <p className="mx-auto max-w-3xl px-4 py-10 text-gray-700">Loading…</p>;
+  if (user?.authRole !== 'ADMIN')
+    return (
+      <main className="mx-auto max-w-3xl space-y-4 px-4 py-10 text-gray-900">
+        <h1 className="text-2xl font-bold">This page isn&apos;t available yet</h1>
+        <p>The farm assistant is being tested and will open soon.</p>
+        <Link href="/" className="inline-block rounded-lg bg-green-800 px-4 py-2 font-semibold text-white">
+          Back to home
+        </Link>
+      </main>
+    );
+  return <KisaanAI />;
 }

@@ -183,7 +183,6 @@ export const megaMenu: MegaMenuGroup[] = [
         id: 'training',
         items: [
           { id: 'weather', href: '/weather', icon: '🌦️' },
-          { id: 'assistant', href: '/kisaan-ai', icon: '🎙️' },
           { id: 'marketPrices', href: '/mandi-prices', icon: '📈' },
           { id: 'cropCentre', href: '/crops', icon: '🌱' },
           { id: 'workshops', href: '/training/workshops', icon: '🎓' },

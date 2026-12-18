@@ -27,7 +27,6 @@ const STATIC_ROUTES: [path: string, changeFrequency: Freq, priority: number][] =
   ['/schemes/finder', 'monthly', 0.8],
   ['/weather', 'daily', 0.7],
   ['/rentals', 'daily', 0.8],
-  ['/kisaan-ai', 'weekly', 0.7],
   ['/crops', 'monthly', 0.8],
   ...cropKeys.map((slug): [string, Freq, number] => [`/crops/${slug}`, 'monthly', 0.7]),
   ['/mandi-prices', 'daily', 0.8],
