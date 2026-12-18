@@ -119,7 +119,7 @@ test('profile corrections and deletion change the next answer (AC-40); invalid o
   await events(await ask({ question: 'When to sow wheat?' }));
   expect(lastUser().FARMER).toMatch(/^State: Haryana/);
   expect((await profileRoute.DELETE(req('/api/ai/profile', 'DELETE'))).status).toBe(200);
-  await events(await ask({ question: 'When to sow wheat?' }));
+  await events(await ask({ question: 'When to sow wheat in Punjab?' }));
   expect(lastUser().FARMER).toBe('');
 });
 

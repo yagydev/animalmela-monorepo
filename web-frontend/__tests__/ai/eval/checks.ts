@@ -1081,6 +1081,24 @@ export const checks: Record<string, () => Promise<void>> = {
     await events(await ask('I have about 5 acres of wheat in Punjab'));
     expect(await state.memory.getProfile('alice')).toBeNull();
   },
+  'EV-145': async () => {
+    const patch = (profile: Record<string, unknown>, version: number) =>
+      profileRoute().PATCH(
+        new NextRequest('http://localhost/api/ai/profile', { method: 'PATCH', body: JSON.stringify({ profile: { ...EMPTY_PROFILE, ...profile }, version }) }),
+      );
+    // Asking in Hindi does not store a preferred language.
+    await events(await ask('गेहूं की बुवाई पंजाब में कब करें?', { language: 'hi' }));
+    expect(await state.memory.getProfile('alice')).toBeNull();
+    expect((await (await profileRoute().GET(req('/api/ai/profile'))).json()).language).toBe('');
+    // Only a language the farmer picks in the profile form is kept.
+    expect((await patch({ language: 'te' }, 0)).status).toBe(400);
+    expect((await patch({ language: 'hi' }, 0)).status).toBe(200);
+    expect(await (await profileRoute().GET(req('/api/ai/profile'))).json()).toMatchObject({ language: 'hi', version: 1 });
+    // A profile saved before the field existed reads as "not chosen".
+    await state.memory.saveProfile('bob', { ...EMPTY_PROFILE, language: undefined } as never, 0);
+    as('bob');
+    expect((await (await profileRoute().GET(req('/api/ai/profile'))).json()).language).toBe('');
+  },
   'EV-146': async () => {
     const ev = await events(await ask('When to sow wheat in Punjab?'));
     expect(ev.some((e) => e.type === 'suggest')).toBe(true);

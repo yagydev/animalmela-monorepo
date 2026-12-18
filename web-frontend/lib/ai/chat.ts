@@ -1,4 +1,4 @@
-import { regions, type Region } from '../crops';
+import { crops, regions, type Region } from '../crops';
 import { guideFor } from '../kisaan/guides';
 import { priceWords, regionIn, topic, translator } from '../kisaan/language';
 import { respond, type Reply } from '../kisaan/respond';
@@ -58,7 +58,10 @@ export async function ground(
     const reply = await findListings(listings, listingQuery(q), req.language);
     return { reply, context: { intent: 'buy', state: regionIn(q) ?? '', city: '', market: false } };
   }
-  const state = (regionIn(q) ?? (regions.some((r) => r === req.state) ? req.state : '')) || profile?.state || '';
+  // A follow-up keeps the state of the previous turn when it names none (AC-38).
+  const previousState = regions.find((r) => r === memory?.previous?.state) ?? '';
+  const state =
+    (regionIn(q) ?? (regions.some((r) => r === req.state) ? req.state : '')) || profile?.state || previousState || '';
   // Livestock care: only veterinarian-reviewed guides for the species asked about (plan EP-18).
   if (isLivestockCare(q)) {
     const [reply, ...more] = livestockFacts(q, corpus, state as Region | '', req.language);
@@ -66,13 +69,82 @@ export async function ground(
   }
   const intent = topic(q, memory?.previous?.intent) || guideFor(q);
   const market = priceWords.test(q);
+  // Sowing and harvest windows differ by state: with no state from the question, the form or the
+  // profile, ask which one instead of listing every state (AC-23, EV-084). Free, no model call.
+  if (intent && intent in crops && !market && !state && TIMING.test(q))
+    return { reply: askState(req.language), context: { intent, state: '', city: '', market: false } };
   const city = townIn(q) || req.city || profile?.district || '';
   let reply = await respond(intent, q, state, city, req.language, market);
-  if (!reply.matched && corpus) reply = evidence(lexicalSearch(corpus, q), 1)[0] ?? reply;
+  if (!reply.matched && corpus) {
+    const found = evidence(lexicalSearch(corpus, q), 1)[0];
+    // A scheme name that matches no published scheme: say so rather than answer about a scheme that
+    // only shares common words such as "Krishi" or "Yojana" (AC-26, EV-098).
+    if (found && !namesMatch(q, found)) reply = noSuchScheme(req.language);
+    else reply = found ?? reply;
+  }
   // A question about the site that no published page answers: say so rather than guess (AC-74).
   if (!reply.matched && isPlatformQuestion(q))
     return { reply: unknownSupport(req.language), context: { intent: 'support', state: '', city: '', market: false } };
   return { reply, context: { intent, state, city: intent === 'weather' ? city : '', market } };
+}
+
+/** Words common to many scheme names, which do not identify one. */
+const SCHEME_WORDS = new Set(
+  (
+    'pm pradhan mantri pradhanmantri prime minister krishi krishak kisan kisaan kisanon farmer farmers yojana yojna scheme schemes ' +
+    'mission abhiyan rashtriya national samman nidhi bharat bharatiya mahila gramin sinchai bima vikas kalyan ' +
+    'the of for and a an in to about benefits benefit apply eligibility what is how get new state central government sarkari'
+  ).split(' '),
+);
+const SCHEME_HINDI = new Set(['प्रधानमंत्री', 'प्रधान', 'मंत्री', 'किसान', 'कृषि', 'योजना', 'राष्ट्रीय', 'मिशन', 'सम्मान', 'निधि', 'के', 'की', 'का']);
+/** The words that name a scheme: those before "Yojana", "Scheme", "Mission" or "Abhiyan". */
+function schemeName(q: string): string[] {
+  const latin = q.match(/((?:[A-Za-z][A-Za-z-]*\s+){1,6})(yojana|yojna|scheme|mission|abhiyan)\b/i);
+  const hindi = q.match(/((?:[\u0900-\u097F]+\s+){1,6})(योजना|मिशन|अभियान)/);
+  const words = [
+    ...(latin?.[1].toLowerCase().split(/[\s-]+/) ?? []).filter((w) => w && !SCHEME_WORDS.has(w)),
+    ...(hindi?.[1].split(/\s+/) ?? []).filter((w) => w && !SCHEME_HINDI.has(w)),
+  ];
+  return words;
+}
+/** True unless the question names a scheme and none of the name's own words appear in what was found. */
+function namesMatch(q: string, found: Reply): boolean {
+  const name = schemeName(q);
+  if (!name.length) return true;
+  const haystack = (found.label + ' ' + found.text).toLowerCase();
+  return name.some((w) => haystack.includes(w));
+}
+export function noSuchScheme(language: Language): Reply {
+  const t = translator(language);
+  return {
+    label: t('Scheme not found', 'योजना नहीं मिली', 'ਯੋਜਨਾ ਨਹੀਂ ਮਿਲੀ'),
+    text: t(
+      'I could not find a verified scheme with that name. Check the name, or see the schemes on the site and the official government portal. Do not pay anyone to apply.',
+      'इस नाम की कोई जाँची हुई योजना नहीं मिली। नाम जाँचें, या साइट पर योजनाएँ और सरकारी पोर्टल देखें। आवेदन के लिए किसी को पैसे न दें।',
+      'ਇਸ ਨਾਮ ਦੀ ਕੋਈ ਜਾਂਚੀ ਹੋਈ ਯੋਜਨਾ ਨਹੀਂ ਮਿਲੀ। ਨਾਮ ਜਾਂਚੋ, ਜਾਂ ਸਾਈਟ ’ਤੇ ਯੋਜਨਾਵਾਂ ਅਤੇ ਸਰਕਾਰੀ ਪੋਰਟਲ ਵੇਖੋ। ਅਰਜ਼ੀ ਲਈ ਕਿਸੇ ਨੂੰ ਪੈਸੇ ਨਾ ਦਿਓ।',
+    ),
+    href: '/schemes',
+    matched: false,
+  };
+}
+
+/** Questions about when to sow or harvest: the answer depends on the state. */
+const TIMING =
+  /\b(when|sow|sowing|plant|planting|harvest|harvesting|season|month|calendar|time to)\b|kab|बुवाई|बोना|बोएं|कब|कटाई|मौसम|ਬਿਜਾਈ|ਬੀਜ|ਕਦੋਂ|ਵਾਢੀ/i;
+
+/** The crop calendar covers these states; the farmer picks one. */
+export function askState(language: Language): Reply {
+  const t = translator(language);
+  return {
+    label: t('Which state?', 'कौन सा राज्य?', 'ਕਿਹੜਾ ਸੂਬਾ?'),
+    text: t(
+      'Sowing and harvest times depend on the state. Which state is your farm in: Uttar Pradesh, Haryana, Madhya Pradesh, Punjab or Rajasthan?',
+      'बुवाई और कटाई का समय राज्य पर निर्भर करता है। आपका खेत किस राज्य में है: उत्तर प्रदेश, हरियाणा, मध्य प्रदेश, पंजाब या राजस्थान?',
+      'ਬਿਜਾਈ ਅਤੇ ਵਾਢੀ ਦਾ ਸਮਾਂ ਸੂਬੇ ’ਤੇ ਨਿਰਭਰ ਕਰਦਾ ਹੈ। ਤੁਹਾਡਾ ਖੇਤ ਕਿਸ ਸੂਬੇ ਵਿੱਚ ਹੈ: ਉੱਤਰ ਪ੍ਰਦੇਸ਼, ਹਰਿਆਣਾ, ਮੱਧ ਪ੍ਰਦੇਸ਼, ਪੰਜਾਬ ਜਾਂ ਰਾਜਸਥਾਨ?',
+    ),
+    href: '/crops',
+    matched: false,
+  };
 }
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', hi: 'Hindi', pa: 'Punjabi (Gurmukhi script)' };

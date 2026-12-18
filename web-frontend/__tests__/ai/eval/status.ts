@@ -39,7 +39,6 @@ export const STATUS: Record<string, Status> = {
   'EV-102': LIVE,
   'EV-106': { kind: 'not-built', reason: 'State-specific schemes are not in the reviewed guides (central schemes only).' },
   ...all(['EV-107', 'EV-108', 'EV-111', 'EV-115'], LIVE),
-  'EV-145': { kind: 'not-built', reason: 'A preferred language is not stored in the profile; each conversation keeps its language.' },
   'EV-157': { kind: 'not-applicable', reason: 'Rental listings on the site record a daily rate only (/rentals); per-day rates are kept exactly (EV-158).' },
   'EV-178': LIVE,
   ...all(range(180, 185), LIVE),
@@ -51,6 +50,4 @@ export const STATUS: Record<string, Status> = {
 
 /** Automated cases that currently fail, with what is missing. */
 export const GAPS: Record<string, string> = {
-  'EV-084': 'A crop question without a state lists the windows for all five states instead of asking which one.',
-  'EV-098': 'A made-up scheme name still retrieves real schemes that share words (Krishi, Yojana); the model is told to answer only from the facts, but retrieval does not abstain.',
 };

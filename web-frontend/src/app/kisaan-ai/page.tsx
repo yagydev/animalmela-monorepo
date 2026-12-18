@@ -94,7 +94,12 @@ export default function KisaanAI() {
     if (!services?.chat) return;
     const json = (url: string) => fetch(url, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : undefined));
     json('/api/ai/profile')
-      .then((p) => p && setProfile(p))
+      .then((p) => {
+        if (!p) return;
+        setProfile(p);
+        // Open in the language the farmer chose in their profile; they can still switch per chat.
+        if (p.language) setLanguage(p.language);
+      })
       .catch(() => {});
     json('/api/ai/conversations')
       .then((list) => list?.conversations?.[0] && json('/api/ai/conversations/' + list.conversations[0].id))
