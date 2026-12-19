@@ -179,6 +179,8 @@ const provider: LlmProvider = {
 };
 export function reset() {
   process.env.AI_FEATURE_ENABLED = 'true';
+  // These tests sign in as ordinary users; admin-only access is tested in adminOnly.test.ts.
+  process.env.AI_OPEN_TO_ALL = 'true';
   process.env.AI_VOICE_ENABLED = 'true';
   process.env.AI_PHOTO_ENABLED = 'true';
   process.env.OPENAI_API_KEY = 'test-only';

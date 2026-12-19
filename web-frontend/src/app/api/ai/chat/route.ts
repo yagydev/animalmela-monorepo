@@ -18,7 +18,7 @@ import {
   type MemoryContext,
   type Turn,
 } from '@/lib/ai/memory';
-import { requireUser } from '@/lib/auth/guard';
+import { aiAccess } from '@/lib/ai/gate';
 import { translator } from '@/lib/kisaan/language';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { chatRequestSchema, type ChatEvent } from '@/modules/ai/contracts';
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
   if (!aiChatEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const limited = checkRateLimit(req, { prefix: 'ai-chat', limit: 10, windowMs: 60000 });
   if (limited) return limited;
-  const auth = await requireUser(req);
+  const auth = await aiAccess(req);
   if (!auth.ok) return auth.response;
   const end = startTrace('chat', auth.user.id);
   const parsed = chatRequestSchema.safeParse(await req.json().catch(() => null));

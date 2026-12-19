@@ -23,6 +23,8 @@ const schema = z.object({
   AI_VOICE_ENABLED: z.enum(['true', 'false']).catch('false').default('false'),
   OPENAI_TRANSCRIBE_MODEL: z.string().trim().min(1).default('gpt-4o-mini-transcribe'),
   OPENAI_TTS_MODEL: z.string().trim().min(1).default('gpt-4o-mini-tts'),
+  /** Kisaan AI answers admins only unless this is exactly "true" (set it at release). */
+  AI_OPEN_TO_ALL: z.enum(['true', 'false']).catch('false').default('false'),
 });
 export type AiConfig = z.infer<typeof schema>;
 
@@ -45,4 +47,9 @@ export function aiVoiceEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 /** The photo check needs the chat switched on as well as its own switch. */
 export function aiPhotoEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return aiChatEnabled(env) && getAiConfig(env).AI_PHOTO_ENABLED === 'true';
+}
+
+/** Whether signed-in users who are not admins may use the AI routes. Off until release. */
+export function aiOpenToAll(env: NodeJS.ProcessEnv = process.env): boolean {
+  return getAiConfig(env).AI_OPEN_TO_ALL === 'true';
 }

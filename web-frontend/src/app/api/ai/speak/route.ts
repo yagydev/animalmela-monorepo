@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { reserveQuery } from '@/lib/ai/budget';
 import { aiVoiceEnabled, getAiConfig } from '@/lib/ai/config';
 import { aiDeps as deps } from '@/lib/ai/deps';
-import { requireUser } from '@/lib/auth/guard';
+import { aiAccess } from '@/lib/ai/gate';
 import { translator } from '@/lib/kisaan/language';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { languageSchema } from '@/modules/ai/contracts';
@@ -36,7 +36,7 @@ export const POST = traced('speak', async (note: TraceNote, req: NextRequest) =>
   if (!aiVoiceEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const limited = checkRateLimit(req, { prefix: 'ai-voice', limit: 10, windowMs: 60000 });
   if (limited) return limited;
-  const auth = await requireUser(req);
+  const auth = await aiAccess(req);
   if (!auth.ok) return auth.response;
   note.user = auth.user.id;
   const parsed = speakSchema.safeParse(await req.json().catch(() => null));
