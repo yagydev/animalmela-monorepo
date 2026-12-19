@@ -28,6 +28,8 @@ const provider: LlmProvider = {
 
 beforeEach(() => {
   process.env.AI_FEATURE_ENABLED = 'true';
+  // These tests sign in as ordinary users; admin-only access is tested in adminOnly.test.ts.
+  process.env.AI_OPEN_TO_ALL = 'true';
   process.env.OPENAI_API_KEY = 'test-only';
   process.env.AI_DAILY_QUERY_LIMIT = '1';
   store = memoryUsageStore();

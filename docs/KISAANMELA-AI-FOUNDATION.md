@@ -150,6 +150,7 @@ AI_VECTOR_SEARCH=false              # needs embeddings published and the Atlas i
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 AI_EMBEDDING_DIMENSIONS=512         # must match the index
 AI_PHOTO_ENABLED=false              # crop photo check in the chat; also needs the chat on
+AI_OPEN_TO_ALL=false                # admins only until "true" (release)
 AI_VOICE_ENABLED=false              # voice input and spoken answers; also needs the chat on
 OPENAI_TRANSCRIBE_MODEL=gpt-4o-mini-transcribe
 OPENAI_TTS_MODEL=gpt-4o-mini-tts

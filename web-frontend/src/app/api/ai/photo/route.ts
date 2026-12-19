@@ -18,7 +18,7 @@ import {
   type PhotoAnswer,
 } from '@/lib/ai/photo';
 import { redactNumbers } from '@/lib/ai/redact';
-import { requireUser } from '@/lib/auth/guard';
+import { aiAccess } from '@/lib/ai/gate';
 import { translator } from '@/lib/kisaan/language';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { languageSchema } from '@/modules/ai/contracts';
@@ -51,7 +51,7 @@ export const POST = traced('photo', async (note: TraceNote, req: NextRequest) =>
   if (!aiPhotoEnabled()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const limited = checkRateLimit(req, { prefix: 'ai-photo', limit: 5, windowMs: 60000 });
   if (limited) return limited;
-  const auth = await requireUser(req);
+  const auth = await aiAccess(req);
   if (!auth.ok) return auth.response;
   note.user = auth.user.id;
   if (Number(req.headers.get('content-length')) > MAX_PHOTO_BYTES * 1.4 + 4000)
