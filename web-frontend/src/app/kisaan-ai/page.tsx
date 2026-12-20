@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { translator, stateLabel, cropLabel, type Language } from '@/lib/kisaan/language';
 import { regions } from '@/lib/crops';
 import type { Reply } from '@/lib/kisaan/respond';
@@ -52,7 +52,7 @@ type Turn = Reply & {
   /** The stored answer this turn shows, for playing it aloud (signed-in chat only). */
   requestId?: string;
 };
-const field = 'min-w-0 rounded-xl border border-gray-300 bg-white p-3';
+const field = 'min-w-0 rounded-xl border border-gray-300 bg-white p-2.5 sm:p-3'; // 16px text: no zoom on focus in iPhone Safari
 const examples = [
   ['Wheat in Punjab', 'पंजाब में गेहूँ', 'ਪੰਜਾਬ ਵਿੱਚ ਕਣਕ'],
   ['PM-KISAN', 'फसल बीमा', 'ਫ਼ਸਲ ਬੀਮਾ'],
@@ -79,6 +79,23 @@ function KisaanAI() {
   const [profile, setProfile] = useState<(ProfileFields & { version: number }) | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const last = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const chat = useRef<HTMLElement>(null);
+  const [chatHeight, setChatHeight] = useState<number>();
+  // Fit the chat card between where it starts and the bottom of the screen (above the phone tab bar),
+  // so the question box is always on screen and only the messages scroll.
+  useLayoutEffect(() => {
+    const fit = () => {
+      const box = chat.current;
+      if (!box) return;
+      const top = box.getBoundingClientRect().top + window.scrollY;
+      const below = window.innerWidth < 1024 ? 56 + 12 : 16;
+      setChatHeight(Math.max(420, Math.round(window.innerHeight - top - below)));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [services?.chat]);
   const recognizer = useRef<(Speech & { abort?: () => void }) | null>(null);
   useEffect(() => {
     fetch('/api/assistant', { cache: 'no-store' })
@@ -154,7 +171,10 @@ function KisaanAI() {
     );
   }
   useEffect(() => {
-    if (history.length) last.current?.scrollIntoView({ block: 'nearest' });
+    // Scroll the message list (not the page) to the start of the newest answer.
+    const box = log.current;
+    const turn = last.current;
+    if (history.length && box && turn) box.scrollTo({ top: Math.max(0, turn.offsetTop - 8), behavior: 'smooth' });
   }, [history]);
   /**
    * Signed-in voice input (/api/ai/transcribe): records up to 30 seconds, then puts the transcript in
@@ -432,24 +452,118 @@ function KisaanAI() {
       setBusy(false);
     }
   }
+  const farmProfile = (
+    <FarmProfile
+            language={language}
+            profile={profile}
+            onSave={saveProfile}
+            onDelete={async () => {
+              await fetch('/api/ai/profile', { method: 'DELETE' }).catch(() => undefined);
+              setProfile(null);
+            }}
+            onDeleteHistory={async () => {
+              await fetch('/api/ai/conversations', { method: 'DELETE' }).catch(() => undefined);
+              setConversationId(undefined);
+              setHistory([]);
+            }}
+          />
+  );
+  const notes = (
+    <footer className="space-y-2 px-1 text-sm text-gray-600">
+        <p>{services?.chat
+              ? t(
+                  'Your chats are saved for 30 days so follow-up questions work. Delete them any time below.',
+                  'आगे के सवालों के लिए आपकी बातचीत 30 दिन सहेजी जाती है। नीचे कभी भी हटाएँ।',
+                  'ਅਗਲੇ ਸਵਾਲਾਂ ਲਈ ਤੁਹਾਡੀ ਗੱਲਬਾਤ 30 ਦਿਨ ਸੰਭਾਲੀ ਜਾਂਦੀ ਹੈ। ਹੇਠਾਂ ਕਦੇ ਵੀ ਮਿਟਾਓ।',
+                )
+              : t(
+                  'Last 10 exchanges on this page. Reload to forget.',
+                  'इस पेज पर आखिरी 10 सवाल। रीलोड पर हटेंगे।',
+                  'ਇਸ ਪੰਨੇ ਉੱਤੇ ਆਖਰੀ 10 ਸਵਾਲ। ਰੀਲੋਡ ਕਰਨ ਤੇ ਮਿਟ ਜਾਣਗੇ।',
+                )}</p>
+          <p>
+            {t(
+              'Avoid personal details. Dictation may use browser services. Weather and prices use location filters.',
+              'निजी जानकारी न दें। आवाज़ के लिए ब्राउज़र सेवा और मौसम व भाव के लिए स्थान का उपयोग होता है।',
+              'ਨਿੱਜੀ ਜਾਣਕਾਰੀ ਨਾ ਦਿਓ। ਆਵਾਜ਼ ਲਈ ਬ੍ਰਾਊਜ਼ਰ ਸੇਵਾ ਅਤੇ ਮੌਸਮ ਤੇ ਭਾਅ ਲਈ ਥਾਂ ਵਰਤੀ ਜਾਂਦੀ ਹੈ।',
+            )}
+          </p>
+          <p>
+            <Link className="underline" href="/ai-disclaimer">
+              {t('AI limits', 'AI की सीमाएँ', 'AI ਦੀਆਂ ਹੱਦਾਂ')}
+            </Link>{' '}
+            · <a href="https://www.geonames.org/">GeoNames</a> +{' '}
+            <a href="https://api.met.no/">MET Norway</a> (summarised,{' '}
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+          </p>
+        </footer>
+  );
+  const exampleButtons = (
+    <div className="flex flex-wrap justify-center gap-2">
+      {examples.map((words) => (
+        <button
+          type="button"
+          key={words[0]}
+          disabled={busy || listening}
+          className="rounded-full bg-green-50 px-3 py-1.5 text-sm text-green-900 hover:bg-green-100"
+          onClick={() => {
+            setQuestion(t(words[0], words[1], words[2]));
+            setCity('');
+            setState('');
+          }}
+        >
+          {t(words[0], words[1], words[2])}
+        </button>
+      ))}
+    </div>
+  );
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-4 py-8 text-gray-900">
-      <header className="rounded-2xl bg-green-900 p-5 text-white">
+    <main className="mx-auto flex max-w-6xl flex-col gap-4 px-3 py-3 text-gray-900 sm:px-4 lg:flex-row lg:items-start lg:py-5">
+      {/* Profile and saved chats: above the chat on phones, a sidebar that stays put on large screens. */}
+      <aside className="space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:w-80 lg:shrink-0 lg:overflow-y-auto">
+        {services?.chat && farmProfile}
+        <div className="hidden lg:block">{notes}</div>
+      </aside>
+      <section
+        ref={chat}
+        style={chatHeight ? { height: chatHeight } : undefined}
+        className="flex h-[calc(100dvh-10rem)] min-h-[26rem] w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-sm lg:w-auto lg:flex-1"
+      >
+      <header className="shrink-0 bg-green-900 px-4 py-2 text-white sm:py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold">Kisaan AI</h1>
-          <select
-            aria-label="Language"
-            disabled={busy || listening}
-            className="rounded-lg bg-white p-2 text-gray-900"
-            value={language}
-            onChange={(e) => setLanguage(e.target.value as Language)}
-          >
-            <option value="en">English</option>
-            <option value="hi">हिन्दी</option>
-            <option value="pa">ਪੰਜਾਬੀ</option>
-          </select>
+          <h1 className="text-xl font-bold sm:text-2xl">Kisaan AI</h1>
+          <div className="flex items-center gap-3">
+            <button
+              className="shrink-0 text-sm font-semibold text-white underline"
+              disabled={busy || listening}
+              onClick={() => {
+                setHistory([]);
+                // The next question starts a new saved conversation; earlier ones stay until deleted.
+                setConversationId(undefined);
+                setCity('');
+                setState('');
+                setQuestion('');
+                setConsent(false);
+                setError('');
+                window.speechSynthesis?.cancel();
+              }}
+            >
+              {t('Clear chat', 'चैट साफ करें', 'ਗੱਲਬਾਤ ਮਿਟਾਓ')}
+            </button>
+            <select
+              aria-label="Language"
+              disabled={busy || listening}
+              className="rounded-lg bg-white p-2 text-gray-900"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as Language)}
+            >
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+              <option value="pa">ਪੰਜਾਬੀ</option>
+            </select>
+          </div>
         </div>
-        <p className="mt-2">
+        <p className="mt-1 hidden text-sm text-green-50 sm:block">
           {t(
             'Ask about crops, schemes, weather and mandi prices.',
             'फसल, योजना, मौसम और मंडी भाव पूछें।',
@@ -457,39 +571,13 @@ function KisaanAI() {
           )}
         </p>
       </header>
-      <div className="flex items-center justify-between gap-3 text-sm">
-        <span>
-          {services?.chat
-            ? t(
-                'Your chats are saved for 30 days so follow-up questions work. Delete them any time below.',
-                'आगे के सवालों के लिए आपकी बातचीत 30 दिन सहेजी जाती है। नीचे कभी भी हटाएँ।',
-                'ਅਗਲੇ ਸਵਾਲਾਂ ਲਈ ਤੁਹਾਡੀ ਗੱਲਬਾਤ 30 ਦਿਨ ਸੰਭਾਲੀ ਜਾਂਦੀ ਹੈ। ਹੇਠਾਂ ਕਦੇ ਵੀ ਮਿਟਾਓ।',
-              )
-            : t(
-                'Last 10 exchanges on this page. Reload to forget.',
-                'इस पेज पर आखिरी 10 सवाल। रीलोड पर हटेंगे।',
-                'ਇਸ ਪੰਨੇ ਉੱਤੇ ਆਖਰੀ 10 ਸਵਾਲ। ਰੀਲੋਡ ਕਰਨ ਤੇ ਮਿਟ ਜਾਣਗੇ।',
-              )}
-        </span>
-        <button
-          className="font-semibold text-green-800 underline"
-          disabled={busy || listening}
-          onClick={() => {
-            setHistory([]);
-            // The next question starts a new saved conversation; earlier ones stay until deleted.
-            setConversationId(undefined);
-            setCity('');
-            setState('');
-            setQuestion('');
-            setConsent(false);
-            setError('');
-            window.speechSynthesis?.cancel();
-          }}
-        >
-          {t('Clear chat', 'चैट साफ करें', 'ਗੱਲਬਾਤ ਮਿਟਾਓ')}
-        </button>
-      </div>
-      <div role="log" className="space-y-4">
+      <div ref={log} role="log" className="relative min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
+        {!history.length && (
+          <div className="space-y-3 py-6 text-center text-gray-700">
+            <p>{t('Try one of these, or type your own question below.', 'इनमें से कोई चुनें, या नीचे अपना सवाल लिखें।', 'ਇਹਨਾਂ ਵਿੱਚੋਂ ਕੋਈ ਚੁਣੋ, ਜਾਂ ਹੇਠਾਂ ਆਪਣਾ ਸਵਾਲ ਲਿਖੋ।')}</p>
+            {exampleButtons}
+          </div>
+        )}
         {history.map((turn, index) => (
           <div key={index} ref={index === history.length - 1 ? last : null}>
             <p className="ml-auto w-fit max-w-[90%] break-words rounded-2xl bg-green-800 px-4 py-3 text-white">
@@ -617,9 +705,9 @@ function KisaanAI() {
           </div>
         ))}
       </div>
-      <form onSubmit={submit} className="space-y-3 rounded-2xl border bg-white p-4 shadow-sm">
-        <fieldset className="space-y-3" disabled={busy || listening}>
-          <div className="grid gap-2 sm:grid-cols-2">
+      <form onSubmit={submit} className="max-h-[60%] shrink-0 space-y-2 overflow-y-auto border-t bg-white p-3">
+        <fieldset className="space-y-2" disabled={busy || listening}>
+          <div className="grid grid-cols-2 gap-2">
             <select
               aria-label="State"
               className={field}
@@ -649,24 +737,9 @@ function KisaanAI() {
               )}
             />
           </div>
-          <div className="flex flex-wrap gap-2">
-            {examples.map((words) => (
-              <button
-                type="button"
-                key={words[0]}
-                className="rounded-full bg-green-50 px-3 py-2 text-sm text-green-900"
-                onClick={() => {
-                  setQuestion(t(words[0], words[1], words[2]));
-                  setCity('');
-                  setState('');
-                }}
-              >
-                {t(words[0], words[1], words[2])}
-              </button>
-            ))}
-          </div>
           <textarea
-            className={field + ' w-full'}
+            rows={2}
+            className={field + ' w-full resize-none'}
             maxLength={500}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
@@ -677,8 +750,20 @@ function KisaanAI() {
               'ਸਵਾਲ ਜਾਂ ਅਗਲਾ ਸਵਾਲ ਲਿਖੋ…',
             )}
           />
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" className="text-green-800 underline" onClick={dictate}>
+              {listening
+                ? recorder.current?.state === 'recording'
+                  ? t('Stop recording', 'रिकॉर्डिंग रोकें', 'ਰਿਕਾਰਡਿੰਗ ਰੋਕੋ')
+                  : '…'
+                : t('Dictate question', 'बोलें', 'ਬੋਲੋ')}
+            </button>
+            <button className="rounded-xl bg-green-800 px-6 py-2.5 font-bold text-white disabled:opacity-50">
+              {busy ? '…' : t('Ask', 'पूछें', 'ਪੁੱਛੋ')}
+            </button>
+          </div>
           {services?.ai ? (
-            <label className="block text-sm">
+            <label className="block text-xs leading-snug text-gray-700 sm:text-sm">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{' '}
               {services.voice
                 ? t(
@@ -694,7 +779,7 @@ function KisaanAI() {
             </label>
           ) : (
             services && (
-              <p className="text-sm">
+              <p className="text-xs text-gray-700 sm:text-sm">
                 {t(
                   'Guide search available. AI and photo processing are offline.',
                   'गाइड खोज उपलब्ध है। AI और फोटो जाँच अभी बंद हैं।',
@@ -723,18 +808,6 @@ function KisaanAI() {
               {voiceNote}
             </p>
           )}
-          <div className="flex justify-between gap-2">
-            <button type="button" className="text-green-800 underline" onClick={dictate}>
-              {listening
-                ? recorder.current?.state === 'recording'
-                  ? t('Stop recording', 'रिकॉर्डिंग रोकें', 'ਰਿਕਾਰਡਿੰਗ ਰੋਕੋ')
-                  : '…'
-                : t('Dictate question', 'बोलें', 'ਬੋਲੋ')}
-            </button>
-            <button className="rounded-xl bg-green-800 px-6 py-3 font-bold text-white disabled:opacity-50">
-              {busy ? '…' : t('Ask', 'पूछें', 'ਪੁੱਛੋ')}
-            </button>
-          </div>
         </fieldset>
         {error && (
           <p role="alert" className="text-red-800">
@@ -742,39 +815,8 @@ function KisaanAI() {
           </p>
         )}
       </form>
-      {services?.chat && (
-        <FarmProfile
-          language={language}
-          profile={profile}
-          onSave={saveProfile}
-          onDelete={async () => {
-            await fetch('/api/ai/profile', { method: 'DELETE' }).catch(() => undefined);
-            setProfile(null);
-          }}
-          onDeleteHistory={async () => {
-            await fetch('/api/ai/conversations', { method: 'DELETE' }).catch(() => undefined);
-            setConversationId(undefined);
-            setHistory([]);
-          }}
-        />
-      )}
-      <footer className="space-y-2 text-sm text-gray-600">
-        <p>
-          {t(
-            'Avoid personal details. Dictation may use browser services. Weather and prices use location filters.',
-            'निजी जानकारी न दें। आवाज़ के लिए ब्राउज़र सेवा और मौसम व भाव के लिए स्थान का उपयोग होता है।',
-            'ਨਿੱਜੀ ਜਾਣਕਾਰੀ ਨਾ ਦਿਓ। ਆਵਾਜ਼ ਲਈ ਬ੍ਰਾਊਜ਼ਰ ਸੇਵਾ ਅਤੇ ਮੌਸਮ ਤੇ ਭਾਅ ਲਈ ਥਾਂ ਵਰਤੀ ਜਾਂਦੀ ਹੈ।',
-          )}
-        </p>
-        <p>
-          <Link className="underline" href="/ai-disclaimer">
-            {t('AI limits', 'AI की सीमाएँ', 'AI ਦੀਆਂ ਹੱਦਾਂ')}
-          </Link>{' '}
-          · <a href="https://www.geonames.org/">GeoNames</a> +{' '}
-          <a href="https://api.met.no/">MET Norway</a> (summarised,{' '}
-          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
-        </p>
-      </footer>
+      </section>
+      <div className="lg:hidden">{notes}</div>
     </main>
   );
 }
