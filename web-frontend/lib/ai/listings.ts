@@ -160,16 +160,21 @@ export function listingReply(rows: ListingRow[], query: ListingQuery, lang: Lang
           (query.maxPrice ? ` (${rupees(query.maxPrice)} ਤੱਕ)` : '') +
           (query.location ? ` (${query.location})` : '') +
           '। ਸਾਰੀਆਂ ਲਿਸਟਿੰਗ ਵੇਖੋ ਜਾਂ ਹੋਰ ਸ਼ਬਦਾਂ ਨਾਲ ਪੁੱਛੋ।',
+        'ప్రస్తుతం KisaanMelaలో దీనికి సరిపోయే ఆమోదించిన జాబితా లేదు' +
+          (query.maxPrice ? ` (${rupees(query.maxPrice)} లోపు)` : '') +
+          (query.location ? ` (${query.location})` : '') +
+          '. అన్ని జాబితాలు చూడండి, లేదా వేరే మాటలతో అడగండి.',
       ),
     };
   const lines = rows.map((r) => {
-    const price = rupees(r.price) + (r.unit ? t(` per ${r.unit}`, ` प्रति ${r.unit}`, ` ਪ੍ਰਤੀ ${r.unit}`) : '');
+    const price = rupees(r.price) + (r.unit ? t(` per ${r.unit}`, ` प्रति ${r.unit}`, ` ਪ੍ਰਤੀ ${r.unit}`, ` ఒక్కో ${r.unit}కు`) : '');
     const stock =
       typeof r.quantity === 'number' && r.quantity > 0
         ? t(
             `${r.quantity}${r.unit ? ' ' + r.unit : ''} listed by the seller`,
             `विक्रेता ने ${r.quantity}${r.unit ? ' ' + r.unit : ''} बताया है`,
             `ਵਿਕਰੇਤਾ ਨੇ ${r.quantity}${r.unit ? ' ' + r.unit : ''} ਦੱਸਿਆ ਹੈ`,
+            `అమ్మకందారు ${r.quantity}${r.unit ? ' ' + r.unit : ''} అని పేర్కొన్నారు`,
           )
         : t('quantity not confirmed by the seller', 'मात्रा की पुष्टि नहीं', 'ਮਾਤਰਾ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ');
     const sponsored = r.sponsored ? t(' (Sponsored)', ' (प्रायोजित)', ' (ਸਪਾਂਸਰਡ)') : '';

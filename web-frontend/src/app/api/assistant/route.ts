@@ -22,7 +22,7 @@ const input = z.object({
   question: z.string().trim().min(1).max(500),
   state: z.string().max(2).optional(),
   city: city.default(''),
-  language: z.enum(['en', 'hi', 'pa']).optional(),
+  language: z.enum(['en', 'hi', 'pa', 'te']).optional(),
   hindi: z.boolean().default(false),
   context: z
     .object({

@@ -262,6 +262,7 @@ export function photoAnswer(f: Finding, question: string, language: Language, co
         `The photo looks like ${crops[seen][0]}, but you wrote ${crops[said][0]}. Which crop is it? Please also send a close-up of the affected leaf.`,
         `फोटो ${cropLabel(seen, 'hi')} की लगती है, पर आपने ${cropLabel(said, 'hi')} लिखा। यह कौन-सी फसल है? प्रभावित पत्ती की नज़दीकी फोटो भी भेजें।`,
         `ਫੋਟੋ ${cropLabel(seen, 'pa')} ਦੀ ਲੱਗਦੀ ਹੈ, ਪਰ ਤੁਸੀਂ ${cropLabel(said, 'pa')} ਲਿਖਿਆ। ਇਹ ਕਿਹੜੀ ਫ਼ਸਲ ਹੈ? ਪ੍ਰਭਾਵਿਤ ਪੱਤੇ ਦੀ ਨੇੜਿਓਂ ਫੋਟੋ ਵੀ ਭੇਜੋ।`,
+        `ఫోటో ${cropLabel(seen, 'te')} లాగా ఉంది, కానీ మీరు ${cropLabel(said, 'te')} అని రాశారు. ఇది ఏ పంట? దెబ్బతిన్న ఆకు దగ్గరి ఫోటో కూడా పంపండి.`,
       ),
       retake: false,
       sources: [],

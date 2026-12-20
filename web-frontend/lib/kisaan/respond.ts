@@ -1,3 +1,4 @@
+import { telugu } from './telugu';
 import { forecastSummary } from './forecastSummary';
 import { answer, type Answer } from '../assistant';
 import { cropKeys, crops, regions, states } from '../crops';
@@ -33,7 +34,9 @@ export async function respond(
   rank?: (facts: string[]) => Promise<number[]>,
 ): Promise<Reply> {
   const t = translator(lang);
-  const base = answer(intent, q, state, lang !== 'en');
+  // Hindi and Punjabi start from the Hindi guide text; Telugu starts from the English and is put
+  // into Telugu below (scheme and crop guide content itself stays English until it is reviewed).
+  const base = answer(intent, q, state, lang === 'hi' || lang === 'pa');
   const g = SCHEME_GUIDES.find((s) => s.slug === intent && !isGuideStale(s));
   if (g) {
     const facts = passages(g, q, lang);
@@ -54,7 +57,11 @@ export async function respond(
       ...base,
       text:
         selected.join('\n') +
-        (lang === 'en' ? '\nVerify current conditions and exclusions with the official provider.' : ''),
+        (lang === 'en'
+          ? '\nVerify current conditions and exclusions with the official provider.'
+          : lang === 'te'
+            ? '\nప్రస్తుత షరతులు మరియు మినహాయింపులను అధికారిక సంస్థ వద్ద సరిచూసుకోండి.'
+            : ''),
     };
   }
   if (intent === 'vet')
@@ -101,12 +108,13 @@ export async function respond(
             `There is more than one ${city}. Choose its state and ask again.`,
             `${city} नाम की एक से ज़्यादा जगहें हैं। राज्य चुनकर फिर पूछें।`,
             `${city} ਨਾਂ ਦੀਆਂ ਇੱਕ ਤੋਂ ਵੱਧ ਥਾਵਾਂ ਹਨ। ਸੂਬਾ ਚੁਣ ਕੇ ਮੁੜ ਪੁੱਛੋ।`,
+            `${city} పేరుతో ఒకటి కంటే ఎక్కువ ప్రదేశాలు ఉన్నాయి. రాష్ట్రాన్ని ఎంచుకుని మళ్ళీ అడగండి.`,
           ),
         };
       if (!place) throw Error('Unknown location');
       const { slots, provider, fetchedAt } = await outlook(place.lat, place.lon);
       const days = Array.from(new Set(slots.map((s) => s.day)));
-      const target = /tomorrow|कल|ਕੱਲ/i.test(q)
+      const target = /tomorrow|कल|ਕੱਲ|రేపు/i.test(q)
         ? [indiaDay(Date.now() + 86400000)]
         : /today|आज|ਅੱਜ/i.test(q)
           ? [indiaDay()]
@@ -238,12 +246,12 @@ export async function respond(
   if (service)
     return {
       ...base,
-      label: t(base.label, service[0], service[1]),
-      text: lang === 'pa' ? service[2] : base.text,
+      label: t(base.label, service[0], service[1], telugu(base.label)),
+      text: lang === 'pa' ? service[2] : lang === 'te' ? telugu(base.text) : base.text,
     };
   return {
     ...base,
     label: t('Contact support', 'सहायता', 'ਸਹਾਇਤਾ'),
-    text: lang === 'pa' ? 'ਜਾਣਕਾਰੀ ਨਹੀਂ ਮਿਲੀ। ਫ਼ਸਲ, ਯੋਜਨਾ ਜਾਂ ਸੇਵਾ ਦਾ ਨਾਮ ਲਿਖੋ।' : base.text,
+    text: lang === 'pa' ? 'ਜਾਣਕਾਰੀ ਨਹੀਂ ਮਿਲੀ। ਫ਼ਸਲ, ਯੋਜਨਾ ਜਾਂ ਸੇਵਾ ਦਾ ਨਾਮ ਲਿਖੋ।' : lang === 'te' ? telugu(base.text) : base.text,
   };
 }

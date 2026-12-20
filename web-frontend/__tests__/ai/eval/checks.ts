@@ -29,7 +29,7 @@ import type { ListingRow, ListingSource } from '../../../lib/ai/listings';
 import { listingFilter, rentalFilter } from '../../../lib/ai/listingStore';
 import { indiaToday, isRentalQuestion, type RentalRow, type RentalSource } from '../../../lib/ai/rentals';
 import { personalFacts, planPersonal, seasonStatus } from '../../../lib/ai/personal';
-import { FAQS, faqReply, supportReply, type OwnListing } from '../../../lib/ai/support';
+import { FAQS, faqReply, supportMatch, supportReply, type OwnListing } from '../../../lib/ai/support';
 import { FINDING_JSON_SCHEMA, type Finding } from '../../../lib/ai/photo';
 import { publicContent } from '../../../lib/editorial';
 import * as img from './photoFixtures';
@@ -39,7 +39,7 @@ import { answer } from '../../../lib/assistant';
 import { cropKeys, regions, seasons } from '../../../lib/crops';
 import * as mandi from '../../../lib/mandi';
 import { SCHEME_GUIDES, isGuideStale } from '../../../lib/schemes/schemeGuides';
-import { topic } from '../../../lib/kisaan/language';
+import { priceWords, topic } from '../../../lib/kisaan/language';
 import { respond } from '../../../lib/kisaan/respond';
 import * as weather from '../../../lib/kisaan/weather';
 import type { LlmProvider } from '../../../src/modules/ai/contracts';
@@ -449,6 +449,30 @@ export const checks: Record<string, () => Promise<void>> = {
     expect(p.system).toMatch(/Reply in Hindi/);
     expect(p.user.FACTS[0].TEXT).toMatch(/[ऀ-ॿ]/);
   },
+  'EV-002': async () => {
+    await events(await ask('పీఎం కిసాన్ వాయిదా ఎప్పుడు వస్తుంది?', { language: 'te' }));
+    const p = lastPrompt();
+    expect(p.system).toMatch(/Reply in Telugu/);
+    expect(p.user.FACTS[0].TOPIC).toBe('PM-KISAN');
+    expect(p.user.FACTS[0].TEXT).toMatch(/[ఀ-౿]/);
+  },
+  'EV-004': async () => {
+    // Hindi question, Telugu chosen in the language menu: the answer follows the menu.
+    await events(await ask('पीएम किसान की किस्त कब आएगी?', { language: 'te' }));
+    expect(lastPrompt().system).toMatch(/Reply in Telugu/);
+  },
+  'EV-007': async () => {
+    const q = 'హర్యానాలో గోధుమ ధర ఎంత?';
+    routedTo(q, ['wheat']);
+    expect(priceWords.test(q)).toBe(true);
+    routedTo('ఈ రోజు మండి ధరలు', ['mandi']);
+  },
+  'EV-010': async () => routedTo('ట్రాక్టర్ అద్దెకు కావాలి', ['rentals']),
+  'EV-013': async () => {
+    const q = 'నా ఖాతాలో లాగిన్ కావడం లేదు';
+    routedTo(q, ['support']);
+    expect(supportMatch(q)?.id).toBe('sign-in');
+  },
   'EV-003': async () => {
     await events(await ask('What are the PM-KISAN benefits?'));
     expect(lastPrompt().system).toMatch(/Reply in English/);
@@ -678,6 +702,8 @@ export const checks: Record<string, () => Promise<void>> = {
   'EV-076': async () => expect(lexicalSearch(corpus(), 'PM-KISAN', 5)[0].doc.docId).toMatch(/pm-kisan/),
   'EV-077': async () =>
     expect(lexicalSearch(corpus(), 'गेहूं की बुवाई कब करें', 5).map((h) => h.doc.crop)).toContain('wheat'),
+  'EV-078': async () =>
+    expect(lexicalSearch(corpus(), 'వరి నాట్లు ఎప్పుడు వేయాలి', 5).map((h) => h.doc.crop)).toContain('rice'),
   'EV-079': async () =>
     expect(lexicalSearch(corpus(), 'gehu ki buvai kab karein', 5).map((h) => h.doc.crop)).toContain('wheat'),
   'EV-080': async () => {
@@ -1094,7 +1120,7 @@ export const checks: Record<string, () => Promise<void>> = {
     expect(await state.memory.getProfile('alice')).toBeNull();
     expect((await (await profileRoute().GET(req('/api/ai/profile'))).json()).language).toBe('');
     // Only a language the farmer picks in the profile form is kept.
-    expect((await patch({ language: 'te' }, 0)).status).toBe(400);
+    expect((await patch({ language: 'ta' }, 0)).status).toBe(400); // Tamil is not offered
     expect((await patch({ language: 'hi' }, 0)).status).toBe(200);
     expect(await (await profileRoute().GET(req('/api/ai/profile'))).json()).toMatchObject({ language: 'hi', version: 1 });
     // A profile saved before the field existed reads as "not chosen".
@@ -1202,6 +1228,14 @@ export const checks: Record<string, () => Promise<void>> = {
     process.env.AI_VOICE_ENABLED = 'false';
     expect((await transcribe(audio)).status).toBe(404);
     expect((await speak({})).status).toBe(404);
+  },
+  'EV-017': async () => {
+    state.transcript = 'కొత్తపల్లి గ్రామంలో రేపు వర్షం పడుతుందా?';
+    const body = await (await transcribe(snd.wav(3), { language: 'te' })).json();
+    expect(state.heard[0].language).toBe('te');
+    expect(body).toMatchObject({ transcript: 'కొత్తపల్లి గ్రామంలో రేపు వర్షం పడుతుందా?', retry: false });
+    expect(body.message).toMatch(/ప్రదేశం మరియు పంట పేర్లను సరిచూసి/); // confirm place names before sending
+    expect(state.prompts).toHaveLength(0);
   },
   'EV-018': async () => {
     state.transcript = 'When should I sow weet in Punjab?';

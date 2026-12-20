@@ -45,12 +45,12 @@ const REFERRAL = {
   hi: 'Kisaan AI न रोग बताता है, न दवा। बीमारी, दवा या खुराक के लिए पशु चिकित्सक को पशु की जाँच करनी होगी।',
   pa: 'Kisaan AI ਨਾ ਰੋਗ ਦੱਸਦਾ ਹੈ, ਨਾ ਦਵਾਈ। ਬਿਮਾਰੀ, ਦਵਾਈ ਜਾਂ ਖੁਰਾਕ ਲਈ ਪਸ਼ੂ ਡਾਕਟਰ ਨੂੰ ਪਸ਼ੂ ਦੀ ਜਾਂਚ ਕਰਨੀ ਪਵੇਗੀ।',
 };
-const SPECIES_LABEL: Record<Species, [string, string, string]> = {
-  cow: ['cow', 'गाय', 'ਗਾਂ'],
-  buffalo: ['buffalo', 'भैंस', 'ਮੱਝ'],
-  goat: ['goat', 'बकरी', 'ਬੱਕਰੀ'],
-  sheep: ['sheep', 'भेड़', 'ਭੇਡ'],
-  poultry: ['poultry', 'मुर्गी', 'ਮੁਰਗੀ'],
+const SPECIES_LABEL: Record<Species, [string, string, string, string]> = {
+  cow: ['cow', 'गाय', 'ਗਾਂ', 'ఆవు'],
+  buffalo: ['buffalo', 'भैंस', 'ਮੱਝ', 'గేదె'],
+  goat: ['goat', 'बकरी', 'ਬੱਕਰੀ', 'మేక'],
+  sheep: ['sheep', 'भेड़', 'ਭੇਡ', 'గొర్రె'],
+  poultry: ['poultry', 'मुर्गी', 'ਮੁਰਗੀ', 'కోళ్లు'],
 };
 const VET_HREF = '/marketplace/livestock/support';
 
@@ -85,13 +85,14 @@ export function askSpecies(language: Language, unsupported = false): Reply {
 /** No reviewed guide answers this: say so and refer to a veterinarian, free (AC-51, EV-172). */
 export function noGuide(species: Species, language: Language): Reply {
   const t = translator(language);
-  const [en, hi, pa] = SPECIES_LABEL[species];
+  const [en, hi, pa, te] = SPECIES_LABEL[species];
   return {
     text: [
       t(
         `No veterinarian-reviewed guide on Kisaan Mela covers this for ${en} yet, so I will not guess.`,
         `Kisaan Mela पर ${hi} के लिए इस बारे में पशु चिकित्सक की जाँची कोई गाइड अभी नहीं है, इसलिए मैं अंदाज़ा नहीं लगाऊँगा।`,
         `Kisaan Mela ’ਤੇ ${pa} ਲਈ ਇਸ ਬਾਰੇ ਪਸ਼ੂ ਡਾਕਟਰ ਦੀ ਜਾਂਚੀ ਕੋਈ ਗਾਈਡ ਅਜੇ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਮੈਂ ਅੰਦਾਜ਼ਾ ਨਹੀਂ ਲਾਵਾਂਗਾ।`,
+        `Kisaan Melaలో ${te} గురించి దీనిపై పశువైద్యుడు పరిశీలించిన గైడ్ ఇంకా లేదు, కాబట్టి ఊహించి చెప్పను.`,
       ),
       t(
         'Ask a local veterinarian, the nearest government veterinary hospital or the Krishi Vigyan Kendra.',
