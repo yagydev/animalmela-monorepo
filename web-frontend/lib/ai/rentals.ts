@@ -121,6 +121,7 @@ export function rentalReply(rows: RentalRow[], query: RentalQuery, lang: Languag
         `No machine on KisaanMela is offered for rent that matches this${query.location ? ` in ${query.location}` : ''} right now. Search other places or dates on the rentals page.`,
         `अभी KisaanMela पर${query.location ? ` ${query.location} में` : ''} इससे मिलती कोई मशीन किराये पर नहीं है। किराया पेज पर दूसरी जगह या तारीख खोजें।`,
         `ਹੁਣ KisaanMela ਉੱਤੇ${query.location ? ` ${query.location} ਵਿੱਚ` : ''} ਇਸ ਨਾਲ ਮਿਲਦੀ ਕੋਈ ਮਸ਼ੀਨ ਕਿਰਾਏ ਉੱਤੇ ਨਹੀਂ ਹੈ। ਕਿਰਾਇਆ ਪੰਨੇ ਉੱਤੇ ਹੋਰ ਥਾਂ ਜਾਂ ਤਾਰੀਖ ਖੋਜੋ।`,
+        `ప్రస్తుతం KisaanMelaలో${query.location ? ` ${query.location}లో` : ''} దీనికి సరిపోయే అద్దె యంత్రం లేదు. అద్దె పేజీలో వేరే ప్రదేశాలు లేదా తేదీలు వెతకండి.`,
       ),
     };
   const yes = (v: string) => (v === 'Included' ? t('included', 'शामिल', 'ਸ਼ਾਮਲ') : t('not included', 'शामिल नहीं', 'ਸ਼ਾਮਲ ਨਹੀਂ'));
@@ -133,6 +134,7 @@ export function rentalReply(rows: RentalRow[], query: RentalQuery, lang: Languag
         `${r.name}: ${rupees(r.dailyRate)} per day, ${r.location}, operator ${yes(r.operator)}, fuel ${yes(r.fuel)}, serves up to ${r.radius} km, offered ${r.from} to ${r.until}.`,
         `${r.name}: ${rupees(r.dailyRate)} प्रति दिन, ${r.location}, ऑपरेटर ${yes(r.operator)}, ईंधन ${yes(r.fuel)}, ${r.radius} किमी तक, ${r.from} से ${r.until} तक उपलब्ध बताया गया।`,
         `${r.name}: ${rupees(r.dailyRate)} ਪ੍ਰਤੀ ਦਿਨ, ${r.location}, ਆਪਰੇਟਰ ${yes(r.operator)}, ਤੇਲ ${yes(r.fuel)}, ${r.radius} ਕਿਲੋਮੀਟਰ ਤੱਕ, ${r.from} ਤੋਂ ${r.until} ਤੱਕ ਦੱਸਿਆ ਗਿਆ।`,
+        `${r.name}: రోజుకు ${rupees(r.dailyRate)}, ${r.location}, ఆపరేటర్ ${yes(r.operator)}, ఇంధనం ${yes(r.fuel)}, ${r.radius} కి.మీ. వరకు, ${r.from} నుండి ${r.until} వరకు అందుబాటులో ఉన్నట్లు పేర్కొన్నారు.`,
       ) +
       t(' Owner’s terms: ', ' मालिक की शर्तें: ', ' ਮਾਲਕ ਦੀਆਂ ਸ਼ਰਤਾਂ: ') +
       '“' + r.terms.slice(0, 200) + '”.' +
@@ -152,6 +154,7 @@ export function rentalReply(rows: RentalRow[], query: RentalQuery, lang: Languag
         `Availability for your dates is not confirmed: other farmers may have booked these days. Request your dates and get the total quote on ${SITE}/rentals. KisaanMela AI cannot book or pay.`,
         `आपकी तारीखों पर मशीन मिलने की पुष्टि नहीं है: दूसरे किसान ये दिन बुक कर चुके हो सकते हैं। ${SITE}/rentals पर तारीख भेजें और कुल किराया पूछें। KisaanMela AI बुकिंग या भुगतान नहीं कर सकता।`,
         `ਤੁਹਾਡੀਆਂ ਤਾਰੀਖਾਂ ਉੱਤੇ ਮਸ਼ੀਨ ਮਿਲਣ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੈ: ਹੋਰ ਕਿਸਾਨ ਇਹ ਦਿਨ ਬੁੱਕ ਕਰ ਚੁੱਕੇ ਹੋ ਸਕਦੇ ਹਨ। ${SITE}/rentals ਉੱਤੇ ਤਾਰੀਖਾਂ ਭੇਜੋ ਅਤੇ ਕੁੱਲ ਕਿਰਾਇਆ ਪੁੱਛੋ। KisaanMela AI ਬੁਕਿੰਗ ਜਾਂ ਭੁਗਤਾਨ ਨਹੀਂ ਕਰ ਸਕਦਾ।`,
+        `మీ తేదీలకు యంత్రం అందుబాటులో ఉందని నిర్ధారణ కాలేదు: ఇతర రైతులు ఈ రోజులు బుక్ చేసి ఉండవచ్చు. ${SITE}/rentals లో మీ తేదీలు పంపి మొత్తం అద్దె అడగండి. KisaanMela AI బుక్ చేయలేదు, చెల్లించలేదు.`,
       ),
     ].join('\n'),
   };

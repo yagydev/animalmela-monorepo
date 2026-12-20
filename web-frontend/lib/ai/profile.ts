@@ -34,7 +34,7 @@ export const profileSchema = z
     /** The farmer can keep the profile but switch off its use in answers (AC-63). */
     personalize: z.boolean().default(true),
     /** Language the farmer chose in the profile form; '' when not chosen. Never inferred (AC-42, EV-145). */
-    language: z.enum(['', 'en', 'hi', 'pa']).default(''),
+    language: z.enum(['', 'en', 'hi', 'pa', 'te']).default(''),
   })
   .strict();
 export type ProfileFields = z.output<typeof profileSchema>;

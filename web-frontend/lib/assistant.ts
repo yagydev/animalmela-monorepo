@@ -81,8 +81,8 @@ const rules: [RegExp, keyof typeof pages][] = [
   // Also common misspellings of "scheme" (sceme, skeem, scheem). Romanised "yojana" is left to the
   // scheme-name matching, so a made-up "… Yojana" still gets "Scheme not found".
   [/\bs[ck]h?e+m(?:es?|s)?\b|scheme|subsid|योजना|सब्सिडी|ਯੋਜਨਾ|ਸਬਸਿਡੀ/, 'schemes'],
-  [/price|मंडी|भाव|mandi|msp/, 'mandi'],
-  [/sowing|harvest|calendar|बुवाई|कटाई/, 'calendar'],
+  [/price|मंडी|भाव|mandi|msp|ధర|మండి/, 'mandi'],
+  [/sowing|harvest|calendar|बुवाई|कटाई|విత్త|కోత/, 'calendar'],
 ];
 export function localIntent(question: string) {
   const q = question.toLowerCase().replace(/[-_]/g, ' ');
@@ -98,7 +98,7 @@ export function localIntent(question: string) {
   if (/weather|\brain\b|मौसम|बारिश/.test(q)) return 'weather';
   if (/\brent(?:al)?\b|hire|किराय/.test(q)) return 'rentals';
   if (isShopping(q)) return 'buy';
-  if (/\b(otp|log ?in|sign ?in|refund|complain|complaint|grievance|customer care|helpline|help cent(re|er)|my listing|my account)\b|रिफंड|शिकायत|ओटीपी|लॉग ?इन|ਰਿਫੰਡ|ਸ਼ਿਕਾਇਤ/.test(q)) return 'support';
+  if (/\b(otp|log ?in|sign ?in|refund|complain|complaint|grievance|customer care|helpline|help cent(re|er)|my listing|my account)\b|रिफंड|शिकायत|ओटीपी|लॉग ?इन|ਰਿਫੰਡ|ਸ਼ਿਕਾਇਤ|లాగిన్|లాగ్ ఇన్|ఓటీపీ|రీఫండ్|ఫిర్యాదు|నా ఖాతా|నా జాబితా|సహాయ కేంద్రం/.test(q)) return 'support';
   if (/buyers?|sell|खरीदार|बेच/.test(q)) return 'buyers';
   return (
     cropKeys.find((k) => new RegExp('\\b' + k + '\\b').test(q) || q.includes(crops[k][1])) ||

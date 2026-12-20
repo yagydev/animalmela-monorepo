@@ -17,7 +17,7 @@ export function forecastSummary(town: string, slots: Slot[], lang: Language, now
       ? t('today', 'आज', 'ਅੱਜ')
       : day === tomorrow
         ? t('tomorrow', 'कल', 'ਕੱਲ੍ਹ')
-        : t('on ' + localDate, localDate + ' को', localDate + ' ਨੂੰ');
+        : t('on ' + localDate, localDate + ' को', localDate + ' ਨੂੰ', localDate + ' న');
   const temps = slots.map((s) => Math.round(s.temp));
   const low = Math.min(...temps),
     high = Math.max(...temps);
@@ -33,11 +33,13 @@ export function forecastSummary(town: string, slots: Slot[], lang: Language, now
         'Rain is possible in ' + town + ' ' + when + '.',
         when + ' ' + town + ' में बारिश हो सकती है।',
         when + ' ' + town + ' ਵਿੱਚ ਮੀਂਹ ਪੈ ਸਕਦਾ ਹੈ।',
+        when + ' ' + town + 'లో వర్షం పడే అవకాశం ఉంది.',
       )
     : t(
         'Rain looks unlikely in ' + town + ' ' + when + '.',
         when + ' ' + town + ' में बारिश की संभावना कम है।',
         when + ' ' + town + ' ਵਿੱਚ ਮੀਂਹ ਪੈਣ ਦੀ ਸੰਭਾਵਨਾ ਘੱਟ ਹੈ।',
+        when + ' ' + town + 'లో వర్షం పడే అవకాశం తక్కువ.',
       );
   const timing = t(
     'This forecast covers only part of the day.',
@@ -46,11 +48,12 @@ export function forecastSummary(town: string, slots: Slot[], lang: Language, now
   );
   const temperature =
     low === high
-      ? t('around ' + low + '°C', 'लगभग ' + low + '°C', 'ਲਗਭਗ ' + low + '°C')
+      ? t('around ' + low + '°C', 'लगभग ' + low + '°C', 'ਲਗਭਗ ' + low + '°C', 'సుమారు ' + low + '°C')
       : t(
           'between ' + low + '°C and ' + high + '°C',
           low + '°C से ' + high + '°C के बीच',
           low + '°C ਤੋਂ ' + high + '°C ਵਿਚਕਾਰ',
+          low + '°C నుండి ' + high + '°C మధ్య',
         );
   // The provider's probability, stated as a chance and never as a certainty (plan EV-035).
   const known = slots.some((s) => s.probability !== null);
@@ -60,6 +63,7 @@ export function forecastSummary(town: string, slots: Slot[], lang: Language, now
           'The chance of rain is up to ' + chance + '%.',
           'बारिश की संभावना ' + chance + '% तक है।',
           'ਮੀਂਹ ਦੀ ਸੰਭਾਵਨਾ ' + chance + '% ਤੱਕ ਹੈ।',
+          'వర్షం పడే అవకాశం ' + chance + '% వరకు ఉంది.',
         )
       : '';
   return [
@@ -71,6 +75,7 @@ export function forecastSummary(town: string, slots: Slot[], lang: Language, now
           'Expect about ' + amount + ' mm of rain.',
           'लगभग ' + amount + ' मिमी बारिश का अनुमान है।',
           'ਲਗਭਗ ' + amount + ' ਮਿਲੀਮੀਟਰ ਮੀਂਹ ਦਾ ਅਨੁਮਾਨ ਹੈ।',
+          'సుమారు ' + amount + ' మి.మీ. వర్షం అంచనా.',
         )
       : '',
     t(
@@ -81,6 +86,7 @@ export function forecastSummary(town: string, slots: Slot[], lang: Language, now
         ' ਰਹਿ ਸਕਦਾ ਹੈ। ਹਵਾ ਦੀ ਰਫ਼ਤਾਰ ' +
         wind +
         ' ਕਿਲੋਮੀਟਰ ਪ੍ਰਤੀ ਘੰਟਾ ਤੱਕ ਹੋ ਸਕਦੀ ਹੈ।',
+      'ఉష్ణోగ్రత ' + temperature + ' ఉండవచ్చు. గాలి వేగం గంటకు ' + wind + ' కి.మీ. వరకు ఉండవచ్చు.',
     ),
     wet
       ? t(

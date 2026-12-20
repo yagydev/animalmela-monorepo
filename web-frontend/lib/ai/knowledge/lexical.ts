@@ -5,7 +5,7 @@ import type { Chunk, Corpus, KnowledgeDoc } from './corpus';
 
 /**
  * Keyword search (BM25) over the knowledge chunks, run in-process: free, and it works without
- * a database or embeddings. The corpus is English, so Hindi and Punjabi questions get English
+ * a database or embeddings. The corpus is English, so Hindi, Punjabi and Telugu questions get English
  * terms added for crops, states, schemes and common farming words.
  */
 
@@ -25,8 +25,20 @@ function stem(t: string) {
   return t.replace(/(ings?|ies|es|s)$/, (m) => (m === 'ies' ? 'y' : ''));
 }
 
-/** Hindi and Punjabi farming words → English terms used in the guides. */
+/** Hindi, Punjabi and Telugu farming words → English terms used in the guides. */
 const WORDS: [RegExp, string][] = [
+  // Telugu (crop names come from mentionedCrop; these are the farming words around them).
+  [/వరి|బియ్యం|ధాన్యం|వడ్లు/, 'rice paddy'],
+  [/విత్త|నాట్లు|నాటు/, 'sowing'],
+  [/కోత|కోయ/, 'harvest'],
+  [/నీటిపారుదల|సాగునీరు|నీరు/, 'irrigation water'],
+  [/ఎరువు/, 'fertilizer nutrition'],
+  [/విత్తనం|విత్తనాలు|రకం/, 'seed variety'],
+  [/పత్రాలు/, 'documents papers'],
+  [/అర్హత/, 'eligible apply'],
+  [/దరఖాస్తు/, 'apply registration'],
+  [/బీమా/, 'insurance'],
+  [/రుణం|అప్పు|లోన్/, 'loan credit'],
   // Inflected crop names the site's crop matcher does not know (e.g. ਝੋਨੇ for ਝੋਨਾ).
   [/ਝੋਨ[ਾੇ]|धान|चावल/, 'rice paddy'],
   [/ਕਣਕ|गेहू/, 'wheat'],
@@ -77,11 +89,11 @@ export function expandQuery(q: string): string[] {
   const crop = mentionedCrop(q);
   if (crop) extra.push(crops[crop][0], crop);
   for (const k of cropKeys)
-    if (q.includes(crops[k][1]) || q.includes(cropLabel(k, 'pa'))) extra.push(crops[k][0]);
+    if (q.includes(crops[k][1]) || q.includes(cropLabel(k, 'pa')) || q.includes(cropLabel(k, 'te'))) extra.push(crops[k][0]);
   const region = regionIn(q);
   if (region) extra.push(states[region]);
   for (const r of regions)
-    if (q.includes(stateLabel(r, 'hi')) || q.includes(stateLabel(r, 'pa'))) extra.push(states[r]);
+    if (q.includes(stateLabel(r, 'hi')) || q.includes(stateLabel(r, 'pa')) || q.includes(stateLabel(r, 'te'))) extra.push(states[r]);
   const intent = topic(q);
   const scheme = SCHEME_GUIDES.find((g) => g.slug === intent);
   if (scheme) extra.push(scheme.shortName, scheme.slug);

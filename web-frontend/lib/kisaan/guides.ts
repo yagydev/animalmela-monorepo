@@ -91,8 +91,11 @@ export function guideFor(q: string) {
     .sort((a, b) => b.score - a.score);
   return ranked[0]?.score >= 2 && ranked[0].score > ranked[1]?.score ? ranked[0].slug : undefined;
 }
-export function passages(g: SchemeGuide, q: string, lang: Language) {
+export function passages(g: SchemeGuide, q: string, lang: Language): string[] {
   const docs = /document|papers|proof|दस्तावेज|कागज|कागज़|ਦਸਤਾਵੇਜ਼|ਕਾਗਜ਼/i.test(q);
+  if (lang === 'te')
+    // No reviewed Telugu scheme summaries yet: give the English facts, labelled as such.
+    return ['అధికారిక వివరాల ఆంగ్ల సారాంశం:', ...passages(g, q, 'en')];
   if (lang !== 'en') {
     const t = translator(lang);
     const lines = docs ? papers[g.slug] : summaries[g.slug];
@@ -119,6 +122,7 @@ export function passages(g: SchemeGuide, q: string, lang: Language) {
 // The generator can only compose a cited answer from retrieved excerpts.
 // Keep complete lists for procedures, exclusions and required documents.
 export function evidence(g: SchemeGuide, lang: Language) {
+  if (lang === 'te') return evidence(g, 'en');
   if (lang !== 'en')
     return Array.from(new Set([...passages(g, '', lang), ...passages(g, 'documents', lang)]));
   return Array.from(

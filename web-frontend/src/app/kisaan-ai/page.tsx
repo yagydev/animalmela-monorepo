@@ -348,6 +348,7 @@ function KisaanAI() {
             `AI answers left today: ${e.remainingToday}`,
             `आज के बचे AI जवाब: ${e.remainingToday}`,
             `ਅੱਜ ਦੇ ਬਾਕੀ AI ਜਵਾਬ: ${e.remainingToday}`,
+            `ఈ రోజు మిగిలిన AI జవాబులు: ${e.remainingToday}`,
           ),
         }));
     }
@@ -395,6 +396,7 @@ function KisaanAI() {
                 `AI answers left today: ${data.remainingToday}`,
                 `आज के बचे AI जवाब: ${data.remainingToday}`,
                 `ਅੱਜ ਦੇ ਬਾਕੀ AI ਜਵਾਬ: ${data.remainingToday}`,
+                `ఈ రోజు మిగిలిన AI జవాబులు: ${data.remainingToday}`,
               )
             : undefined,
       },
@@ -560,6 +562,7 @@ function KisaanAI() {
               <option value="en">English</option>
               <option value="hi">हिन्दी</option>
               <option value="pa">ਪੰਜਾਬੀ</option>
+              <option value="te">తెలుగు</option>
             </select>
           </div>
         </div>

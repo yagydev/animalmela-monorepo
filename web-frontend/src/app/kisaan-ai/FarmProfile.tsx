@@ -166,6 +166,7 @@ export default function FarmProfile({
               <option value="en">English</option>
               <option value="hi">हिन्दी</option>
               <option value="pa">ਪੰਜਾਬੀ</option>
+              <option value="te">తెలుగు</option>
             </select>
           </label>
           <label className="flex items-center gap-2 pb-2">

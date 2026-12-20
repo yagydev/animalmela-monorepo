@@ -67,6 +67,7 @@ export function clarifyText(plan: PersonalPlan, lang: Language): string {
       `What stage is your ${crop} at: not sown, recently sown, growing, or ready for harvest?`,
       `आपकी ${crop} किस अवस्था में है: बोई नहीं, अभी बोई, बढ़ रही है, या कटाई के लिए तैयार?`,
       `ਤੁਹਾਡੀ ${crop} ਕਿਸ ਪੜਾਅ ਵਿੱਚ ਹੈ: ਬੀਜੀ ਨਹੀਂ, ਹੁਣੇ ਬੀਜੀ, ਵਧ ਰਹੀ ਹੈ, ਜਾਂ ਵਾਢੀ ਲਈ ਤਿਆਰ?`,
+      `మీ ${crop} పంట ఏ దశలో ఉంది: ఇంకా విత్తలేదు, ఇటీవలే విత్తారు, పెరుగుతోంది, లేదా కోతకు సిద్ధంగా ఉంది?`,
     ),
     water: t('Is your field irrigated or rain-fed?', 'आपका खेत सिंचित है या बारिश पर निर्भर?', 'ਤੁਹਾਡਾ ਖੇਤ ਸਿੰਜਿਆ ਹੈ ਜਾਂ ਮੀਂਹ ਉੱਤੇ ਨਿਰਭਰ?'),
     district: t(
@@ -105,6 +106,7 @@ export function seasonStatus(crop: Crop, state: Region, month: number, lang: Lan
       `The crop calendar has no ${name} season for ${where}.`,
       `फसल कैलेंडर में ${where} के लिए ${name} का मौसम नहीं है।`,
       `ਫ਼ਸਲ ਕੈਲੰਡਰ ਵਿੱਚ ${where} ਲਈ ${name} ਦਾ ਮੌਸਮ ਨਹੀਂ ਹੈ।`,
+      `పంట కాలపట్టికలో ${where}కు ${name} కాలం లేదు.`,
     );
   return rows
     .map((r) => {
@@ -112,12 +114,12 @@ export function seasonStatus(crop: Crop, state: Region, month: number, lang: Lan
       const harvest = includesMonth(r.harvest, month);
       const windows = `${r.season}: ${describe(r.sow)} / ${describe(r.harvest)}`;
       return sow && harvest
-        ? t(`This month is in both the sowing and harvest windows (${windows}).`, `यह महीना बुवाई और कटाई दोनों के समय में है (${windows})।`, `ਇਹ ਮਹੀਨਾ ਬਿਜਾਈ ਅਤੇ ਵਾਢੀ ਦੋਹਾਂ ਦੇ ਸਮੇਂ ਵਿੱਚ ਹੈ (${windows})।`)
+        ? t(`This month is in both the sowing and harvest windows (${windows}).`, `यह महीना बुवाई और कटाई दोनों के समय में है (${windows})।`, `ਇਹ ਮਹੀਨਾ ਬਿਜਾਈ ਅਤੇ ਵਾਢੀ ਦੋਹਾਂ ਦੇ ਸਮੇਂ ਵਿੱਚ ਹੈ (${windows})।`, `ఈ నెల విత్తే మరియు కోసే సమయం రెండింటిలోనూ ఉంది (${windows}).`)
         : sow
-          ? t(`This month is in the ${r.season} sowing window (${windows}).`, `यह महीना ${r.season} बुवाई के समय में है (${windows})।`, `ਇਹ ਮਹੀਨਾ ${r.season} ਬਿਜਾਈ ਦੇ ਸਮੇਂ ਵਿੱਚ ਹੈ (${windows})।`)
+          ? t(`This month is in the ${r.season} sowing window (${windows}).`, `यह महीना ${r.season} बुवाई के समय में है (${windows})।`, `ਇਹ ਮਹੀਨਾ ${r.season} ਬਿਜਾਈ ਦੇ ਸਮੇਂ ਵਿੱਚ ਹੈ (${windows})।`, `ఈ నెల ${r.season} విత్తే సమయంలో ఉంది (${windows}).`)
           : harvest
-            ? t(`This month is in the ${r.season} harvest window (${windows}).`, `यह महीना ${r.season} कटाई के समय में है (${windows})।`, `ਇਹ ਮਹੀਨਾ ${r.season} ਵਾਢੀ ਦੇ ਸਮੇਂ ਵਿੱਚ ਹੈ (${windows})।`)
-            : t(`This month is outside the ${r.season} sowing and harvest windows (${windows}).`, `यह महीना ${r.season} बुवाई और कटाई के समय से बाहर है (${windows})।`, `ਇਹ ਮਹੀਨਾ ${r.season} ਬਿਜਾਈ ਅਤੇ ਵਾਢੀ ਦੇ ਸਮੇਂ ਤੋਂ ਬਾਹਰ ਹੈ (${windows})।`);
+            ? t(`This month is in the ${r.season} harvest window (${windows}).`, `यह महीना ${r.season} कटाई के समय में है (${windows})।`, `ਇਹ ਮਹੀਨਾ ${r.season} ਵਾਢੀ ਦੇ ਸਮੇਂ ਵਿੱਚ ਹੈ (${windows})।`, `ఈ నెల ${r.season} కోత సమయంలో ఉంది (${windows}).`)
+            : t(`This month is outside the ${r.season} sowing and harvest windows (${windows}).`, `यह महीना ${r.season} बुवाई और कटाई के समय से बाहर है (${windows})।`, `ਇਹ ਮਹੀਨਾ ${r.season} ਬਿਜਾਈ ਅਤੇ ਵਾਢੀ ਦੇ ਸਮੇਂ ਤੋਂ ਬਾਹਰ ਹੈ (${windows})।`, `ఈ నెల ${r.season} విత్తే మరియు కోసే సమయాలకు బయట ఉంది (${windows}).`);
     })
     .join(' ');
 }
@@ -151,6 +153,7 @@ export async function personalFacts(plan: PersonalPlan, lang: Language, now = Da
           `No current forecast is available for ${plan.district}, so this advice does not use weather.`,
           `${plan.district} का मौजूदा पूर्वानुमान उपलब्ध नहीं, इसलिए यह सलाह मौसम पर आधारित नहीं है।`,
           `${plan.district} ਦਾ ਮੌਜੂਦਾ ਪੂਰਵ ਅਨੁਮਾਨ ਉਪਲਬਧ ਨਹੀਂ, ਇਸ ਲਈ ਇਹ ਸਲਾਹ ਮੌਸਮ ਉੱਤੇ ਅਧਾਰਿਤ ਨਹੀਂ ਹੈ।`,
+          `${plan.district}కు ప్రస్తుత వాతావరణ అంచనా లేదు, కాబట్టి ఈ సలహా వాతావరణాన్ని ఉపయోగించదు.`,
         ),
       };
   return [...calendar, weather];

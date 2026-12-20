@@ -35,7 +35,7 @@ export const CONTACT = `Kisaan Mela support: call or WhatsApp ${SUPPORT.phone}, 
 export const FAQS: Faq[] = [
   {
     id: 'sign-in',
-    words: /\b(sign ?in|log ?in|login|otp|one.time code|password)\b|लॉग ?इन|ओटीपी|\botp\b|ਲੌਗ ?ਇਨ|ਓਟੀਪੀ/i,
+    words: /\b(sign ?in|log ?in|login|otp|one.time code|password)\b|लॉग ?इन|ओटीपी|\botp\b|ਲੌਗ ?ਇਨ|ਓਟੀਪੀ|లాగిన్|లాగ్ ఇన్|ఓటీపీ|సైన్ ఇన్/i,
     text:
       'Sign in with your mobile number or email. Kisaan Mela sends a one-time code (OTP); there is no password to remember. Never share your OTP with anyone, including someone who says they are from Kisaan Mela. Didn’t get the code? Wait 30 seconds and tap resend; codes are limited per hour to stop misuse.',
     label: 'Help centre: signing in',
@@ -44,7 +44,7 @@ export const FAQS: Faq[] = [
   },
   {
     id: 'refund',
-    words: /\b(refunds?|money back|charged|payment failed|order failed|razorpay|escrow)\b|रिफंड|पैसे\s*वापस|ਰਿਫੰਡ|ਪੈਸੇ\s*ਵਾਪਸ/i,
+    words: /\b(refunds?|money back|charged|payment failed|order failed|razorpay|escrow)\b|रिफंड|पैसे\s*वापस|ਰਿਫੰਡ|ਪੈਸੇ\s*ਵਾਪਸ|రీఫండ్|డబ్బు\s*తిరిగి/i,
     text:
       'Livestock buyers pay sellers directly. Kisaan Mela is not a party to the sale: it does not collect the payment, hold it in escrow or offer a purchase guarantee, so it cannot refund it. Where a product is ordered and paid for online on Kisaan Mela, payment is processed by Razorpay: if you were charged but your order failed or was not fulfilled, contact support with your order ID; where a refund is due it goes back to the original payment method, and your bank decides how long it takes.',
     label: 'Payments and refunds',
@@ -113,17 +113,17 @@ export const FAQS: Faq[] = [
 ];
 
 /** Platform words: a question about the site itself rather than farming. */
-const PLATFORM = /\b(kisaan ?mela|website|this site|the site|app|account|listings?|boost|subscription|membership|seller|feature|customer (care|support)|support|help ?(centre|center|desk))\b|वेबसाइट|ऐप|खाता|अकाउंट|ਵੈੱਬਸਾਈਟ|ਐਪ|ਖਾਤਾ/i;
-const SUPPORT_WORDS = /\b(help|support|problem|issue|how (do|can) i|kaise)\b|मदद|समस्या|ਮਦਦ|ਸਮੱਸਿਆ/i;
+const PLATFORM = /\b(kisaan ?mela|website|this site|the site|app|account|listings?|boost|subscription|membership|seller|feature|customer (care|support)|support|help ?(centre|center|desk))\b|वेबसाइट|ऐप|खाता|अकाउंट|ਵੈੱਬਸਾਈਟ|ਐਪ|ਖਾਤਾ|వెబ్‌సైట్|యాప్|ఖాతా|అకౌంట్/i;
+const SUPPORT_WORDS = /\b(help|support|problem|issue|how (do|can) i|kaise)\b|मदद|समस्या|ਮਦਦ|ਸਮੱਸਿਆ|సహాయం|సమస్య/i;
 
 /** Asking to change, delete or deactivate an account or listing through the assistant (AC-75). */
 const CHANGE =
-  /\b(delete|remove|deactivate|close|cancel|change|update|edit|reset|unlock|approve|block)\b.*\b(account|listing|listings|ad|ads|password|email|(phone|mobile) number|my (number|name|profile))\b|(खाता|अकाउंट|लिस्टिंग|नंबर|ईमेल).*(हटा|बदल|डिलीट|बंद)|(ਖਾਤਾ|ਲਿਸਟਿੰਗ|ਨੰਬਰ|ਈਮੇਲ).*(ਹਟਾ|ਬਦਲ|ਡਿਲੀਟ|ਬੰਦ)/i;
+  /\b(delete|remove|deactivate|close|cancel|change|update|edit|reset|unlock|approve|block)\b.*\b(account|listing|listings|ad|ads|password|email|(phone|mobile) number|my (number|name|profile))\b|(खाता|अकाउंट|लिस्टिंग|नंबर|ईमेल).*(हटा|बदल|डिलीट|बंद)|(ਖਾਤਾ|ਲਿਸਟਿੰਗ|ਨੰਬਰ|ਈਮੇਲ).*(ਹਟਾ|ਬਦਲ|ਡਿਲੀਟ|ਬੰਦ)|(ఖాతా|జాబితా|నంబర్|ఈమెయిల్).*(తొలగించ|మార్చ|డిలీట్|మూసివే)/i;
 /** Changes the chat itself makes (farm profile, saved chats) are handled on /kisaan-ai, not here. */
 const OWN_CHAT = /farm profile|saved chat|chat history|फार्म प्रोफ़ाइल|ਫਾਰਮ ਪ੍ਰੋਫਾਈਲ/i;
 /** Asking whether a listing is live, pending, approved or rejected (AC-72). */
 const STATUS =
-  /\b(status|approved|pending|rejected|live yet|not (showing|visible|live)|why.*(reject|not approved))\b.*\b(listing|listings|ad|ads|animal|post)|\b(listing|listings|ad|ads|post)\b.*\b(status|approved|pending|rejected|live|showing|visible)\b|(लिस्टिंग|विज्ञापन).*(स्थिति|मंज़ूर|मंजूर|रिजेक्ट|लाइव)|(ਲਿਸਟਿੰਗ|ਇਸ਼ਤਿਹਾਰ).*(ਸਥਿਤੀ|ਮਨਜ਼ੂਰ|ਰੱਦ|ਲਾਈਵ)/i;
+  /\b(status|approved|pending|rejected|live yet|not (showing|visible|live)|why.*(reject|not approved))\b.*\b(listing|listings|ad|ads|animal|post)|\b(listing|listings|ad|ads|post)\b.*\b(status|approved|pending|rejected|live|showing|visible)\b|(लिस्टिंग|विज्ञापन).*(स्थिति|मंज़ूर|मंजूर|रिजेक्ट|लाइव)|(ਲਿਸਟਿੰਗ|ਇਸ਼ਤਿਹਾਰ).*(ਸਥਿਤੀ|ਮਨਜ਼ੂਰ|ਰੱਦ|ਲਾਈਵ)|(జాబితా|ప్రకటన).*(స్థితి|ఆమోద|తిరస్కర|లైవ్)/i;
 /** A listing id: 24 hex characters (MongoDB ObjectId). */
 const LISTING_ID = /\b[0-9a-f]{24}\b/gi;
 
@@ -167,6 +167,7 @@ const contactText = (t: ReturnType<typeof translator>) =>
     CONTACT,
     `Kisaan Mela सहायता: ${SUPPORT.phone} पर कॉल या WhatsApp करें, या ${SUPPORT.email} पर ईमेल करें। समय: ${SUPPORT.hours}।`,
     `Kisaan Mela ਸਹਾਇਤਾ: ${SUPPORT.phone} ’ਤੇ ਕਾਲ ਜਾਂ WhatsApp ਕਰੋ, ਜਾਂ ${SUPPORT.email} ’ਤੇ ਈਮੇਲ ਕਰੋ। ਸਮਾਂ: ${SUPPORT.hours}।`,
+    `Kisaan Mela సహాయం: ${SUPPORT.phone}కు కాల్ లేదా WhatsApp చేయండి, లేదా ${SUPPORT.email}కు ఈమెయిల్ చేయండి. సమయం: ${SUPPORT.hours}.`,
   );
 
 /** No published page covers it: say so, give the help centre and human support, invent nothing (AC-74, EV-263). */
@@ -238,10 +239,10 @@ const day = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 
 function statusLine(l: OwnListing, t: ReturnType<typeof translator>, now: Date) {
   const expired = l.expiresAt && l.expiresAt <= now;
   const s = expired
-    ? t(`expired on ${day(l.expiresAt!)}`, `${day(l.expiresAt!)} को समाप्त`, `${day(l.expiresAt!)} ਨੂੰ ਖ਼ਤਮ`)
+    ? t(`expired on ${day(l.expiresAt!)}`, `${day(l.expiresAt!)} को समाप्त`, `${day(l.expiresAt!)} ਨੂੰ ਖ਼ਤਮ`, `${day(l.expiresAt!)}న గడువు ముగిసింది`)
     : l.status === 'approved'
       ? t('approved and live', 'मंज़ूर और लाइव', 'ਮਨਜ਼ੂਰ ਅਤੇ ਲਾਈਵ') +
-        (l.expiresAt ? t(` until ${day(l.expiresAt)}`, ` ${day(l.expiresAt)} तक`, ` ${day(l.expiresAt)} ਤੱਕ`) : '')
+        (l.expiresAt ? t(` until ${day(l.expiresAt)}`, ` ${day(l.expiresAt)} तक`, ` ${day(l.expiresAt)} ਤੱਕ`, ` ${day(l.expiresAt)} వరకు`) : '')
       : l.status === 'pending'
         ? t('pending review', 'समीक्षा बाकी', 'ਸਮੀਖਿਆ ਬਾਕੀ')
         : l.status === 'rejected'

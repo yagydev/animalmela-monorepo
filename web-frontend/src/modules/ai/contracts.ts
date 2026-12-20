@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Same languages as the rest of Kisaan AI (lib/kisaan/language.ts). Telugu is planned, not built. */
-export const languageSchema = z.enum(['en', 'hi', 'pa']);
+export const languageSchema = z.enum(['en', 'hi', 'pa', 'te']);
 export type Language = z.infer<typeof languageSchema>;
 
 const place = z

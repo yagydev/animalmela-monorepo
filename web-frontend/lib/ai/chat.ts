@@ -147,7 +147,7 @@ export function askState(language: Language): Reply {
   };
 }
 
-const LANGUAGE_NAME: Record<Language, string> = { en: 'English', hi: 'Hindi', pa: 'Punjabi (Gurmukhi script)' };
+const LANGUAGE_NAME: Record<Language, string> = { en: 'English', hi: 'Hindi', pa: 'Punjabi (Gurmukhi script)', te: 'Telugu (Telugu script)' };
 
 /** Prompt for the tool step: the model only picks lookups, it writes no answer here. */
 export function buildToolPrompt(
