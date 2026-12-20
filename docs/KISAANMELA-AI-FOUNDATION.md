@@ -151,6 +151,22 @@ The tools only read, from the same sources the chat uses: weather, mandi feed, a
 
 It is written against the published specification, without the MCP SDK. Internal code calls `callTool` directly, without an HTTP loopback.
 
+## LangGraph workflow (`lib/ai/agent`, plan EP-04 and EP-05)
+With `AI_AGENT_GRAPH=true`, a bounded LangGraph state graph gathers the chat's extra facts. It replaces the single knowledge search and tool step; the answer step and its number and link checks are unchanged.
+
+1. **classify**: the plan's route enum, worked out from the site's own free matching, never from the model. An urgent animal case, a photo, or a missing town or crop ends the graph, with no model call.
+2. **retrieve**: knowledge search through a LangChain `BaseRetriever`. If nothing is found, it **rewrites** the query once, without a model (English farming terms), and retries.
+3. **choose / act**: the model may ask for registry tools, but only from those allowed on the route. They run through the shared registry, with the same validation as MCP.
+
+Limits:
+- at most 3 rounds, 5 tool calls and 1 retrieval retry;
+- a 30 s deadline;
+- a step limit as a backstop.
+
+Questions, facts and tool results are marked as data in the prompt. The switch refuses to run while `LANGSMITH_TRACING` or `LANGCHAIN_TRACING_V2` is `true`, because that would send farmers' questions to LangSmith: keep both unset.
+
+Packages: `@langchain/langgraph` and `@langchain/core` only (no LangChain model wrappers; the OpenAI adapter stays ours). zod moved to 3.25 for LangGraph.
+
 ## Evaluation against the plan's 275 cases
 `__tests__/ai/evaluation.test.ts` runs every case in `planning/275-Evaluation-Cases.md` (copied to `__tests__/ai/eval/cases.json`) that can run offline, against the real code with a fake model and labelled synthetic fixtures. Every other case is listed with its reason (not built, needs a live model, not applicable), and known gaps run as expected failures. `EVAL_REPORT=../docs/KISAANMELA-AI-EVALUATION.md npx jest __tests__/ai/evaluation` rewrites the report in `docs/KISAANMELA-AI-EVALUATION.md`.
 
@@ -169,6 +185,7 @@ AI_EMBEDDING_DIMENSIONS=512         # must match the index
 AI_PHOTO_ENABLED=false              # crop photo check in the chat; also needs the chat on
 AI_OPEN_TO_ALL=false                # admins only until "true" (release)
 AI_MCP_ENABLED=false                # /api/ai/mcp for admins; public MCP needs separate approval
+AI_AGENT_GRAPH=false                # LangGraph fact-gathering in the chat; keep LANGSMITH_TRACING unset
 AI_VOICE_ENABLED=false              # voice input and spoken answers; also needs the chat on
 OPENAI_TRANSCRIBE_MODEL=gpt-4o-mini-transcribe
 OPENAI_TTS_MODEL=gpt-4o-mini-tts
@@ -184,4 +201,4 @@ Switching features off, observing usage and rolling back: see [KISAANMELA-AI-REL
 - Answers stay grounded in checked guides. Agricultural/veterinary expert review of advisory content remains a release gate.
 
 ## Not in this slice
-LangChain/LangGraph orchestration, a reranking model, an admin page for publishing (the API exists), Telugu, AI-written conversation summaries.
+A reranking model, an admin page for publishing (the API exists), Telugu, AI-written conversation summaries.

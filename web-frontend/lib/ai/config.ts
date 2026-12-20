@@ -27,6 +27,8 @@ const schema = z.object({
   AI_OPEN_TO_ALL: z.enum(['true', 'false']).catch('false').default('false'),
   /** The protected MCP endpoint /api/ai/mcp (admins only). Off unless exactly "true". */
   AI_MCP_ENABLED: z.enum(['true', 'false']).catch('false').default('false'),
+  /** The LangGraph workflow for gathering facts in the chat (lib/ai/agent). Off unless exactly "true". */
+  AI_AGENT_GRAPH: z.enum(['true', 'false']).catch('false').default('false'),
 });
 export type AiConfig = z.infer<typeof schema>;
 
@@ -54,6 +56,15 @@ export function aiPhotoEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 /** Whether signed-in users who are not admins may use the AI routes. Off until release. */
 export function aiOpenToAll(env: NodeJS.ProcessEnv = process.env): boolean {
   return getAiConfig(env).AI_OPEN_TO_ALL === 'true';
+}
+
+/**
+ * The LangGraph chat workflow. Never while LangSmith/LangChain tracing is switched on in the
+ * environment: that would send farmers' questions to an outside service.
+ */
+export function aiAgentGraph(env: NodeJS.ProcessEnv = process.env): boolean {
+  const tracing = ['LANGSMITH_TRACING', 'LANGCHAIN_TRACING_V2', 'LANGCHAIN_TRACING'].some((k) => env[k] === 'true');
+  return getAiConfig(env).AI_AGENT_GRAPH === 'true' && !tracing;
 }
 
 /** The MCP endpoint. Independent of the chat: its tools make no paid calls. */
