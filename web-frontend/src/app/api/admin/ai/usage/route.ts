@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { keys } from '@/lib/ai/budget';
-import { aiChatEnabled, aiMcpEnabled, aiOpenToAll, aiPhotoEnabled, aiVoiceEnabled, getAiConfig } from '@/lib/ai/config';
+import { aiAgentGraph, aiChatEnabled, aiMcpEnabled, aiOpenToAll, aiPhotoEnabled, aiVoiceEnabled, getAiConfig } from '@/lib/ai/config';
 import { aiDeps as deps } from '@/lib/ai/deps';
 import { requireAdmin } from '@/lib/auth/guard';
 import { indiaDay } from '@/lib/mandi';
@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
         chat: aiChatEnabled(),
         openToAll: aiOpenToAll(),
         mcp: aiMcpEnabled(),
+        agentGraph: aiAgentGraph(),
         photo: aiPhotoEnabled(),
         voice: aiVoiceEnabled(),
         vectorSearch: c.AI_VECTOR_SEARCH === 'true',

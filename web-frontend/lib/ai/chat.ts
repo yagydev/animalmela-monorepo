@@ -290,6 +290,11 @@ export function runChat(opts: {
   extraFacts?: Reply[];
   /** Details the farmer has not given, for the answer to ask about. */
   missing?: string[];
+  /**
+   * The LangGraph workflow (lib/ai/agent, AI_AGENT_GRAPH=true). When given, it gathers the extra facts
+   * instead of the single knowledge search and tool step below. It gets the facts found so far.
+   */
+  agent?: (found: Reply[], spend: (tokens: number) => void) => Promise<Reply[]>;
 }): ChatRun {
   const { req, grounding: g, provider } = opts;
   const t = translator(req.language);
@@ -347,7 +352,14 @@ export function runChat(opts: {
     yield* add(opts.extraFacts ?? []);
     const spend = (n: number) => (tokens += n);
     const knowledge: KnowledgeSearch | undefined = opts.knowledge && ((query) => opts.knowledge!(query, spend));
-    if (knowledge) {
+    if (opts.agent) {
+      try {
+        yield* add(await opts.agent([...facts], spend));
+      } catch {
+        if (opts.signal?.aborted) return;
+        /* Workflow failed: answer from the site's own facts. */
+      }
+    } else if (knowledge) {
       try {
         yield* add(await knowledge(req.question));
       } catch {
@@ -355,7 +367,7 @@ export function runChat(opts: {
         /* Knowledge search unavailable: continue with the site's answer. */
       }
     }
-    if (provider.chooseTools) {
+    if (!opts.agent && provider.chooseTools) {
       try {
         const step = buildToolPrompt(req, g, facts, opts.memory);
         const chosen = await provider.chooseTools({

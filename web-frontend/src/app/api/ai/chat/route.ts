@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { aiChatEnabled, getAiConfig } from '@/lib/ai/config';
+import { aiAgentGraph, aiChatEnabled, getAiConfig } from '@/lib/ai/config';
+import { runAgent } from '@/lib/ai/agent/graph';
+import { liveToolDeps } from '@/lib/ai/mcp/tools';
 import { reserveQuery } from '@/lib/ai/budget';
 import { aiDeps as deps } from '@/lib/ai/deps';
 import { ground, runChat } from '@/lib/ai/chat';
@@ -213,10 +215,18 @@ export async function POST(req: NextRequest) {
   }
 
   const held = reservation;
+  const provider = deps.provider();
+  const search = corpus
+    ? async (query: string, spend: (n: number) => void) => {
+        const { hits, tokens } = await hybridSearch(corpus, query, deps.vector(), 5, req.signal);
+        spend(tokens);
+        return evidence(hits);
+      }
+    : undefined;
   const run = runChat({
     req: input,
     grounding,
-    provider: deps.provider(),
+    provider,
     maxOutputTokens: config.AI_MAX_OUTPUT_TOKENS,
     remainingToday: held.remainingToday,
     signal: req.signal,
@@ -225,12 +235,23 @@ export async function POST(req: NextRequest) {
     extraFacts: [...(grounding.more ?? []), ...extraFacts],
     missing: plan?.missing.filter((m) => m !== 'district'),
     // Listings are the whole answer to a shopping question; the knowledge base would only add noise.
-    knowledge: corpus && !['buy', 'rentals', 'support', 'livestock'].includes(grounding.context.intent ?? '')
-      ? async (query, spend) => {
-          const { hits, tokens } = await hybridSearch(corpus, query, deps.vector(), 5, req.signal);
-          spend(tokens);
-          return evidence(hits);
-        }
+    knowledge: search && !['buy', 'rentals', 'support', 'livestock'].includes(grounding.context.intent ?? '') ? search : undefined,
+    // The bounded LangGraph workflow, when switched on (AI_AGENT_GRAPH): routing, retrieval with one
+    // retry, and registry tools chosen by the model, within the plan's limits.
+    agent: aiAgentGraph()
+      ? async (found, spend) =>
+          (
+            await runAgent({
+              req: input,
+              grounding,
+              found,
+              personal: !!plan,
+              provider,
+              knowledge: search && ((q) => search(q, spend)),
+              ctx: { user: { id: auth.user.id, isAdmin: auth.user.isAdmin }, language: input.language, now: new Date(), deps: liveToolDeps(), signal: req.signal },
+              spend,
+            })
+          ).facts
       : undefined,
   });
   return sse(withSuggestion(run.events), async () => {

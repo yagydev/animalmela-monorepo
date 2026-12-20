@@ -13,6 +13,7 @@ Every AI feature is off unless its switch is exactly `true`. Turning one off tak
 | `AI_VECTOR_SEARCH` | vector search over the published knowledge base | embeddings published, Atlas vector index |
 | `AI_TRACE` | redacted request traces in the server log (on unless `false`) | — |
 | `AI_OPEN_TO_ALL` | the AI routes for every signed-in user; until then only admins (`authRole: ADMIN`) get answers, others get 403 | the chat on |
+| `AI_AGENT_GRAPH` | the LangGraph workflow that gathers facts for the chat (routing, retrieval with one retry, up to 3 rounds of registry tools); never runs while LangSmith/LangChain tracing is on | the chat on |
 | `AI_MCP_ENABLED` | the MCP endpoint `/api/ai/mcp`, admins only (public MCP access needs a separate approval) | — (its tools make no paid calls) |
 
 **Admins only until release.** The /kisaan-ai page, its links in the menu, home page and phone tab bar, and every `/api/ai/*` route are for admins only. To open it to everyone at release: set `AI_OPEN_TO_ALL=true` (the routes) and remove the admin check from `src/app/kisaan-ai/page.tsx` and the hidden links (a code change, PR #117). Make an account admin by setting `authRole` to `ADMIN` on its record in the `users` collection.

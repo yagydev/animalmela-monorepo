@@ -102,3 +102,24 @@ test('questions with nothing checked to answer get the guide reply, free', async
   expect(calls).toBe(0);
   expect(store.data.size).toBe(0);
 });
+
+test('with AI_AGENT_GRAPH on, the LangGraph workflow chooses registry tools and its facts reach the answer', async () => {
+  process.env.AI_AGENT_GRAPH = 'true';
+  const offered: string[][] = [];
+  aiDeps.provider = () => ({
+    ...provider,
+    async chooseTools({ tools }) {
+      offered.push(tools.map((t) => t.name));
+      return offered.length === 1
+        ? { calls: [{ name: 'check_scheme_rules', arguments: JSON.stringify({ scheme: 'pm-kisan' }) }], inputTokens: 20, outputTokens: 5 }
+        : { calls: [], inputTokens: 20, outputTokens: 5 };
+    },
+  });
+  const ev = await events(await ask('PM-KISAN'));
+  expect(offered[0]).toEqual(['search_schemes', 'check_scheme_rules']); // the scheme route's tools only
+  expect(ev.filter((e) => e.type === 'source').map((e) => e.label)).toContain('Scheme rules');
+  expect(ev.at(-1)).toEqual({ type: 'done', remainingToday: 0 });
+  expect(calls).toBe(1);
+  // Both tool rounds and the answer count against the budget.
+  expect(Array.from(store.data.values()).map((v) => v.tokens)).toEqual([110, 110]);
+});
