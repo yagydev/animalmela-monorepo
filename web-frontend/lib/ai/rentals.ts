@@ -11,7 +11,7 @@ import { relevance } from './listings';
  * the answer links to /rentals, where requests are made. Nothing here books, quotes or pays.
  */
 
-export type RentalFilter = { location?: string; today: string };
+export type RentalFilter = { location?: string; today: string; /** One listing (24 hex characters). */ id?: string };
 export type RentalRow = {
   id: string;
   name: string;

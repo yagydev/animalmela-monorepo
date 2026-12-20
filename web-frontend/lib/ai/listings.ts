@@ -14,7 +14,7 @@ export type ListingCategory = 'product' | 'equipment' | 'livestock';
 export const LISTING_CATEGORIES: ListingCategory[] = ['product', 'equipment', 'livestock'];
 
 /** What a listing search may filter on. All filters are applied by the source, not by the model. */
-export type ListingFilter = { category?: ListingCategory; maxPrice?: number; location?: string };
+export type ListingFilter = { category?: ListingCategory; maxPrice?: number; location?: string; /** One listing (24 hex characters). */ id?: string };
 export type ListingQuery = ListingFilter & { terms: string[] };
 
 /** One approved listing as the source returns it, without seller contact details. */
