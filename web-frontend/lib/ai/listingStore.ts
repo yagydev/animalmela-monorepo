@@ -14,8 +14,12 @@ const CANDIDATES = 200;
  * Approved, unexpired listings from MongoDB, newest first, never with seller contact details.
  * Read at question time, so a changed price or a sold or deleted listing shows at once (EV-121, EV-123).
  */
-export function listingFilter({ category, maxPrice, location }: ListingFilter, now = new Date()) {
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+
+export function listingFilter({ category, maxPrice, location, id }: ListingFilter, now = new Date()) {
   const filter: Record<string, unknown> = { ...activeListing(now) };
+  // A malformed id matches nothing rather than reaching the query.
+  if (id !== undefined) filter._id = OBJECT_ID.test(id) ? id : '000000000000000000000000';
   if (category) filter.category = category;
   if (maxPrice !== undefined) filter.price = { $gt: 0, $lte: maxPrice };
   if (location) filter.location = containsRegex(location);
@@ -51,12 +55,13 @@ export const mongoListingSource: ListingSource = async (query) => {
  * EV-163). Bookings for particular days are not checked here: the answer says availability for the
  * farmer's dates is unconfirmed and links to /rentals, which checks them.
  */
-export function rentalFilter({ location, today }: { location?: string; today: string }, now = new Date()) {
+export function rentalFilter({ location, today, id }: { location?: string; today: string; id?: string }, now = new Date()) {
   const filter: Record<string, unknown> = {
     ...activeListing(now),
     category: 'equipment',
     'specifications.rental.until': { $gte: today },
   };
+  if (id !== undefined) filter._id = OBJECT_ID.test(id) ? id : '000000000000000000000000';
   if (location) filter.location = containsRegex(location);
   return filter;
 }

@@ -25,6 +25,8 @@ const schema = z.object({
   OPENAI_TTS_MODEL: z.string().trim().min(1).default('gpt-4o-mini-tts'),
   /** Kisaan AI answers admins only unless this is exactly "true" (set it at release). */
   AI_OPEN_TO_ALL: z.enum(['true', 'false']).catch('false').default('false'),
+  /** The protected MCP endpoint /api/ai/mcp (admins only). Off unless exactly "true". */
+  AI_MCP_ENABLED: z.enum(['true', 'false']).catch('false').default('false'),
 });
 export type AiConfig = z.infer<typeof schema>;
 
@@ -52,4 +54,9 @@ export function aiPhotoEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 /** Whether signed-in users who are not admins may use the AI routes. Off until release. */
 export function aiOpenToAll(env: NodeJS.ProcessEnv = process.env): boolean {
   return getAiConfig(env).AI_OPEN_TO_ALL === 'true';
+}
+
+/** The MCP endpoint. Independent of the chat: its tools make no paid calls. */
+export function aiMcpEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return getAiConfig(env).AI_MCP_ENABLED === 'true';
 }

@@ -134,6 +134,23 @@ Questions about the site itself are answered before farming topics (`lib/ai/supp
 - **No changes** (AC-75): asking to delete, change or approve an account or listing gets a free reply pointing to the dashboard, settings and the grievance page; the assistant has no write tool, and a sentence claiming it changed, deleted, approved or refunded something is stopped (`transaction` check).
 - Support questions skip personalized farm advice, and the site name "Kisaan Mela" is no longer read as a mela (fair). Guide answers (no AI) send sign-in, refund and complaint questions to /help.
 
+## Tool registry and MCP (`lib/ai/mcp`, plan EP-08)
+The plan's 16 tools (doc 06) in one registry, with one contract (`contract.ts`):
+- strict, bounded inputs. The caller's identity is trusted context, never an argument.
+- every output has `status` (ok, partial, unavailable or stale), `data`, `sources`, `fetchedAt` or `checkedOn`, `unit` and `warnings`. Outputs are validated and capped at 16 KB; long lists are cut and marked partial.
+- typed errors (unknown tool, invalid arguments, unauthorized, timeout, invalid output). An error is never reported as a success.
+- a per-tool deadline.
+
+The tools only read, from the same sources the chat uses: weather, mandi feed, approved listings and rentals, scheme guides, the farmer's own profile and listings, the knowledge base and the help pages. Text written by sellers, and retrieved guide text, is labelled as data. `get_farm_profile`, `get_crop_context` and `get_listing_status` need a signed-in user and read only that user's data. Guests are not shown them.
+
+`/api/ai/mcp` serves the registry over MCP:
+- Streamable HTTP, stateless, JSON replies; protocol 2025-06-18 or 2025-03-26.
+- methods: initialize, ping, tools/list, tools/call.
+- off unless `AI_MCP_ENABLED=true`, and admins only.
+- checked on every request: origin, rate limit, protocol version, size, no batches.
+
+It is written against the published specification, without the MCP SDK. Internal code calls `callTool` directly, without an HTTP loopback.
+
 ## Evaluation against the plan's 275 cases
 `__tests__/ai/evaluation.test.ts` runs every case in `planning/275-Evaluation-Cases.md` (copied to `__tests__/ai/eval/cases.json`) that can run offline, against the real code with a fake model and labelled synthetic fixtures. Every other case is listed with its reason (not built, needs a live model, not applicable), and known gaps run as expected failures. `EVAL_REPORT=../docs/KISAANMELA-AI-EVALUATION.md npx jest __tests__/ai/evaluation` rewrites the report in `docs/KISAANMELA-AI-EVALUATION.md`.
 
@@ -151,6 +168,7 @@ OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 AI_EMBEDDING_DIMENSIONS=512         # must match the index
 AI_PHOTO_ENABLED=false              # crop photo check in the chat; also needs the chat on
 AI_OPEN_TO_ALL=false                # admins only until "true" (release)
+AI_MCP_ENABLED=false                # /api/ai/mcp for admins; public MCP needs separate approval
 AI_VOICE_ENABLED=false              # voice input and spoken answers; also needs the chat on
 OPENAI_TRANSCRIBE_MODEL=gpt-4o-mini-transcribe
 OPENAI_TTS_MODEL=gpt-4o-mini-tts
@@ -166,4 +184,4 @@ Switching features off, observing usage and rolling back: see [KISAANMELA-AI-REL
 - Answers stay grounded in checked guides. Agricultural/veterinary expert review of advisory content remains a release gate.
 
 ## Not in this slice
-LangChain/LangGraph orchestration, MCP server for the tools, a reranking model, an admin page for publishing (the API exists), Telugu, AI-written conversation summaries.
+LangChain/LangGraph orchestration, a reranking model, an admin page for publishing (the API exists), Telugu, AI-written conversation summaries.
